@@ -1,4 +1,4 @@
-import { Template } from '../types/template';
+import { Template, TemplateFormData } from '../types/template';
 import { getTodayIso, getTodayFormatted } from '../utils/dateUtils';
 
 /**
@@ -10,9 +10,9 @@ export const ALL_TEMPLATES: Template[] = [];
 /**
  * Extrai os valores padrão dos campos de um modelo para preencher o formulário.
  */
-export const getDefaultFormData = (template?: Template | null): Record<string, any> => {
+export const getDefaultFormData = (template?: Template | null): TemplateFormData => {
   if (!template) return {};
-  const data: Record<string, any> = {};
+  const data: TemplateFormData = {};
   template.fields.forEach((field) => {
     if (field.type === 'date') {
       if (field.defaultValue === 'today' || !field.defaultValue || field.isAutoDate) {

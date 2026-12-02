@@ -1,88 +1,78 @@
 :root {
   /* ==========================================================================
-     1. Minimalist Editorial Palette (5 Spot Colors + Muted Pastels)
-     ========================================================================== */
-  /* Saturated Spot Accents */
-  --amber-gold: #ffbe0b;
-  --blaze-orange: #fb5607;
-  --neon-pink: #ff006e;
-  --blue-violet: #8338ec;
-  --azure-blue: #3a86ff;
-
-  --amber-gold-rgb: 255 190 11;
-  --blaze-orange-rgb: 251 86 7;
-  --neon-pink-rgb: 255 0 110;
-  --blue-violet-rgb: 131 56 236;
-  --azure-blue-rgb: 58 134 255;
-
-  /* Muted Washed Pastels (Protocol Utilitarian Minimalist Tags) */
-  --amber-gold-pastel-bg: #fbf3db;
-  --amber-gold-pastel-text: #956400;
-  --amber-gold-pastel-border: #f1e3b8;
-
-  --blaze-orange-pastel-bg: #ffedd5;
-  --blaze-orange-pastel-text: #9a3412;
-  --blaze-orange-pastel-border: #fed7aa;
-
-  --neon-pink-pastel-bg: #fdebec;
-  --neon-pink-pastel-text: #9f2f2d;
-  --neon-pink-pastel-border: #f8d0d3;
-
-  --blue-violet-pastel-bg: #f3e8ff;
-  --blue-violet-pastel-text: #6b21a8;
-  --blue-violet-pastel-border: #e9d5ff;
-
-  --azure-blue-pastel-bg: #e1f3fe;
-  --azure-blue-pastel-text: #1f6c9f;
-  --azure-blue-pastel-border: #bae6fd;
-
-  /* ==========================================================================
-     2. Utilitarian Workspace Monochrome Surfaces & Borders
+     1. Superfícies & Papel Técnico (Modo Claro Unificado — Sem Violeta)
      ========================================================================== */
   --surface-app: #f7f6f3;
   --surface-card: #ffffff;
-  --surface-subtle: #f1f0ec;
-  --surface-canvas: #edece8;
+  --surface-subtle: #f0efe9;
+  --surface-canvas: #e9e8e2;
+  --surface-elevated: #fcfbf9;
 
-  /* Charcoal / Off-black (Never absolute #000000 on body text) */
-  --foreground-primary: #111111;
-  --foreground-secondary: #555552;
-  --foreground-muted: #61605c;
+  /* Tinta & Hierarquia Tipográfica (Nunca #000000 absoluto em corpo) */
+  --foreground-primary: #141413;
+  --foreground-secondary: #52514d;
+  --foreground-muted: #686761;
   --foreground-inverse: #ffffff;
 
-  /* Structural 1px Rule (#EAEAEA) */
-  --border-subtle: #f0efea;
-  --border-default: #eaeaea;
-  --border-strong: #d4d4d0;
+  /* Bordas Estruturais */
+  --border-subtle: #ecebe6;
+  --border-default: #e2e1db;
+  --border-strong: #c9c8c0;
 
-  /* Primary Action: Crisp Charcoal Button with Active States */
-  --color-primary: #111111;
-  --color-primary-hover: #27272a;
-  --color-primary-active: #000000;
-  --color-focus-ring: #111111;
+  /* Ação Primária (Carvão Técnico) */
+  --color-primary: #141413;
+  --color-primary-hover: #272724;
+  --color-primary-active: #0a0a09;
+  --color-focus-ring: #1d6ce0;
 
-  /* Semantic Feedback Mappings */
+  /* Accent Técnico Único (Seleção, Foco, Guias em mm, Modo Design) */
+  --accent-primary: #1d6ce0;
+  --accent-primary-hover: #1558bd;
+  --accent-soft-bg: rgba(29, 108, 224, 0.09);
+  --accent-soft-border: rgba(29, 108, 224, 0.24);
+
+  /* Semânticas Contidas (WCAG AA) */
   --feedback-success: #15803d;
-  --feedback-warning: var(--blaze-orange);
-  --feedback-caution: var(--amber-gold);
-  --feedback-error: var(--neon-pink);
+  --feedback-success-bg: #ecfdf3;
+  --feedback-success-border: #bbf7d0;
+  --feedback-warning: #b45309;
+  --feedback-warning-bg: #fffbeb;
+  --feedback-warning-border: #fde68a;
+  --feedback-error: #c81e3a;
+  --feedback-error-bg: #fef2f2;
+  --feedback-error-border: #fecaca;
 
-  /* Component Tokens */
-  --btn-primary-bg: #111111;
-  --btn-primary-text: #ffffff;
-  --card-border: 1px solid var(--border-default);
-  --card-radius: 8px;
+  /* Tipografia */
+  --font-sans: "Geist Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", monospace;
+
+  /* Raios & Elevação */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-pill: 9999px;
+
+  --shadow-xs: 0 1px 2px rgba(20, 20, 19, 0.04);
+  --shadow-sm: 0 1px 3px rgba(20, 20, 19, 0.06), 0 0 0 1px rgba(20, 20, 19, 0.05);
+  --shadow-md: 0 8px 24px -6px rgba(20, 20, 19, 0.1), 0 0 0 1px rgba(20, 20, 19, 0.06);
+  --shadow-lg: 0 20px 44px -12px rgba(20, 20, 19, 0.16), 0 0 0 1px rgba(20, 20, 19, 0.07);
+  --shadow-paper:
+    0 1px 2px rgba(20, 20, 19, 0.04),
+    0 6px 16px -4px rgba(20, 20, 19, 0.08),
+    0 20px 40px -12px rgba(20, 20, 19, 0.1),
+    0 0 0 1px rgba(20, 20, 19, 0.07);
 
   /* ==========================================================================
-     3. Kinetic & Motion Tokens (Emil Kowalski Philosophy)
+     2. Kinetic & Motion Tokens (Emil Kowalski Philosophy)
      ========================================================================== */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
   --duration-instant: 120ms;
   --duration-snappy: 160ms;
   --duration-normal: 200ms;
   --duration-modal: 220ms;
 }
-

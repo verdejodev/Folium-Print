@@ -72,7 +72,7 @@ export interface CalibrationOffset {
   offsetY: number; // in mm
 }
 
-export type TemplateFormData = Record<string, any>;
+export type TemplateFormData = Record<string, string | number | boolean | undefined>;
 
 export interface TemplateRenderProps {
   data: TemplateFormData;
@@ -134,4 +134,9 @@ export type PaperType =
   | 'adesivo-couche'
   | 'adesivo-vinil'
   | 'termico';
+
+export interface PaperSelection {
+  paperType: PaperType;
+  weightGsm: number;
+}
 

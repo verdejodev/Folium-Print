@@ -1,0 +1,383 @@
+.container {
+  flex: 1;
+  height: 100%;
+  overflow-y: auto;
+  background: var(--surface-app);
+  user-select: none;
+}
+
+.inner {
+  max-width: 1024px;
+  margin: 0 auto;
+  padding: 36px 24px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.heroTitle {
+  font-size: clamp(1.5rem, 2.2vw, 1.875rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--foreground-primary);
+}
+
+.heroSub {
+  font-size: 13px;
+  color: var(--foreground-secondary);
+  margin-top: 4px;
+}
+
+.sectionLabel {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--foreground-muted);
+  margin-bottom: 12px;
+}
+
+.quickGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.quickCard {
+  text-align: left;
+  padding: 20px;
+  border-radius: var(--radius-xl);
+  background: var(--surface-card);
+  border: 1px solid var(--border-default);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 132px;
+  transition:
+    transform var(--duration-snappy) var(--ease-out),
+    border-color var(--duration-snappy) var(--ease-out),
+    box-shadow var(--duration-snappy) var(--ease-out);
+}
+
+.quickCard:hover {
+  border-color: var(--accent-soft-border);
+  box-shadow: var(--shadow-sm);
+}
+
+.quickIcon {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: var(--accent-soft-bg);
+  color: var(--accent-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.quickIconNeutral {
+  background: var(--surface-subtle);
+  color: var(--foreground-primary);
+}
+
+.quickTitle {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--foreground-primary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.quickDesc {
+  font-size: 12px;
+  color: var(--foreground-secondary);
+  margin-top: 3px;
+  line-height: 1.4;
+}
+
+.listSection {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.listHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-default);
+}
+
+.listTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.listTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--foreground-primary);
+}
+
+.listPrivacy {
+  font-size: 11px;
+  color: var(--foreground-muted);
+}
+
+.cardsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.templateCard {
+  position: relative;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-card);
+  border: 1px solid var(--border-default);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  transition:
+    transform var(--duration-snappy) var(--ease-out),
+    border-color var(--duration-snappy) var(--ease-out),
+    box-shadow var(--duration-snappy) var(--ease-out);
+}
+
+.templateCard:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.templateCardActive {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 1px var(--accent-soft-border), var(--shadow-sm);
+}
+
+.cardMainBtn {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  flex: 1;
+}
+
+.cardTop {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding-right: 52px;
+  min-width: 0;
+}
+
+.cardMeta {
+  min-width: 0;
+  flex: 1;
+}
+
+.cardTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cardName {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--foreground-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cardDim {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--foreground-muted);
+  margin-top: 2px;
+}
+
+.cardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 11px;
+  width: 100%;
+}
+
+.fieldCount {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--foreground-muted);
+}
+
+.openIndicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 500;
+  color: var(--foreground-secondary);
+}
+
+.openIndicatorActive {
+  color: var(--accent-primary);
+  font-weight: 600;
+}
+
+.cardActions {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0.65;
+  transition: opacity var(--duration-instant) var(--ease-out);
+}
+
+.templateCard:hover .cardActions,
+.cardActions:focus-within {
+  opacity: 1;
+}
+
+.cardActionBtn {
+  padding: 6px;
+  border-radius: 5px;
+  color: var(--foreground-muted);
+}
+
+.cardActionBtn:hover {
+  color: var(--foreground-primary);
+  background: var(--surface-subtle);
+}
+
+.cardActionDelete:hover {
+  color: var(--feedback-error);
+  background: var(--feedback-error-bg);
+}
+
+.emptyState {
+  text-align: center;
+  padding: 48px 16px;
+  border-radius: var(--radius-lg);
+  border: 1px dashed var(--border-strong);
+  background: var(--surface-elevated);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.emptyIcon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--surface-subtle);
+  color: var(--foreground-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.emptyTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--foreground-primary);
+}
+
+.emptyDesc {
+  font-size: 12px;
+  color: var(--foreground-secondary);
+  max-width: 360px;
+  line-height: 1.5;
+  margin-top: 2px;
+}
+
+.emptyActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.dropOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(29, 108, 224, 0.08);
+  backdrop-filter: blur(4px);
+  border: 2px dashed var(--accent-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  pointer-events: none;
+}
+
+.dropCard {
+  background: var(--surface-card);
+  padding: 28px 32px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-default);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.alertContent {
+  max-width: 380px;
+  padding: 20px;
+}
+
+.alertTitle {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--foreground-primary);
+}
+
+.alertDesc {
+  font-size: 13px;
+  color: var(--foreground-secondary);
+  margin-top: 8px;
+  line-height: 1.45;
+}
+
+.alertActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+@media (max-width: 960px) {
+  .cardsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .inner {
+    padding: 24px 16px 40px;
+  }
+  .quickGrid,
+  .cardsGrid {
+    grid-template-columns: 1fr;
+  }
+}

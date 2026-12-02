@@ -1,6 +1,7 @@
 import React, { useId } from 'react';
 import { TemplateGrid } from '../types/template';
 import { LayoutGrid, RotateCcw } from 'lucide-react';
+import styles from '../styles/inspector.module.css';
 
 interface SheetGridOptionsProps {
   grid: TemplateGrid;
@@ -27,10 +28,10 @@ export const SheetGridOptions: React.FC<SheetGridOptionsProps> = ({
   const endPosition = Math.min(totalSlots, startPosition + copies);
 
   return (
-    <div className="p-3 bg-surface-card border border-border rounded-[6px] space-y-3">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-foreground-primary flex items-center gap-1.5">
-          <LayoutGrid className="w-3.5 h-3.5 text-foreground-muted" strokeWidth={1.8} />
+    <div className={styles.card}>
+      <div className={styles.sectionHead}>
+        <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--foreground-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <LayoutGrid size={14} strokeWidth={1.8} style={{ color: 'var(--foreground-muted)' }} aria-hidden="true" />
           <span>Configuração da Folha A4 ({totalSlots} etiquetas)</span>
         </span>
         <button
@@ -39,18 +40,19 @@ export const SheetGridOptions: React.FC<SheetGridOptionsProps> = ({
             onChangeStartPosition(0);
             onChangeCopies(totalSlots);
           }}
-          className="text-[10px] text-foreground-muted hover:text-foreground-primary flex items-center gap-1 font-medium transition-colors"
+          className="btn-tactile fp-btn fp-btn--ghost"
+          style={{ padding: '2px 6px', fontSize: '10px' }}
           title="Resetar para folha cheia"
         >
-          <RotateCcw className="w-3 h-3" strokeWidth={1.8} />
+          <RotateCcw size={11} strokeWidth={1.8} aria-hidden="true" />
           <span>Folha Cheia</span>
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 text-xs">
-        <div>
-          <label htmlFor={copiesId} className="text-[11px] text-foreground-secondary block mb-1">
-            Qtd. de Cópias: <strong className="text-foreground-primary font-mono">{copies}</strong>
+      <div className={styles.grid2}>
+        <div className={styles.fieldRow}>
+          <label htmlFor={copiesId} style={{ fontSize: '11px', color: 'var(--foreground-secondary)' }}>
+            Qtd. de Cópias: <strong style={{ fontFamily: 'var(--font-mono)', color: 'var(--foreground-primary)' }}>{copies}</strong>
           </label>
           <input
             id={copiesId}
@@ -59,13 +61,13 @@ export const SheetGridOptions: React.FC<SheetGridOptionsProps> = ({
             max={totalSlots}
             value={copies}
             onChange={(e) => onChangeCopies(Math.max(1, Math.min(totalSlots, Number(e.target.value) || 1)))}
-            className="w-full text-xs px-2.5 py-1.5 bg-surface-subtle border border-border rounded-[4px] text-foreground-primary focus:outline-none focus:border-[#111111] focus:ring-1 focus:ring-[#111111]"
+            className="fp-input"
           />
         </div>
 
-        <div>
-          <label htmlFor={startPosId} className="text-[11px] text-foreground-secondary block mb-1">
-            Posição Inicial: <strong className="text-foreground-primary font-mono">#{startPosition + 1}</strong>
+        <div className={styles.fieldRow}>
+          <label htmlFor={startPosId} style={{ fontSize: '11px', color: 'var(--foreground-secondary)' }}>
+            Posição Inicial: <strong style={{ fontFamily: 'var(--font-mono)', color: 'var(--foreground-primary)' }}>#{startPosition + 1}</strong>
           </label>
           <input
             id={startPosId}
@@ -77,22 +79,26 @@ export const SheetGridOptions: React.FC<SheetGridOptionsProps> = ({
               const pos = Math.max(0, Math.min(totalSlots - 1, (Number(e.target.value) || 1) - 1));
               onChangeStartPosition(pos);
             }}
-            className="w-full text-xs px-2.5 py-1.5 bg-surface-subtle border border-border rounded-[4px] text-foreground-primary focus:outline-none focus:border-[#111111] focus:ring-1 focus:ring-[#111111]"
+            className="fp-input"
           />
         </div>
       </div>
 
-      {/* Mini-map interativo de etiquetas */}
-      <div className="pt-1">
-        <div className="text-[10px] text-foreground-muted mb-1.5 flex justify-between font-mono">
+      <div>
+        <div style={{ fontSize: '10px', color: 'var(--foreground-muted)', marginBottom: '6px', display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--font-mono)' }}>
           <span>Mapa da folha (selecione o início):</span>
           <span>
             {Math.min(copies, totalSlots - startPosition)} de {totalSlots}
           </span>
         </div>
         <div
-          className="grid gap-0.5 p-1 bg-surface-subtle rounded-[4px] border border-border"
           style={{
+            display: 'grid',
+            gap: '2px',
+            padding: '4px',
+            background: 'var(--surface-subtle)',
+            borderRadius: '6px',
+            border: '1px solid var(--border-default)',
             gridTemplateColumns: `repeat(${grid.cols}, minmax(0, 1fr))`,
             gridTemplateRows: `repeat(${grid.rows}, minmax(0, 1fr))`,
           }}
@@ -109,13 +115,20 @@ export const SheetGridOptions: React.FC<SheetGridOptionsProps> = ({
                 aria-label={`Selecionar etiqueta #${i + 1} como posição inicial`}
                 aria-pressed={isFirst}
                 title={`Etiqueta #${i + 1} ${isFilled ? '(Será impressa)' : '(Em branco/usada)'}`}
-                className={`h-2.5 rounded-[2px] transition-[background-color,border-color,box-shadow] duration-instant ease text-[7px] flex items-center justify-center font-mono ${
-                  isFirst
-                    ? 'bg-[#111111] text-white font-bold ring-1 ring-[#111111]'
+                style={{
+                  height: '10px',
+                  borderRadius: '2px',
+                  background: isFirst
+                    ? 'var(--color-primary)'
                     : isFilled
-                    ? 'bg-pastel-violet-bg border border-pastel-violet-border hover:bg-pastel-violet-border'
-                    : 'bg-surface-card hover:bg-border/60 border border-border/40'
-                }`}
+                    ? 'var(--accent-soft-bg)'
+                    : 'var(--surface-card)',
+                  border: isFirst
+                    ? '1px solid var(--color-primary)'
+                    : isFilled
+                    ? '1px solid var(--accent-soft-border)'
+                    : '1px solid var(--border-default)',
+                }}
               />
             );
           })}
@@ -123,14 +136,14 @@ export const SheetGridOptions: React.FC<SheetGridOptionsProps> = ({
       </div>
 
       {onChangeHideSingleCopy && (
-        <label className="flex items-center gap-2 pt-1 border-t border-border/60 cursor-pointer">
+        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', paddingTop: '6px', borderTop: '1px solid var(--border-subtle)', cursor: 'pointer' }}>
           <input
             type="checkbox"
             checked={hideSingleCopy}
             onChange={(e) => onChangeHideSingleCopy(e.target.checked)}
-            className="rounded border-border text-[#111111] focus:ring-[#111111] w-3.5 h-3.5"
+            style={{ width: '14px', height: '14px', accentColor: 'var(--color-primary)', cursor: 'pointer' }}
           />
-          <span className="text-[11px] text-foreground-secondary leading-tight">
+          <span style={{ fontSize: '11px', color: 'var(--foreground-secondary)', lineHeight: 1.3 }}>
             Ocultar identificador de volume se for apenas 1 cópia
           </span>
         </label>

@@ -1,0 +1,108 @@
+.wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.paper {
+  background: var(--surface-card);
+  border: 1px solid rgba(20, 20, 19, 0.16);
+  box-shadow: var(--shadow-xs);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.paperSidebar {
+  border-radius: 2px;
+  padding: 2px;
+}
+
+.paperCard {
+  border-radius: 3px;
+  padding: 4px;
+}
+
+.grid {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  gap: 1px;
+}
+
+.cellSidebar {
+  background: rgba(20, 20, 19, 0.1);
+  border-radius: 0.5px;
+}
+
+.cellCard {
+  background: rgba(20, 20, 19, 0.08);
+  border-radius: 0.5px;
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+}
+
+.lineStrong {
+  height: 2px;
+  width: 75%;
+  background: rgba(20, 20, 19, 0.3);
+  border-radius: 999px;
+}
+
+.lineMuted {
+  height: 1.5px;
+  width: 50%;
+  background: rgba(20, 20, 19, 0.15);
+  border-radius: 999px;
+}
+
+.cardBottom {
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: auto;
+}
+
+.bars {
+  display: flex;
+  gap: 1px;
+  height: 5px;
+  align-items: flex-end;
+  opacity: 0.45;
+}
+
+.barFull {
+  width: 1px;
+  height: 100%;
+  background: var(--foreground-primary);
+}
+
+.barMid {
+  width: 1.5px;
+  height: 75%;
+  background: var(--foreground-primary);
+}
+
+.barWide {
+  width: 2px;
+  height: 100%;
+  background: var(--foreground-primary);
+}
+
+.qrStub {
+  width: 6px;
+  height: 6px;
+  border: 1px solid rgba(20, 20, 19, 0.25);
+  background: rgba(20, 20, 19, 0.1);
+  border-radius: 1px;
+}

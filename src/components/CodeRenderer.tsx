@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useContext, useMemo } from 'react';
 import JsBarcode from 'jsbarcode';
 import QRCode from 'qrcode';
 import { sanitizeSvg } from '../utils/sanitizeSvg';
+import { RequirePrintableArtwork } from '../features/printing/printableArtwork';
 
 interface BarcodeProps {
   value: string;
@@ -22,33 +23,21 @@ export const BarcodeSvg: React.FC<BarcodeProps> = ({
   fontSize = 12,
   className = '',
 }) => {
-  const svgRef = useRef<SVGSVGElement | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!svgRef.current) return;
-    if (!value || value.trim() === '') {
-      setError('Código vazio');
-      return;
+  const strict = useContext(RequirePrintableArtwork);
+  const result = useMemo(() => {
+    if (!value.trim()) return { error: 'Código vazio' };
+    if (format === 'EAN13' && !/^\d{12,13}$/.test(value)) {
+      return { error: 'EAN-13 requer 12 ou 13 dígitos' };
     }
 
     try {
-      setError(null);
-      // EAN-13 requires strictly 12 or 13 digits
-      if (format === 'EAN13') {
-        const cleanVal = value.replace(/\D/g, '');
-        if (cleanVal.length !== 12 && cleanVal.length !== 13) {
-          setError('EAN-13 requer 12 ou 13 dígitos');
-          return;
-        }
-      }
-
-      JsBarcode(svgRef.current, value, {
-        format: format,
-        width: width,
-        height: height,
-        displayValue: displayValue,
-        fontSize: fontSize,
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      JsBarcode(svg, value, {
+        format,
+        width,
+        height,
+        displayValue,
+        fontSize,
         font: 'JetBrains Mono, monospace',
         fontOptions: 'bold',
         textAlign: 'center',
@@ -58,21 +47,53 @@ export const BarcodeSvg: React.FC<BarcodeProps> = ({
         background: 'transparent',
         lineColor: '#000000',
       });
-    } catch (err: any) {
-      console.warn('Barcode generation error:', err);
-      setError(err?.message || 'Código inválido');
+      return { svg };
+    } catch (error) {
+      return { error: typeof error === 'string' ? error : 'Código inválido' };
     }
   }, [value, format, width, height, displayValue, fontSize]);
 
-  if (error) {
+  if ('error' in result) {
+    if (strict) throw new Error(`Código de barras: ${result.error}.`);
     return (
-      <div className={`flex items-center justify-center border border-dashed border-red-500 bg-red-50/50 p-2 text-xs text-red-600 rounded font-mono ${className}`}>
-        ⚠️ {error}: "{value}"
+      <div
+        className={className}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          border: '1px dashed #ef4444',
+          backgroundColor: 'rgba(254, 242, 242, 0.7)',
+          padding: '0.5rem',
+          fontSize: '0.75rem',
+          color: '#c81e3a',
+          borderRadius: '4px',
+          fontFamily: "'Geist Mono', ui-monospace, monospace",
+        }}
+      >
+        {result.error}: &quot;{value}&quot;
       </div>
     );
   }
 
-  return <svg ref={svgRef} className={`max-w-full block ${className}`} />;
+  const { svg } = result;
+  return (
+    <svg
+      xmlns={svg.namespaceURI ?? undefined}
+      width={svg.getAttribute('width') ?? undefined}
+      height={svg.getAttribute('height') ?? undefined}
+      viewBox={svg.getAttribute('viewBox') ?? undefined}
+      className={className}
+      style={{
+        maxWidth: '100%',
+        maxHeight: '100%',
+        width: 'auto',
+        height: 'auto',
+        display: 'block',
+      }}
+      dangerouslySetInnerHTML={{ __html: svg.innerHTML }}
+    />
+  );
 };
 
 interface QRCodeProps {
@@ -81,57 +102,53 @@ interface QRCodeProps {
   className?: string;
 }
 
-export const QRCodeSvg: React.FC<QRCodeProps> = ({
-  value,
-  size = 64,
-  className = '',
-}) => {
-  const [svgString, setSvgString] = useState<string>('');
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!value || value.trim() === '') {
-      setError('QR Code vazio');
-      setSvgString('');
-      return;
-    }
-
-    QRCode.toString(
-      value,
-      {
+export const QRCodeSvg: React.FC<QRCodeProps> = ({ value, size = 64, className = '' }) => {
+  const strict = useContext(RequirePrintableArtwork);
+  const svg = useMemo(() => {
+    let markup = '';
+    if (value.trim()) {
+      // O gerador vetorial executa o callback de forma síncrona.
+      QRCode.toString(value, {
         type: 'svg',
         margin: 0,
         errorCorrectionLevel: 'M',
-        color: {
-          dark: '#000000',
-          light: '#00000000', // transparent
-        },
-      },
-      (err, string) => {
-        if (err) {
-          setError('Erro ao gerar QR Code');
-          setSvgString('');
-        } else {
-          setError(null);
-          setSvgString(string);
-        }
-      }
-    );
+        color: { dark: '#000000', light: '#00000000' },
+      }, (error, result) => {
+        if (!error) markup = sanitizeSvg(result);
+      });
+    }
+    return markup;
   }, [value]);
 
-  if (error) {
+  if (!svg) {
+    const error = value.trim() ? 'Erro ao gerar QR Code' : 'QR Code vazio';
+    if (strict) throw new Error(error);
     return (
-      <div className={`flex items-center justify-center border border-dashed border-red-500 bg-red-50 p-2 text-xs text-red-600 rounded font-mono ${className}`}>
-        ⚠️ {error}
+      <div
+        className={className}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          border: '1px dashed #ef4444',
+          backgroundColor: '#fef2f2',
+          padding: '0.5rem',
+          fontSize: '0.75rem',
+          color: '#c81e3a',
+          borderRadius: '4px',
+          fontFamily: "'Geist Mono', ui-monospace, monospace",
+        }}
+      >
+        {error}
       </div>
     );
   }
 
   return (
     <div
-      style={{ width: `${size}px`, height: `${size}px` }}
-      className={`inline-block overflow-hidden ${className}`}
-      dangerouslySetInnerHTML={{ __html: sanitizeSvg(svgString) }}
+      style={{ width: `${size}px`, height: `${size}px`, display: 'inline-block', overflow: 'hidden' }}
+      className={className}
+      dangerouslySetInnerHTML={{ __html: svg }}
     />
   );
 };

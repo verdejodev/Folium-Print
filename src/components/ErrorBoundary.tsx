@@ -1,6 +1,7 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { purgeAllFoliumData } from '../utils/sanitization';
+import styles from './ErrorBoundary.module.css';
 
 interface Props {
   children: ReactNode;
@@ -12,8 +13,7 @@ interface State {
 }
 
 /**
- * ErrorBoundary robusto conforme as melhores práticas do Lighthouse e React.
- * Captura exceções na árvore de renderização e exibe interface de recuperação elegante.
+ * ErrorBoundary para recuperação de falhas de renderização sem perda silenciosa.
  */
 export class ErrorBoundary extends Component<Props, State> {
   public state: State = {
@@ -36,49 +36,47 @@ export class ErrorBoundary extends Component<Props, State> {
   private handleResetData = () => {
     try {
       purgeAllFoliumData();
-    } catch {}
+    } catch {
+      // Ignora erro de limpeza caso o armazenamento esteja indisponível.
+    }
     window.location.reload();
   };
 
   public render() {
     if (this.state.hasError) {
       return (
-        <main className="flex items-center justify-center min-h-screen w-screen bg-surface-app text-foreground-primary p-6">
-          <div className="max-w-md w-full bg-surface-card border border-border rounded-[8px] p-6 shadow-subtle space-y-4 text-center">
-            <div className="w-12 h-12 rounded-full bg-pastel-pink-bg border border-pastel-pink-border text-neon-pink flex items-center justify-center mx-auto">
-              <AlertTriangle className="w-6 h-6" strokeWidth={2} />
+        <main className={styles.page}>
+          <div className={styles.card}>
+            <div className={styles.iconWrap}>
+              <AlertTriangle size={22} strokeWidth={2} aria-hidden="true" />
             </div>
 
-            <div className="space-y-1">
-              <h1 className="text-base font-semibold text-foreground-primary">
-                Ocorreu um erro inesperado
-              </h1>
-              <p className="text-xs text-foreground-muted">
+            <div className={styles.header}>
+              <h1 className={styles.title}>Ocorreu um erro inesperado</h1>
+              <p className={styles.subtitle}>
                 A aplicação encontrou um problema ao renderizar a interface. Seus dados salvos permanecem protegidos.
               </p>
             </div>
 
             {this.state.error && (
-              <div className="bg-surface-subtle p-2.5 rounded-[4px] border border-border text-left">
-                <code className="text-[11px] font-mono text-neon-pink break-all">
-                  {this.state.error.message}
-                </code>
+              <div className={styles.errorBox}>
+                <code className={styles.errorCode}>{this.state.error.message}</code>
               </div>
             )}
 
-            <div className="flex items-center justify-center gap-2 pt-2">
+            <div className={styles.actions}>
               <button
                 type="button"
                 onClick={this.handleReload}
-                className="btn-tactile px-3.5 py-2 bg-[#111111] hover:bg-[#27272a] text-white text-xs font-medium rounded-[6px] inline-flex items-center gap-1.5 shadow-xs"
+                className="btn-tactile fp-btn fp-btn--primary"
               >
-                <RefreshCw className="w-3.5 h-3.5" />
+                <RefreshCw size={14} aria-hidden="true" />
                 <span>Recarregar Aplicação</span>
               </button>
               <button
                 type="button"
                 onClick={this.handleResetData}
-                className="btn-tactile px-3 py-2 bg-surface-card hover:bg-surface-subtle text-foreground-secondary border border-border text-xs font-medium rounded-[6px]"
+                className="btn-tactile fp-btn fp-btn--secondary"
                 title="Restaura os modelos padrão se houver corrupção local"
               >
                 <span>Restaurar Padrões</span>

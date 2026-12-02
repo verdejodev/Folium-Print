@@ -4,7 +4,19 @@ import path from 'path';
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: 'impeccable-live-dev-csp',
+      apply: 'serve',
+      transformIndexHtml(html) {
+        return html.replace(
+          /<meta\s+http-equiv="Content-Security-Policy"\s+content="[^"]*"\s*\/?>/i,
+          (meta) => meta.replace(/\b(script-src|connect-src)\b/g, '$1 http://localhost:8400'),
+        );
+      },
+    },
+  ],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
@@ -29,6 +41,12 @@ export default defineConfig({
             }
             if (id.includes('lucide-react')) {
               return 'vendor-icons';
+            }
+            if (id.includes('motion') || id.includes('framer-motion') || id.includes('gsap')) {
+              return 'vendor-motion';
+            }
+            if (id.includes('radix-ui')) {
+              return 'vendor-radix';
             }
           }
         },

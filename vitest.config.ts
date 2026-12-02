@@ -14,8 +14,14 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json-summary'],
-      include: ['src/utils/**/*.ts'],
-      exclude: ['src/utils/__tests__/**'],
+      include: [
+        'src/domain/**/*.ts',
+        'src/utils/**/*.ts',
+        'src/hooks/**/*.ts',
+        'src/router/**/*.ts',
+        'src/infrastructure/web/**/*.ts',
+      ],
+      exclude: ['**/__tests__/**'],
     },
   },
 });

@@ -38,6 +38,12 @@ jobs:
       - name: Run TypeScript typecheck
         run: pnpm run typecheck
 
+      - name: Run ESLint
+        run: pnpm run lint
+
+      - name: Run Vitest suite
+        run: pnpm run test
+
       - name: Build Web Application (Production)
         run: pnpm run build
 

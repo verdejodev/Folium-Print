@@ -1,23 +1,24 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { 
-  Edit3, 
-  FileText, 
-  Palette, 
-  Crosshair, 
-  RotateCcw, 
+import { Tabs } from 'radix-ui';
+import {
+  Edit3,
+  FileText,
+  Palette,
+  Crosshair,
+  RotateCcw,
   Download,
   Sliders,
   Sparkles,
 } from 'lucide-react';
-import { 
-  Template, 
+import {
+  Template,
   TemplateField,
-  TemplateFormData, 
-  CalibrationOffset, 
-  ColorAdjustments, 
+  TemplateFormData,
+  CalibrationOffset,
+  ColorAdjustments,
   CropMarkSettings,
   FontWeightOption,
-  CustomTemplateDefinition
+  CustomTemplateDefinition,
 } from '../types/template';
 import { DynamicForm } from './DynamicForm';
 import { SheetGridOptions } from './SheetGridOptions';
@@ -28,6 +29,7 @@ import { CropMarksPanel } from './CropMarksPanel';
 import { CalibrationPanel } from './CalibrationPanel';
 import { DesignInspector } from './DesignInspector';
 import { ExportFormat } from '../utils/templateFileIO';
+import styles from '../styles/inspector.module.css';
 
 export type InspectorTab = 'data' | 'media' | 'colors' | 'calibration';
 
@@ -42,7 +44,7 @@ interface InspectorPanelProps {
   cropMarks: CropMarkSettings;
   paperSelection: PaperSelection;
   firstInputRef?: React.RefObject<HTMLInputElement>;
-  onChangeField: (key: string, value: any) => void;
+  onChangeField: (key: string, value: string | number | boolean) => void;
   onChangeFieldWeight?: (key: string, weight: FontWeightOption) => void;
   onChangeCopies: (copies: number) => void;
   onChangeStartPosition: (startPosition: number) => void;
@@ -54,7 +56,6 @@ interface InspectorPanelProps {
   onExportPdf: () => void;
   printerName?: string;
   onChangePrinterName?: (name: string) => void;
-  // Propriedades do Modo Design
   studioMode?: 'print' | 'design';
   selectedFieldKey?: string | null;
   onUpdateField?: (key: string, updates: Partial<TemplateField>) => void;
@@ -65,13 +66,9 @@ interface InspectorPanelProps {
   hasUnsavedChanges?: boolean;
   onExportTemplate?: (format: ExportFormat) => void;
   onImportTemplate?: (templateDef: CustomTemplateDefinition) => void;
+  showToast?: (message: string) => void;
 }
 
-/**
- * Inspector Panel no padrão Apple macOS Pages/Keynote.
- * Em Modo Impressão: Segmented Control com abas (Dados, Mídia, Cores, Calibração).
- * Em Modo Design: DesignInspector dinâmico para edição precisa de propriedades visuais e físicas.
- */
 export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   currentTemplate,
   isOpen,
@@ -105,6 +102,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   hasUnsavedChanges = false,
   onExportTemplate,
   onImportTemplate,
+  showToast,
 }) => {
   const [internalTab, setInternalTab] = useState<InspectorTab>('data');
   const activeTab = controlledTab ?? internalTab;
@@ -121,28 +119,6 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
     }
   }, [isOpen]);
 
-  const tabOrder: InspectorTab[] = ['data', 'media', 'colors', 'calibration'];
-  const handleTabListKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (!currentTemplate) return;
-    const currentIdx = tabOrder.indexOf(activeTab);
-    let nextIdx = -1;
-    if (e.key === 'ArrowRight') {
-      nextIdx = (currentIdx + 1) % tabOrder.length;
-    } else if (e.key === 'ArrowLeft') {
-      nextIdx = (currentIdx - 1 + tabOrder.length) % tabOrder.length;
-    } else if (e.key === 'Home') {
-      nextIdx = 0;
-    } else if (e.key === 'End') {
-      nextIdx = tabOrder.length - 1;
-    }
-    if (nextIdx >= 0) {
-      e.preventDefault();
-      const nextTab = tabOrder[nextIdx];
-      setActiveTab(nextTab);
-      document.getElementById(`tab-${nextTab}`)?.focus();
-    }
-  };
-
   const selectedField = useMemo(() => {
     if (!currentTemplate || !selectedFieldKey) return null;
     return currentTemplate.fields.find((f) => f.key === selectedFieldKey) || null;
@@ -153,24 +129,17 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
       ref={asideRef}
       aria-label="Inspetor de Configurações"
       aria-hidden={!isOpen}
-      className={`max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:max-w-[min(90vw,24rem)] max-md:shadow-xl h-full border-black/[0.06] bg-surface-card flex flex-col shrink-0 z-20 transition-[width,opacity] duration-snappy ease-emil-out select-none overflow-hidden ${
-        isOpen
-          ? 'w-80 xl:w-96 border-l opacity-100 pointer-events-auto'
-          : 'w-0 border-l-0 opacity-0 pointer-events-none'
-      }`}
+      className={`${styles.aside} ${isOpen ? styles.asideOpen : styles.asideClosed}`}
     >
-      <div className="w-full md:w-80 xl:w-96 h-full flex flex-col shrink-0">
+      <div className={styles.inner}>
         {studioMode === 'design' && currentTemplate ? (
-          /* MODO DESIGN: Exibe o DesignInspector especializado */
-          <div className="flex-1 flex flex-col h-full overflow-hidden">
-            <div className="px-4 py-2.5 border-b border-border/70 bg-surface-subtle/50 flex items-center justify-between">
-              <span className="text-xs font-semibold text-foreground-primary flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-[#3a86ff]" />
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+            <div className={styles.designHeader}>
+              <span className={styles.designTitle}>
+                <Sparkles size={14} style={{ color: 'var(--accent-primary)' }} aria-hidden="true" />
                 <span>Inspetor de Design</span>
               </span>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-[4px] bg-white border border-border/80 text-foreground-secondary">
-                {selectedField ? 'Elemento' : 'Modelo'}
-              </span>
+              <span className="fp-badge">{selectedField ? 'Elemento' : 'Modelo'}</span>
             </div>
 
             <DesignInspector
@@ -185,184 +154,131 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               isCustom={!!currentTemplate.isCustom}
               onExportTemplate={onExportTemplate}
               onImportTemplate={onImportTemplate}
+              showToast={showToast}
             />
           </div>
         ) : (
-          /* MODO IMPRESSÃO: Abas padrão do Studio */
-          <>
-            {/* 1. Header com Segmented Control Horizontal Apple HIG */}
-            <div className="p-2.5 border-b border-border/70 bg-surface-subtle/40">
-              <div
-                role="tablist"
+          <Tabs.Root
+            value={activeTab}
+            onValueChange={(val) => setActiveTab(val as InspectorTab)}
+            style={{ display: 'flex', flexDirection: 'column', flex: 1, height: '100%', overflow: 'hidden' }}
+          >
+            <div className={styles.tabsHeader}>
+              <Tabs.List
                 aria-label="Abas do Inspetor"
-                onKeyDown={handleTabListKeyDown}
-                className={`grid grid-cols-4 p-0.5 bg-black/[0.05] rounded-[8px] border border-black/[0.04] transition-opacity duration-snappy ${
-                  !currentTemplate ? 'opacity-40 pointer-events-none' : ''
-                }`}
+                className={`${styles.tabsList} ${!currentTemplate ? styles.tabsListDisabled : ''}`}
               >
-                {/* Aba: Conteúdo / Dados */}
-                <button
-                  type="button"
+                <Tabs.Trigger
                   id="tab-data"
-                  role="tab"
-                  tabIndex={activeTab === 'data' ? 0 : -1}
+                  value="data"
                   disabled={!currentTemplate}
-                  aria-selected={activeTab === 'data'}
-                  aria-controls="panel-data"
-                  onClick={() => setActiveTab('data')}
-                  className={`btn-tactile h-7 rounded-[6px] text-[11px] font-medium flex items-center justify-center gap-1 transition-colors duration-instant ${
-                    currentTemplate && activeTab === 'data'
-                      ? 'bg-white text-foreground-primary shadow-xs font-semibold'
-                      : 'text-foreground-secondary hover:text-foreground-primary'
-                  }`}
+                  className={`btn-tactile ${styles.tabTrigger}`}
                 >
-                  <Edit3 className="w-3 h-3 text-[#3a86ff]" />
+                  <Edit3 size={12} aria-hidden="true" />
                   <span>Dados</span>
-                </button>
-
-                {/* Aba: Mídia / Papel */}
-                <button
-                  type="button"
+                </Tabs.Trigger>
+                <Tabs.Trigger
                   id="tab-media"
-                  role="tab"
-                  tabIndex={activeTab === 'media' ? 0 : -1}
+                  value="media"
                   disabled={!currentTemplate}
-                  aria-selected={activeTab === 'media'}
-                  aria-controls="panel-media"
-                  onClick={() => setActiveTab('media')}
-                  className={`btn-tactile h-7 rounded-[6px] text-[11px] font-medium flex items-center justify-center gap-1 transition-colors duration-instant ${
-                    currentTemplate && activeTab === 'media'
-                      ? 'bg-white text-foreground-primary shadow-xs font-semibold'
-                      : 'text-foreground-secondary hover:text-foreground-primary'
-                  }`}
+                  className={`btn-tactile ${styles.tabTrigger}`}
                 >
-                  <FileText className="w-3 h-3 text-[#00b4d8]" />
+                  <FileText size={12} aria-hidden="true" />
                   <span>Mídia</span>
-                </button>
-
-                {/* Aba: Cores / Tintas */}
-                <button
-                  type="button"
+                </Tabs.Trigger>
+                <Tabs.Trigger
                   id="tab-colors"
-                  role="tab"
-                  tabIndex={activeTab === 'colors' ? 0 : -1}
+                  value="colors"
                   disabled={!currentTemplate}
-                  aria-selected={activeTab === 'colors'}
-                  aria-controls="panel-colors"
-                  onClick={() => setActiveTab('colors')}
-                  className={`btn-tactile h-7 rounded-[6px] text-[11px] font-medium flex items-center justify-center gap-1 transition-colors duration-instant ${
-                    currentTemplate && activeTab === 'colors'
-                      ? 'bg-white text-foreground-primary shadow-xs font-semibold'
-                      : 'text-foreground-secondary hover:text-foreground-primary'
-                  }`}
+                  className={`btn-tactile ${styles.tabTrigger}`}
                 >
-                  <Palette className="w-3 h-3 text-[#8338ec]" />
+                  <Palette size={12} aria-hidden="true" />
                   <span>Cores</span>
-                </button>
-
-                {/* Aba: Calibração de Offset */}
-                <button
-                  type="button"
+                </Tabs.Trigger>
+                <Tabs.Trigger
                   id="tab-calibration"
-                  role="tab"
-                  tabIndex={activeTab === 'calibration' ? 0 : -1}
+                  value="calibration"
                   disabled={!currentTemplate}
-                  aria-selected={activeTab === 'calibration'}
-                  aria-controls="panel-calibration"
-                  onClick={() => setActiveTab('calibration')}
-                  className={`btn-tactile relative h-7 rounded-[6px] text-[11px] font-medium flex items-center justify-center gap-1 transition-colors duration-instant ${
-                    currentTemplate && activeTab === 'calibration'
-                      ? 'bg-white text-foreground-primary shadow-xs font-semibold'
-                      : 'text-foreground-secondary hover:text-foreground-primary'
-                  }`}
+                  className={`btn-tactile ${styles.tabTrigger}`}
                 >
-                  <Crosshair className="w-3 h-3 text-[#ffbe0b]" />
+                  <Crosshair size={12} aria-hidden="true" />
                   <span>Calibrar</span>
-                </button>
-              </div>
+                </Tabs.Trigger>
+              </Tabs.List>
             </div>
 
-            {/* 2. Conteúdo da Seção Ativa */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+            <div className={styles.scrollBody}>
               {currentTemplate ? (
                 <>
-                  {activeTab === 'data' && (
-                    <div id="panel-data" role="tabpanel" aria-labelledby="tab-data" className="space-y-4">
-                      <DynamicForm
-                        fields={currentTemplate.fields}
-                        formData={formData}
-                        defaultFontWeight={currentTemplate.defaultFontWeight}
-                        onChangeField={onChangeField}
-                        onChangeFieldWeight={onChangeFieldWeight}
-                        firstInputRef={firstInputRef}
-                      />
+                  <Tabs.Content value="data" id="panel-data" className={styles.tabPanel}>
+                    <DynamicForm
+                      fields={currentTemplate.fields}
+                      formData={formData}
+                      defaultFontWeight={currentTemplate.defaultFontWeight}
+                      onChangeField={onChangeField}
+                      onChangeFieldWeight={onChangeFieldWeight}
+                      firstInputRef={firstInputRef}
+                    />
 
-                      {currentTemplate.grid ? (
-                        <SheetGridOptions
-                          grid={currentTemplate.grid}
-                          copies={Number(formData._gridCopies ?? currentTemplate.grid.rows * currentTemplate.grid.cols)}
-                          startPosition={Number(formData._gridStartPosition ?? 0)}
-                          hideSingleCopy={formData._hideSingleCopy !== false}
-                          onChangeCopies={onChangeCopies}
-                          onChangeStartPosition={onChangeStartPosition}
-                          onChangeHideSingleCopy={(hide) => onChangeField('_hideSingleCopy', hide)}
-                        />
-                      ) : (
-                        <ThermalCopiesOptions
-                          copies={Number(formData._thermalCopies ?? 1)}
-                          hideSingleCopy={formData._hideSingleCopy !== false}
-                          onChangeCopies={(copies) => onChangeField('_thermalCopies', copies)}
-                          onChangeHideSingleCopy={(hide) => onChangeField('_hideSingleCopy', hide)}
-                        />
-                      )}
-                    </div>
-                  )}
+                    {currentTemplate.grid ? (
+                      <SheetGridOptions
+                        grid={currentTemplate.grid}
+                        copies={Number(formData._gridCopies ?? currentTemplate.grid.rows * currentTemplate.grid.cols)}
+                        startPosition={Number(formData._gridStartPosition ?? 0)}
+                        hideSingleCopy={formData._hideSingleCopy !== false}
+                        onChangeCopies={onChangeCopies}
+                        onChangeStartPosition={onChangeStartPosition}
+                        onChangeHideSingleCopy={(hide) => onChangeField('_hideSingleCopy', hide)}
+                      />
+                    ) : (
+                      <ThermalCopiesOptions
+                        copies={Number(formData._thermalCopies ?? 1)}
+                        hideSingleCopy={formData._hideSingleCopy !== false}
+                        onChangeCopies={(copies) => onChangeField('_thermalCopies', copies)}
+                        onChangeHideSingleCopy={(hide) => onChangeField('_hideSingleCopy', hide)}
+                      />
+                    )}
+                  </Tabs.Content>
 
-                  {activeTab === 'media' && (
-                    <div id="panel-media" role="tabpanel" aria-labelledby="tab-media" className="space-y-4">
-                      <PaperMediaPanel
-                        selection={paperSelection}
-                        onChangeSelection={onChangePaperSelection}
-                        documentDimensions={currentTemplate.dimensions}
-                      />
-                    </div>
-                  )}
+                  <Tabs.Content value="media" id="panel-media" className={styles.tabPanel}>
+                    <PaperMediaPanel
+                      selection={paperSelection}
+                      onChangeSelection={onChangePaperSelection}
+                      documentDimensions={currentTemplate.dimensions}
+                    />
+                  </Tabs.Content>
 
-                  {activeTab === 'colors' && (
-                    <div id="panel-colors" role="tabpanel" aria-labelledby="tab-colors" className="space-y-4">
-                      <ColorSettingsPanel
-                        adjustments={colorAdjustments}
-                        onChangeAdjustments={onChangeColorAdjustments}
-                      />
-                      <hr className="border-border/70" />
-                      <CropMarksPanel
-                        settings={cropMarks}
-                        onChangeSettings={onChangeCropMarks}
-                        hasGrid={!!currentTemplate.grid}
-                      />
-                    </div>
-                  )}
+                  <Tabs.Content value="colors" id="panel-colors" className={styles.tabPanel}>
+                    <ColorSettingsPanel
+                      adjustments={colorAdjustments}
+                      onChangeAdjustments={onChangeColorAdjustments}
+                    />
+                    <hr className={styles.divider} />
+                    <CropMarksPanel
+                      settings={cropMarks}
+                      onChangeSettings={onChangeCropMarks}
+                      hasGrid={!!currentTemplate.grid}
+                    />
+                  </Tabs.Content>
 
-                  {activeTab === 'calibration' && (
-                    <div id="panel-calibration" role="tabpanel" aria-labelledby="tab-calibration" className="space-y-4">
-                      <CalibrationPanel
-                        offset={offset}
-                        onChangeOffset={onChangeOffset}
-                        templateName={currentTemplate.name}
-                        printerName={printerName}
-                        onChangePrinterName={onChangePrinterName}
-                      />
-                    </div>
-                  )}
+                  <Tabs.Content value="calibration" id="panel-calibration" className={styles.tabPanel}>
+                    <CalibrationPanel
+                      offset={offset}
+                      onChangeOffset={onChangeOffset}
+                      templateName={currentTemplate.name}
+                      printerName={printerName}
+                      onChangePrinterName={onChangePrinterName}
+                    />
+                  </Tabs.Content>
                 </>
               ) : (
-                <div className="h-full min-h-[300px] flex flex-col items-center justify-center p-6 text-center space-y-3.5 my-auto animate-modal-enter">
-                  <div className="w-11 h-11 rounded-full bg-black/[0.04] border border-black/[0.06] flex items-center justify-center text-foreground-muted">
-                    <Sliders className="w-5 h-5 text-foreground-muted" />
+                <div className={styles.emptyPanel}>
+                  <div className={styles.emptyIcon}>
+                    <Sliders size={18} aria-hidden="true" />
                   </div>
-                  <div className="space-y-1">
-                    <h2 className="text-xs font-semibold text-foreground-primary">Inspetor Inativo</h2>
-                    <p className="text-[11px] text-foreground-muted leading-relaxed max-w-[200px]">
+                  <div>
+                    <h2 className={styles.emptyTitle}>Inspetor Inativo</h2>
+                    <p className={styles.emptyDesc}>
                       Selecione ou crie um modelo para preencher campos, escolher substratos e calibrar medidas.
                     </p>
                   </div>
@@ -370,31 +286,30 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               )}
             </div>
 
-            {/* 3. Rodapé com Ações Rápidas (Exportar PDF e Reset) */}
             {currentTemplate && (
-              <div className="p-3 border-t border-border/70 bg-surface-subtle/40 grid grid-cols-2 gap-2">
+              <div className={styles.footerActions}>
                 <button
                   type="button"
                   onClick={onExportPdf}
-                  className="btn-tactile py-1.5 px-3 bg-surface-card hover:bg-black/[0.04] text-foreground-primary border border-border/80 rounded-[6px] text-xs font-medium flex items-center justify-center gap-1.5 shadow-2xs active:scale-[0.97] transition-colors duration-instant"
+                  className="btn-tactile fp-btn fp-btn--secondary"
                   title="Exportar documento como PDF"
                 >
-                  <Download className="w-3.5 h-3.5 text-foreground-secondary" />
+                  <Download size={14} aria-hidden="true" />
                   <span>Salvar PDF</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={onResetForm}
-                  className="btn-tactile py-1.5 px-3 bg-surface-card hover:bg-black/[0.04] text-foreground-secondary hover:text-foreground-primary border border-border/80 rounded-[6px] text-xs font-medium flex items-center justify-center gap-1.5 shadow-2xs active:scale-[0.97] transition-colors duration-instant"
+                  className="btn-tactile fp-btn fp-btn--secondary"
                   title="Restaurar dados padrão do modelo"
                 >
-                  <RotateCcw className="w-3.5 h-3.5 text-foreground-muted" />
+                  <RotateCcw size={14} aria-hidden="true" />
                   <span>Resetar</span>
                 </button>
               </div>
             )}
-          </>
+          </Tabs.Root>
         )}
       </div>
     </aside>

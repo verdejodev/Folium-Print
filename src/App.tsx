@@ -1,50 +1,75 @@
 import React, { useState, useRef, useEffect, useCallback, Suspense, lazy } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { Tooltip } from 'radix-ui';
+import styles from './App.module.css';
 import { getDefaultFormData } from './templates';
-import { 
-  Template, 
-  TemplateField,
-  FieldType,
-  TemplateFormData, 
-  CustomTemplateDefinition, 
-  FontWeightOption 
-} from './types/template';
+import { Template, TemplateFormData, CustomTemplateDefinition } from './types/template';
 import { UnifiedToolbar } from './components/UnifiedToolbar';
 import { ModelsSidebar } from './components/ModelsSidebar';
 import { StudioCanvas } from './components/StudioCanvas';
 import { InspectorPanel, InspectorTab } from './components/InspectorPanel';
 import { HomeDashboard } from './components/HomeDashboard';
+import { PrintableDocument } from './features/printing/PrintableDocument';
 import { executePixelPerfectPrint } from './utils/printService';
 import { exportTemplateAsFile, ExportFormat } from './utils/templateFileIO';
-
-// Carregamento sob demanda (code-splitting dinâmico) para modais secundários
-const ShortcutsModal = lazy(() => import('./components/ShortcutsModal').then(m => ({ default: m.ShortcutsModal })));
-const PrivacySettingsModal = lazy(() => import('./components/PrivacySettingsModal').then(m => ({ default: m.PrivacySettingsModal })));
-import { generateCropMarksSvg } from './utils/cropMarksGenerator';
-import { sanitizeSvg } from './utils/sanitizeSvg';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useTemplateCatalog } from './hooks/useTemplateCatalog';
 import { usePrintSettings } from './hooks/usePrintSettings';
+import { useTemplateDesigner } from './hooks/useTemplateDesigner';
 import { useToast } from './hooks/useToast';
+import { readStoredTemplates } from './utils/customTemplatesStorage';
+import { triggerBlobDownload } from './infrastructure/web/webFileAdapter';
+import { webSettingsStore } from './infrastructure/web/settingsStore';
+import {
+  createBlankTemplateDefinition,
+  duplicateTemplateDefinition,
+} from './domain/template/templateFactory';
 
-export const App: React.FC = () => {
-  // Configuração inicial de tema claro nativo
+const ShortcutsModal = lazy(() =>
+  import('./components/ShortcutsModal').then((m) => ({ default: m.ShortcutsModal }))
+);
+const PrivacySettingsModal = lazy(() =>
+  import('./components/PrivacySettingsModal').then((m) => ({ default: m.PrivacySettingsModal }))
+);
+
+export interface AppProps {
+  initialView?: 'home' | 'editor';
+  initialTemplateId?: string;
+  initialMode?: 'print' | 'design';
+  onRouteSync?: (view: 'home' | 'editor', templateId?: string, mode?: 'print' | 'design') => void;
+}
+
+export const App: React.FC<AppProps> = ({
+  initialView,
+  initialTemplateId,
+  initialMode,
+  onRouteSync,
+}) => {
   useEffect(() => {
     document.documentElement.classList.remove('dark');
     document.documentElement.removeAttribute('data-theme');
-    localStorage.removeItem('folium-theme');
+    try {
+      localStorage.removeItem('folium-theme');
+    } catch {
+      // O tema visual já foi redefinido para a sessão.
+    }
   }, []);
 
-  // 1. Notificações do Spooler / Toast Modular
   const { toastState, showToast } = useToast();
-
-  // 2. Refs operacionais
   const firstInputRef = useRef<HTMLInputElement>(null);
   const printOffscreenRef = useRef<HTMLDivElement>(null);
 
-  // 3. Catálogo de Modelos (Built-in + Personalizados)
+  const [formData, setFormData] = useState<TemplateFormData>({});
+  const onSelectResetRef = useRef<(tpl: Template) => void>(() => {});
+
+  const handleCatalogSelect = useCallback((tpl: Template) => {
+    onSelectResetRef.current(tpl);
+  }, []);
+
   const {
     templates,
     saveError,
+    storageError,
     customTemplates,
     selectedTemplateId,
     currentTemplate,
@@ -55,18 +80,9 @@ export const App: React.FC = () => {
     updateCurrentTemplateFields,
     updateCurrentTemplate,
     deleteTemplate,
-  } = useTemplateCatalog((newTemplate) => {
-    setFormData(getDefaultFormData(newTemplate));
-    setTimeout(() => {
-      firstInputRef.current?.focus();
-    }, 100);
-  });
+    sanitizeAllCustomTemplates,
+  } = useTemplateCatalog(handleCatalogSelect);
 
-  useEffect(() => {
-    if (saveError) showToast('Não foi possível salvar o modelo. As alterações permanecem nesta sessão.');
-  }, [saveError, showToast]);
-
-  // 4. Configurações de Impressão, Calibração e Mídia
   const {
     offset,
     setOffset,
@@ -78,12 +94,43 @@ export const App: React.FC = () => {
     setPaperSelection,
   } = usePrintSettings(currentTemplate);
 
-  // 5. Dados do Formulário da Etiqueta Atual
-  const [formData, setFormData] = useState<TemplateFormData>(() =>
-    getDefaultFormData(currentTemplate)
-  );
+  const designer = useTemplateDesigner({
+    currentTemplate,
+    formData,
+    setFormData,
+    updateCurrentTemplate,
+    updateCurrentTemplateFields,
+    showToast,
+  });
 
-  // 6. Estado das Barras Laterais, Foco e Modais
+  useEffect(() => {
+    onSelectResetRef.current = (tpl: Template) => {
+      const defaults = getDefaultFormData(tpl);
+      setFormData(defaults);
+      designer.initHistoryForTemplate(tpl, defaults);
+      setTimeout(() => firstInputRef.current?.focus(), 100);
+    };
+  }, [designer]);
+
+  // Inicialização única da sessão a partir da URL/props (sem setState síncrono em effect)
+  const initializedRef = useRef(false);
+  useEffect(() => {
+    if (initializedRef.current) return;
+    initializedRef.current = true;
+    queueMicrotask(() => {
+      if (initialMode) {
+        designer.setStudioMode(initialMode);
+      }
+      if (initialTemplateId && initialTemplateId !== selectedTemplateId) {
+        selectTemplate(initialTemplateId);
+      } else if (currentTemplate) {
+        const defaults = getDefaultFormData(currentTemplate);
+        setFormData(defaults);
+        designer.initHistoryForTemplate(currentTemplate, defaults);
+      }
+    });
+  }, [initialMode, initialTemplateId, selectedTemplateId, selectTemplate, currentTemplate, designer]);
+
   const [isLeftSidebarOpen, setIsLeftSidebarOpen] = useState<boolean>(() => window.innerWidth >= 768);
   const [isRightSidebarOpen, setIsRightSidebarOpen] = useState<boolean>(() => window.innerWidth >= 768);
   const [isFocusMode, setIsFocusMode] = useState<boolean>(false);
@@ -92,98 +139,43 @@ export const App: React.FC = () => {
   const [isShortcutsModalOpen, setIsShortcutsModalOpen] = useState<boolean>(false);
   const [isPrivacyModalOpen, setIsPrivacyModalOpen] = useState<boolean>(false);
 
-  // Modo de Operação do Studio: 'print' (Impressão) vs 'design' (Edição Visual)
-  const [studioMode, setStudioMode] = useState<'print' | 'design'>('print');
-  const [selectedFieldKey, setSelectedFieldKey] = useState<string | null>(null);
-  const historyCopyTransition = useRef(false);
-
-  // Pilha de Histórico de Undo / Redo no Modo Design
-  const [history, setHistory] = useState<Template[]>(() =>
-    currentTemplate ? [currentTemplate] : []
-  );
-  const [historyIndex, setHistoryIndex] = useState<number>(() =>
-    currentTemplate ? 0 : -1
-  );
-
-  // Nome da impressora do usuário com persistência local
-  const [printerName, setPrinterName] = useState<string>(() => {
-    try {
-      const current = localStorage.getItem('folium-printer-name');
-      if (current) return current;
-      const legacy = localStorage.getItem('folium_printer_name');
-      if (legacy) {
-        localStorage.setItem('folium-printer-name', legacy);
-        localStorage.removeItem('folium_printer_name');
-        return legacy;
-      }
-      return '';
-    } catch {
-      return '';
-    }
-  });
-
+  const [printerName, setPrinterName] = useState<string>(() => webSettingsStore.getPrinterName());
   const handleUpdatePrinterName = (name: string) => {
     setPrinterName(name);
-    try {
-      if (name.trim()) {
-        localStorage.setItem('folium-printer-name', name.trim());
-      } else {
-        localStorage.removeItem('folium-printer-name');
-      }
-      localStorage.removeItem('folium_printer_name');
-    } catch {}
+    webSettingsStore.setPrinterName(name);
   };
 
-  // 6.5 Estado da Tela de Início / Home Dashboard com persistência de sessão
   const [isHomeOpen, setIsHomeOpen] = useState<boolean>(() => {
-    try {
-      const savedHome = localStorage.getItem('folium-is-home-open');
-      if (savedHome !== null) {
-        return savedHome === 'true';
-      }
-    } catch {}
+    if (initialView === 'home') return true;
+    if (initialView === 'editor') return false;
     return !currentTemplate;
   });
 
   useEffect(() => {
-    try {
-      localStorage.setItem('folium-is-home-open', String(isHomeOpen));
-    } catch {}
-  }, [isHomeOpen]);
+    onRouteSync?.(
+      isHomeOpen ? 'home' : 'editor',
+      selectedTemplateId || undefined,
+      designer.studioMode
+    );
+  }, [isHomeOpen, selectedTemplateId, designer.studioMode, onRouteSync]);
 
-  // Seleção de modelo com transição direta e ágil para o estúdio
   const handleSelectTemplate = useCallback(
     (id: string) => {
-      historyCopyTransition.current = false;
       selectTemplate(id);
-      if (isHomeOpen) {
-        setIsHomeOpen(false);
-      }
+      setIsHomeOpen(false);
     },
-    [selectTemplate, isHomeOpen]
+    [selectTemplate]
   );
 
-  // Duplicação de modelo personalizado ou padrão para customizado
   const handleDuplicateTemplate = useCallback(
     (tpl: Template) => {
-      const def: CustomTemplateDefinition = {
-        id: `custom-${Date.now()}`,
-        name: `${tpl.name} (Cópia)`,
-        category: tpl.category,
-        description: tpl.description,
-        dimensions: tpl.dimensions,
-        grid: tpl.grid,
-        backgroundSvg: tpl.backgroundSvg,
-        fields: tpl.fields ? JSON.parse(JSON.stringify(tpl.fields)) : [],
-        isCustom: true,
-      };
+      const def = duplicateTemplateDefinition(tpl);
       saveTemplate(def);
       showToast(`Modelo duplicado como "${def.name}".`);
     },
     [saveTemplate, showToast]
   );
 
-  // Alternância do Modo Foco (Oculta ambas as barras laterais)
   const handleToggleFocusMode = useCallback(() => {
     setIsFocusMode((prev) => {
       const next = !prev;
@@ -198,18 +190,9 @@ export const App: React.FC = () => {
     });
   }, []);
 
-  // Handlers de dados
-  const handleChangeField = (key: string, value: any) => {
+  const handleChangeField = useCallback((key: string, value: string | number | boolean) => {
     setFormData((prev) => ({ ...prev, [key]: value }));
-  };
-
-  const handleChangeCopies = (copies: number) => {
-    setFormData((prev) => ({ ...prev, _gridCopies: copies }));
-  };
-
-  const handleChangeStartPosition = (startPosition: number) => {
-    setFormData((prev) => ({ ...prev, _gridStartPosition: startPosition }));
-  };
+  }, []);
 
   const handleResetForm = useCallback(() => {
     if (!currentTemplate) return;
@@ -217,329 +200,105 @@ export const App: React.FC = () => {
     showToast('Formulário restaurado para os valores padrão.');
   }, [currentTemplate, showToast]);
 
-  // A cópia automática de um modelo nativo pertence à mesma sessão de edição.
-  useEffect(() => {
-    if (historyCopyTransition.current) { historyCopyTransition.current = false; return; }
-    if (currentTemplate) {
-      setHistory([currentTemplate]);
-      setHistoryIndex(0);
-      setSelectedFieldKey(null);
-    }
-  }, [currentTemplate?.id]);
-
-  const pushHistory = useCallback((nextFields: TemplateField[], updates: Partial<Template> = {}) => {
-    if (!currentTemplate) return;
-    if (!currentTemplate.isCustom) historyCopyTransition.current = true;
-    const snapshot = { ...currentTemplate, ...updates, fields: nextFields };
-    setHistory((prev) => {
-      const updated = prev.slice(0, historyIndex + 1);
-      const newStack = [...updated, snapshot];
-      if (newStack.length > 30) newStack.shift();
-      return newStack;
-    });
-    setHistoryIndex((prev) => Math.min(prev + 1, 29));
-  }, [historyIndex, currentTemplate]);
-
-  const canUndo = historyIndex > 0;
-  const canRedo = historyIndex < history.length - 1;
-
-  const handleUndo = useCallback(() => {
-    if (!canUndo || !currentTemplate) return;
-    const target = history[historyIndex - 1];
-    setHistoryIndex(historyIndex - 1);
-    const { id: _id, render: _render, isCustom: _isCustom, ...updates } = target;
-    if (!target.isCustom) updates.name = currentTemplate.name;
-    updateCurrentTemplate(updates);
-    showToast('Ação desfeita.');
-  }, [canUndo, currentTemplate, history, historyIndex, updateCurrentTemplate, showToast]);
-
-  const handleRedo = useCallback(() => {
-    if (!canRedo || !currentTemplate) return;
-    const target = history[historyIndex + 1];
-    setHistoryIndex(historyIndex + 1);
-    const { id: _id, render: _render, isCustom: _isCustom, ...updates } = target;
-    if (!target.isCustom) updates.name = currentTemplate.name;
-    updateCurrentTemplate(updates);
-    showToast('Ação refeita.');
-  }, [canRedo, currentTemplate, history, historyIndex, updateCurrentTemplate, showToast]);
-
-  const handleChangeFieldWeight = useCallback(
-    (fieldKey: string, weight: FontWeightOption) => {
-      if (!currentTemplate) return;
-      const updatedFields = currentTemplate.fields.map((f) =>
-        f.key === fieldKey ? { ...f, fontWeight: weight } : f
-      );
-      pushHistory(updatedFields);
-      updateCurrentTemplateFields(updatedFields);
-    },
-    [currentTemplate, updateCurrentTemplateFields, pushHistory]
-  );
-
-  const handleAddField = useCallback((type: FieldType, extra?: Partial<TemplateField>) => {
-    if (!currentTemplate) return;
-    const key = `campo_${Date.now()}`;
-    const isDate = type === 'date' || extra?.isAutoDate;
-    const defaultLabel = isDate
-      ? 'Data'
-      : type === 'barcode'
-      ? 'Código de Barras'
-      : type === 'qrcode'
-      ? 'QR Code'
-      : type === 'svg'
-      ? 'Logotipo SVG'
-      : type === 'textarea'
-      ? 'Observações'
-      : `Campo ${currentTemplate.fields.length + 1}`;
-
-    const defaultVal = isDate
-      ? 'today'
-      : type === 'barcode'
-      ? '123456789'
-      : type === 'qrcode'
-      ? 'https://folium.print'
-      : type === 'textarea'
-      ? 'Texto multilinha aqui...'
-      : 'Texto de exemplo';
-
-    const newField: TemplateField = {
-      key,
-      label: defaultLabel,
-      type,
-      required: false,
-      defaultValue: defaultVal,
-      xMm: 5,
-      yMm: Math.min(currentTemplate.dimensions.heightMm - 10, 5 + currentTemplate.fields.length * 6),
-      widthMm: type === 'qrcode' ? 14 : type === 'svg' ? 20 : isDate ? Math.min(currentTemplate.dimensions.widthMm - 10, 36) : Math.min(currentTemplate.dimensions.widthMm - 10, 60),
-      heightMm: type === 'barcode' ? 16 : type === 'qrcode' ? 14 : type === 'svg' ? 14 : type === 'textarea' ? 16 : 8,
-      fontSizePt: 8.5,
-      fontWeight: 'normal',
-      textAlign: 'left',
-      autoScaleFont: false,
-      showBorder: false,
-      showLabel: type === 'text' || isDate,
-      barcodeFormat: type === 'barcode' ? 'CODE128' : undefined,
-      dateFormat: isDate ? 'DD/MM/YYYY' : undefined,
-      datePrefix: '',
-      isAutoDate: isDate,
-      svgFill: type === 'svg' ? '#000000' : undefined,
-      svgStroke: type === 'svg' ? '' : undefined,
-      svgStrokeWidth: type === 'svg' ? 0 : undefined,
-      svgRotation: 0,
-      svgFlipH: false,
-      svgFlipV: false,
-      ...extra,
-    };
-
-    const nextFields = [...currentTemplate.fields, newField];
-    updateCurrentTemplateFields(nextFields);
-    pushHistory(nextFields);
-    setSelectedFieldKey(key);
-    showToast(`Elemento "${defaultLabel}" adicionado`);
-  }, [currentTemplate, updateCurrentTemplateFields, pushHistory, showToast]);
-
-  const handleRemoveField = useCallback((key: string) => {
-    if (!currentTemplate || currentTemplate.fields.length <= 1) {
-      showToast('O modelo precisa ter pelo menos um elemento.');
-      return;
-    }
-    const nextFields = currentTemplate.fields.filter((f) => f.key !== key);
-    updateCurrentTemplateFields(nextFields);
-    pushHistory(nextFields);
-    if (selectedFieldKey === key) {
-      setSelectedFieldKey(nextFields[0]?.key || null);
-    }
-    showToast('Elemento removido.');
-  }, [currentTemplate, selectedFieldKey, updateCurrentTemplateFields, pushHistory, showToast]);
-
-  const handleDuplicateField = useCallback((field: TemplateField) => {
-    if (!currentTemplate) return;
-    const newKey = `campo_${Date.now()}`;
-    const duplicated: TemplateField = {
-      ...field,
-      key: newKey,
-      label: `${field.label} (Cópia)`,
-      xMm: Math.min(currentTemplate.dimensions.widthMm - (field.widthMm ?? 30), (field.xMm ?? 0) + 3),
-      yMm: Math.min(currentTemplate.dimensions.heightMm - (field.heightMm ?? 8), (field.yMm ?? 0) + 3),
-    };
-    const nextFields = [...currentTemplate.fields, duplicated];
-    updateCurrentTemplateFields(nextFields);
-    pushHistory(nextFields);
-    setSelectedFieldKey(newKey);
-    showToast('Elemento duplicado.');
-  }, [currentTemplate, updateCurrentTemplateFields, pushHistory, showToast]);
-
-  const handleToggleLockField = useCallback((key: string) => {
-    if (!currentTemplate) return;
-    const nextFields = currentTemplate.fields.map((f) =>
-      f.key === key ? { ...f, locked: !f.locked } : f
-    );
-    updateCurrentTemplateFields(nextFields);
-    pushHistory(nextFields);
-  }, [currentTemplate, updateCurrentTemplateFields, pushHistory]);
-
-  const handleUpdateField = useCallback((key: string, updates: Partial<TemplateField>) => {
-    if (!currentTemplate) return;
-    const nextFields = currentTemplate.fields.map((f) =>
-      f.key === key ? { ...f, ...updates } : f
-    );
-    updateCurrentTemplateFields(nextFields);
-    pushHistory(nextFields);
-  }, [currentTemplate, updateCurrentTemplateFields, pushHistory]);
-
-  const handleUpdateTemplateProps = useCallback((updates: Partial<Template>) => {
-    if (!currentTemplate) return;
-    pushHistory(currentTemplate.fields, updates);
-    updateCurrentTemplate(updates);
-  }, [currentTemplate, updateCurrentTemplate, pushHistory]);
-
-  const handleSaveTemplate = useCallback(() => {
-    if (currentTemplate) updateCurrentTemplate({});
-  }, [currentTemplate, updateCurrentTemplate]);
-
   const handleCreateNewBlankTemplate = useCallback(() => {
-    const newDef: CustomTemplateDefinition = {
-      id: `custom_${Date.now()}`,
-      name: 'Nova Etiqueta Personalizada',
-      category: 'thermal',
-      description: 'Etiqueta térmica em branco criada no Studio.',
-      dimensions: {
-        widthMm: 80,
-        heightMm: 50,
-        orientation: 'landscape',
-      },
-      fields: [
-        {
-          key: 'titulo',
-          label: 'Título Principal',
-          type: 'text',
-          required: true,
-          defaultValue: 'FOLIUM PRINT',
-          xMm: 5,
-          yMm: 5,
-          widthMm: 70,
-          heightMm: 10,
-          fontSizePt: 12,
-          fontWeight: 'bold',
-          textAlign: 'center',
-          showLabel: false,
-        },
-        {
-          key: 'codigo',
-          label: 'Código de Barras',
-          type: 'barcode',
-          required: false,
-          defaultValue: '7891234567890',
-          barcodeFormat: 'CODE128',
-          xMm: 5,
-          yMm: 18,
-          widthMm: 70,
-          heightMm: 18,
-          showLabel: false,
-        },
-        {
-          key: 'data_emissao',
-          label: 'Data',
-          type: 'date',
-          required: false,
-          defaultValue: 'today',
-          dateFormat: 'DD/MM/YYYY',
-          isAutoDate: true,
-          datePrefix: 'Data: ',
-          xMm: 5,
-          yMm: 38,
-          widthMm: 40,
-          heightMm: 7,
-          fontSizePt: 8,
-          showLabel: false,
-        },
-      ],
-      isCustom: true,
-    };
-
-    const created = saveTemplate(newDef);
-    selectTemplate(created.id);
-    setStudioMode('design');
+    const newDef = createBlankTemplateDefinition('thermal');
+    saveTemplate(newDef);
+    designer.setStudioMode('design');
     setIsHomeOpen(false);
     showToast('Nova etiqueta criada! Pronto para edição de design.');
-  }, [saveTemplate, selectTemplate, showToast]);
+  }, [saveTemplate, designer, showToast]);
 
-  const handleExportTemplate = useCallback((format: ExportFormat) => {
-    if (!currentTemplate) return;
-    const def: CustomTemplateDefinition = {
-      id: currentTemplate.id,
-      name: currentTemplate.name,
-      category: currentTemplate.category,
-      description: currentTemplate.description,
-      dimensions: currentTemplate.dimensions,
-      grid: currentTemplate.grid,
-      fields: currentTemplate.fields,
-      backgroundSvg: currentTemplate.backgroundSvg,
-      backgroundSvgFill: currentTemplate.backgroundSvgFill,
-      backgroundSvgStroke: currentTemplate.backgroundSvgStroke,
-      backgroundSvgStrokeWidth: currentTemplate.backgroundSvgStrokeWidth,
-      backgroundSvgRotation: currentTemplate.backgroundSvgRotation,
-      backgroundSvgFlipH: currentTemplate.backgroundSvgFlipH,
-      backgroundSvgFlipV: currentTemplate.backgroundSvgFlipV,
-      backgroundSvgOpacity: currentTemplate.backgroundSvgOpacity,
-      defaultFontWeight: currentTemplate.defaultFontWeight,
-      isCustom: true,
-    };
-    exportTemplateAsFile(def, format);
-    showToast(`Modelo exportado em formato ${format.toUpperCase()}`);
-  }, [currentTemplate, showToast]);
+  const handleExportTemplate = useCallback(
+    async (format: ExportFormat) => {
+      if (!currentTemplate) return;
+      try {
+        await exportTemplateAsFile(currentTemplate, format);
+        showToast(`Modelo exportado em formato ${format.toUpperCase()}`);
+      } catch (error) {
+        showToast(`Não foi possível exportar o modelo. ${error instanceof Error ? error.message : ''}`.trim());
+      }
+    },
+    [currentTemplate, showToast]
+  );
 
-  const handleImportTemplate = useCallback((def: CustomTemplateDefinition) => {
-    const saved = saveTemplate(def);
-    selectTemplate(saved.id);
-    setStudioMode('design');
-    setIsHomeOpen(false);
-    showToast(`Modelo "${saved.name}" importado com sucesso!`);
-  }, [saveTemplate, selectTemplate, showToast]);
-
-  const handleDeleteCustomTemplate = (id: string) => {
-    deleteTemplate(id);
-    showToast('Modelo personalizado excluído.');
+  const handleExportStoredTemplates = () => {
+    try {
+      const raw = storageError?.raw ?? readStoredTemplates();
+      if (raw === null) {
+        showToast('Nenhum conteúdo armazenado para recuperar.');
+        return;
+      }
+      triggerBlobDownload(raw, 'folium-modelos-recuperacao.txt', 'text/plain');
+      showToast('Conteúdo dos modelos armazenados exportado.');
+    } catch {
+      showToast('Não foi possível acessar o conteúdo dos modelos armazenados.');
+    }
   };
 
-  // Cálculo de produção (total de etiquetas impressas nesta folha/sessão)
+  const handleImportTemplate = useCallback(
+    (def: CustomTemplateDefinition) => {
+      const saved = saveTemplate(def);
+      designer.setStudioMode('design');
+      setIsHomeOpen(false);
+      showToast(`Modelo "${saved.name}" importado com sucesso!`);
+    },
+    [saveTemplate, designer, showToast]
+  );
+
+  const handleDeleteCustomTemplate = useCallback(
+    (id: string) => {
+      showToast(deleteTemplate(id)
+        ? 'Modelo personalizado excluído.'
+        : 'Não foi possível excluir o modelo do armazenamento local.');
+    },
+    [deleteTemplate, showToast]
+  );
+
   const productionCount = currentTemplate?.grid
-    ? Number(formData._gridCopies ?? (currentTemplate.grid.rows * currentTemplate.grid.cols))
+    ? Number(formData._gridCopies ?? currentTemplate.grid.rows * currentTemplate.grid.cols)
     : Number(formData._thermalCopies ?? 1);
 
-  // 7. Despacho de Impressão Físico (Desacoplado do DOM da tela)
-  const handlePrint = useCallback(async () => {
-    if (!currentTemplate || !printOffscreenRef.current) return;
+  const handlePrint = useCallback(() => {
+    if (!currentTemplate || isPrinting) return;
+    setIsPrinting(true);
+    showToast('Abrindo diálogo de impressão...');
+  }, [currentTemplate, isPrinting, showToast]);
 
-    try {
-      setIsPrinting(true);
-      showToast('Abrindo diálogo de impressão...');
-
-      // Captura o markup limpo do container dedicado de impressão física
-      const htmlContent = printOffscreenRef.current.innerHTML;
-
-      await executePixelPerfectPrint({
-        template: currentTemplate,
-        htmlContent,
-        offset,
-        colorAdjustments,
+  // Impressão sob demanda: monta PrintableDocument apenas durante `isPrinting`
+  useEffect(() => {
+    if (!isPrinting || !currentTemplate) return;
+    let cancelled = false;
+    const raf1 = requestAnimationFrame(() => {
+      requestAnimationFrame(async () => {
+        if (cancelled) return;
+        try {
+          const htmlContent = printOffscreenRef.current?.innerHTML ?? '';
+          await executePixelPerfectPrint({
+            template: currentTemplate,
+            htmlContent,
+            offset,
+            colorAdjustments,
+          });
+        } catch (error) {
+          console.error('Print error:', error);
+          showToast('Erro ao disparar impressão.');
+        } finally {
+          if (!cancelled) setIsPrinting(false);
+        }
       });
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf1);
+    };
+  }, [isPrinting, currentTemplate, offset, colorAdjustments, showToast]);
 
-      setIsPrinting(false);
-    } catch (error) {
-      console.error('Print error:', error);
-      setIsPrinting(false);
-      showToast('Erro ao disparar impressão.');
-    }
-  }, [currentTemplate, offset, colorAdjustments, showToast]);
-
-  // Fechar o arquivo / modelo aberto atual e retornar à Home
   const handleCloseFile = useCallback(() => {
     closeTemplate();
     setIsHomeOpen(true);
     showToast('Modelo fechado.');
   }, [closeTemplate, showToast]);
 
-  // 8. Atalhos de Teclado Operacionais (macOS & Windows)
   useKeyboardShortcuts({
     onPrint: () => {
       if (currentTemplate) handlePrint();
@@ -547,10 +306,17 @@ export const App: React.FC = () => {
     onNextTemplate: nextTemplate,
     onCloseFile: handleCloseFile,
     onToggleHome: () => setIsHomeOpen((prev) => !prev),
-    onToggleStudioMode: () => setStudioMode((prev) => (prev === 'print' ? 'design' : 'print')),
+    onToggleStudioMode: () =>
+      designer.setStudioMode((prev) => (prev === 'print' ? 'design' : 'print')),
     onToggleShortcutsModal: () => setIsShortcutsModalOpen((prev) => !prev),
-    onToggleLeftSidebar: () => { setIsLeftSidebarOpen((prev) => !prev); if (window.innerWidth < 768) setIsRightSidebarOpen(false); },
-    onToggleRightSidebar: () => { setIsRightSidebarOpen((prev) => !prev); if (window.innerWidth < 768) setIsLeftSidebarOpen(false); },
+    onToggleLeftSidebar: () => {
+      setIsLeftSidebarOpen((prev) => !prev);
+      if (window.innerWidth < 768) setIsRightSidebarOpen(false);
+    },
+    onToggleRightSidebar: () => {
+      setIsRightSidebarOpen((prev) => !prev);
+      if (window.innerWidth < 768) setIsLeftSidebarOpen(false);
+    },
     onToggleFocusMode: handleToggleFocusMode,
     isModalOpen: isShortcutsModalOpen || isPrivacyModalOpen,
     onCloseModal: () => {
@@ -560,275 +326,219 @@ export const App: React.FC = () => {
   });
 
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden bg-surface-app text-foreground-primary">
+    <MotionConfig reducedMotion="user">
+      <Tooltip.Provider delayDuration={350} skipDelayDuration={300}>
+        <div className={styles.root}>
+          <a href="#main-content" className={styles.skipLink}>
+            Pular para o conteúdo principal
+          </a>
 
-      {/* Skip Link de Acessibilidade (WCAG 2.4.1) */}
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-1.5 focus:bg-surface-card focus:text-foreground-primary focus:border focus:border-border focus:rounded-[6px] focus:shadow-md text-xs font-semibold"
-      >
-        Pular para o conteúdo principal
-      </a>
-
-      {/* 1. Barra de Ferramentas Superior Unificada macOS */}
-      <UnifiedToolbar
-        currentTemplate={currentTemplate}
-        isLeftSidebarOpen={isLeftSidebarOpen}
-        isRightSidebarOpen={isRightSidebarOpen}
-        onToggleLeftSidebar={() => { setIsLeftSidebarOpen((prev) => !prev); if (window.innerWidth < 768) setIsRightSidebarOpen(false); }}
-        onToggleRightSidebar={() => { setIsRightSidebarOpen((prev) => !prev); if (window.innerWidth < 768) setIsLeftSidebarOpen(false); }}
-        onOpenShortcutsModal={() => setIsShortcutsModalOpen(true)}
-        onOpenPrivacyModal={() => setIsPrivacyModalOpen(true)}
-        onPrint={handlePrint}
-        onCloseTemplate={handleCloseFile}
-        isPrinting={isPrinting}
-        colorAdjustments={colorAdjustments}
-        cropMarks={cropMarks}
-        isFocusMode={isFocusMode}
-        onToggleFocusMode={handleToggleFocusMode}
-        productionCount={productionCount}
-        isHomeOpen={isHomeOpen}
-        onToggleHome={() => setIsHomeOpen((prev) => !prev)}
-        studioMode={studioMode}
-        onToggleStudioMode={setStudioMode}
-      />
-
-      {/* 2. Conteúdo Principal: Transição 3D Cinemática (Home ⇄ Editor) */}
-      <div
-        className="flex-1 flex overflow-hidden relative"
-      >
-        {isHomeOpen ? (
-          <main key="home-view" id="main-content" tabIndex={-1} className="flex-1 flex flex-col overflow-hidden outline-none">
-            <HomeDashboard
-              currentTemplate={currentTemplate}
-              customTemplates={customTemplates}
-              onSelectTemplate={handleSelectTemplate}
-              onOpenCreateModal={handleCreateNewBlankTemplate}
-              onImportTemplate={handleImportTemplate}
-              onDeleteCustomTemplate={handleDeleteCustomTemplate}
-              onDuplicateTemplate={handleDuplicateTemplate}
-              onReturnToEditor={() => setIsHomeOpen(false)}
-              showToast={showToast}
-            />
-          </main>
-        ) : (
-          <main key="editor-view" id="main-content" tabIndex={-1} className="flex-1 flex overflow-hidden relative outline-none">
-            <h1 className="sr-only">
-              {currentTemplate ? `Editor de etiqueta: ${currentTemplate.name}` : 'Folium Print — Estúdio de Impressão'}
-            </h1>
-          {/* Coluna 1: Biblioteca de Modelos (Retrátil) */}
-          <ModelsSidebar
-            templates={templates}
-            selectedTemplateId={selectedTemplateId}
-            isOpen={isLeftSidebarOpen}
-            onSelectTemplate={handleSelectTemplate}
-            onOpenCreateModal={handleCreateNewBlankTemplate}
-            onEditCustomTemplate={(tpl) => {
-              selectTemplate(tpl.id);
-              setStudioMode('design');
-              setIsHomeOpen(false);
+          <UnifiedToolbar
+            currentTemplate={currentTemplate}
+            isLeftSidebarOpen={isLeftSidebarOpen}
+            isRightSidebarOpen={isRightSidebarOpen}
+            onToggleLeftSidebar={() => {
+              setIsLeftSidebarOpen((prev) => !prev);
+              if (window.innerWidth < 768) setIsRightSidebarOpen(false);
             }}
-            onDeleteCustomTemplate={handleDeleteCustomTemplate}
+            onToggleRightSidebar={() => {
+              setIsRightSidebarOpen((prev) => !prev);
+              if (window.innerWidth < 768) setIsLeftSidebarOpen(false);
+            }}
+            onOpenShortcutsModal={() => setIsShortcutsModalOpen(true)}
+            onOpenPrivacyModal={() => setIsPrivacyModalOpen(true)}
+            onPrint={handlePrint}
+            onCloseTemplate={handleCloseFile}
+            isPrinting={isPrinting}
+            colorAdjustments={colorAdjustments}
+            cropMarks={cropMarks}
+            isFocusMode={isFocusMode}
+            onToggleFocusMode={handleToggleFocusMode}
+            productionCount={productionCount}
+            isHomeOpen={isHomeOpen}
+            onToggleHome={() => setIsHomeOpen((prev) => !prev)}
+            studioMode={designer.studioMode}
+            onToggleStudioMode={designer.setStudioMode}
           />
 
-        {/* Coluna 2: Studio Canvas - Prancheta WYSIWYG de Alta Fidelidade */}
-        <StudioCanvas
-          template={currentTemplate}
-          formData={formData}
-          offset={offset}
-          colorAdjustments={colorAdjustments}
-          cropMarks={cropMarks}
-          onUpdateTemplateFields={(fields) => {
-            if (currentTemplate && !currentTemplate.isCustom) historyCopyTransition.current = true;
-            updateCurrentTemplateFields(fields);
-          }}
-          onCommitTemplateFields={pushHistory}
-          onCreateTemplate={handleCreateNewBlankTemplate}
-          onOpenHome={() => setIsHomeOpen(true)}
-          studioMode={studioMode}
-          selectedFieldKey={selectedFieldKey}
-          onSelectFieldKey={setSelectedFieldKey}
-          onAddField={handleAddField}
-          onRemoveField={handleRemoveField}
-          onDuplicateField={handleDuplicateField}
-          onToggleLockField={handleToggleLockField}
-          canUndo={canUndo}
-          canRedo={canRedo}
-          onUndo={handleUndo}
-          onRedo={handleRedo}
-          onInlineEditCommit={(key, val) => {
-            handleUpdateField(key, { defaultValue: val });
-            handleChangeField(key, val);
-          }}
-        />
+          {(storageError || saveError) && (
+            <div className={styles.storageAlert}>
+              <p role="alert">
+                {storageError?.message ?? 'Não foi possível salvar o modelo.'} Alterações sem gravação ficam disponíveis nesta sessão.
+              </p>
+              <button type="button" className={styles.recoveryButton} onClick={handleExportStoredTemplates}>
+                Baixar dados armazenados para recuperação
+              </button>
+            </div>
+          )}
 
-        {/* Coluna 3: Inspector de Ajustes (Retrátil com Segmented Control) */}
-        <InspectorPanel
-          currentTemplate={currentTemplate}
-          isOpen={isRightSidebarOpen}
-          activeTab={activeInspectorTab}
-          onChangeTab={setActiveInspectorTab}
-          formData={formData}
-          offset={offset}
-          colorAdjustments={colorAdjustments}
-          cropMarks={cropMarks}
-          paperSelection={paperSelection}
-          firstInputRef={firstInputRef}
-          onChangeField={handleChangeField}
-          onChangeFieldWeight={handleChangeFieldWeight}
-          onChangeCopies={handleChangeCopies}
-          onChangeStartPosition={handleChangeStartPosition}
-          onChangeOffset={setOffset}
-          onChangeColorAdjustments={setColorAdjustments}
-          onChangeCropMarks={setCropMarks}
-          onChangePaperSelection={setPaperSelection}
-          onResetForm={handleResetForm}
-          onExportPdf={handlePrint}
-          printerName={printerName}
-          onChangePrinterName={handleUpdatePrinterName}
-          studioMode={studioMode}
-          selectedFieldKey={selectedFieldKey}
-          onUpdateField={handleUpdateField}
-          onRemoveField={handleRemoveField}
-          onDuplicateField={handleDuplicateField}
-          onUpdateTemplateProps={handleUpdateTemplateProps}
-          onSaveTemplate={handleSaveTemplate}
-          hasUnsavedChanges={saveError}
-          onExportTemplate={handleExportTemplate}
-          onImportTemplate={handleImportTemplate}
-        />
-      </main>
-      )}
-      </div>
+          <div className={styles.workspaceBody}>
+            {isHomeOpen ? (
+              <main key="home-view" id="main-content" tabIndex={-1} className={styles.homeMain}>
+                <HomeDashboard
+                  currentTemplate={currentTemplate}
+                  customTemplates={customTemplates}
+                  onSelectTemplate={handleSelectTemplate}
+                  onOpenCreateModal={handleCreateNewBlankTemplate}
+                  onImportTemplate={handleImportTemplate}
+                  onDeleteCustomTemplate={handleDeleteCustomTemplate}
+                  onDuplicateTemplate={handleDuplicateTemplate}
+                  onReturnToEditor={() => setIsHomeOpen(false)}
+                  showToast={showToast}
+                />
+              </main>
+            ) : (
+              <main key="editor-view" id="main-content" tabIndex={-1} className={styles.editorMain}>
+                <h1 className="sr-only">
+                  {currentTemplate ? `Editor de etiqueta: ${currentTemplate.name}` : 'Folium Print — Estúdio de Impressão'}
+                </h1>
 
-      {/* Container de Impressão Off-screen Isolado (Garante envio puro ao spooler fora do fluxo de renderização) */}
-      <div
-        ref={printOffscreenRef}
-        aria-hidden="true"
-        style={{
-          position: 'fixed',
-          left: '-99999px',
-          top: '-99999px',
-          width: currentTemplate ? `${currentTemplate.dimensions.widthMm}mm` : '0',
-          height: currentTemplate ? `${currentTemplate.dimensions.heightMm}mm` : '0',
-          pointerEvents: 'none',
-          visibility: 'hidden',
-          zIndex: -9999,
-        }}
-      >
-        {currentTemplate && (
-          currentTemplate.grid ? (
+                <ModelsSidebar
+                  templates={templates}
+                  selectedTemplateId={selectedTemplateId}
+                  isOpen={isLeftSidebarOpen}
+                  onSelectTemplate={handleSelectTemplate}
+                  onOpenCreateModal={handleCreateNewBlankTemplate}
+                  onEditCustomTemplate={(tpl) => {
+                    selectTemplate(tpl.id);
+                    designer.setStudioMode('design');
+                    setIsHomeOpen(false);
+                  }}
+                  onDeleteCustomTemplate={handleDeleteCustomTemplate}
+                />
+
+                <StudioCanvas
+                  template={currentTemplate}
+                  formData={formData}
+                  offset={offset}
+                  colorAdjustments={colorAdjustments}
+                  cropMarks={cropMarks}
+                  onUpdateTemplateFields={updateCurrentTemplateFields}
+                  onCommitTemplateFields={(fields) => designer.pushSnapshot(fields)}
+                  onCreateTemplate={handleCreateNewBlankTemplate}
+                  onOpenHome={() => setIsHomeOpen(true)}
+                  studioMode={designer.studioMode}
+                  selectedFieldKey={designer.selectedFieldKey}
+                  onSelectFieldKey={designer.setSelectedFieldKey}
+                  onAddField={designer.handleAddField}
+                  onRemoveField={designer.handleRemoveField}
+                  onDuplicateField={designer.handleDuplicateField}
+                  onToggleLockField={designer.handleToggleLockField}
+                  canUndo={designer.canUndo}
+                  canRedo={designer.canRedo}
+                  onUndo={designer.handleUndo}
+                  onRedo={designer.handleRedo}
+                  onInlineEditCommit={designer.handleInlineEditCommit}
+                />
+
+                <InspectorPanel
+                  currentTemplate={currentTemplate}
+                  isOpen={isRightSidebarOpen}
+                  activeTab={activeInspectorTab}
+                  onChangeTab={setActiveInspectorTab}
+                  formData={formData}
+                  offset={offset}
+                  colorAdjustments={colorAdjustments}
+                  cropMarks={cropMarks}
+                  paperSelection={paperSelection}
+                  firstInputRef={firstInputRef}
+                  onChangeField={handleChangeField}
+                  onChangeFieldWeight={designer.handleChangeFieldWeight}
+                  onChangeCopies={(copies) => handleChangeField('_gridCopies', copies)}
+                  onChangeStartPosition={(pos) => handleChangeField('_gridStartPosition', pos)}
+                  onChangeOffset={setOffset}
+                  onChangeColorAdjustments={setColorAdjustments}
+                  onChangeCropMarks={setCropMarks}
+                  onChangePaperSelection={setPaperSelection}
+                  onResetForm={handleResetForm}
+                  onExportPdf={handlePrint}
+                  printerName={printerName}
+                  onChangePrinterName={handleUpdatePrinterName}
+                  studioMode={designer.studioMode}
+                  selectedFieldKey={designer.selectedFieldKey}
+                  onUpdateField={designer.handleUpdateField}
+                  onRemoveField={designer.handleRemoveField}
+                  onDuplicateField={designer.handleDuplicateField}
+                  onUpdateTemplateProps={designer.handleUpdateTemplateProps}
+                  onSaveTemplate={() => currentTemplate && updateCurrentTemplate({})}
+                  hasUnsavedChanges={saveError}
+                  onExportTemplate={handleExportTemplate}
+                  onImportTemplate={handleImportTemplate}
+                  showToast={showToast}
+                />
+              </main>
+            )}
+          </div>
+
+          {isPrinting && currentTemplate && (
             <div
-              className="print-page"
+              ref={printOffscreenRef}
+              aria-hidden="true"
               style={{
-                position: 'relative',
+                position: 'fixed',
+                left: '-99999px',
+                top: '-99999px',
                 width: `${currentTemplate.dimensions.widthMm}mm`,
                 height: `${currentTemplate.dimensions.heightMm}mm`,
-                overflow: 'hidden',
+                pointerEvents: 'none',
+                visibility: 'hidden',
+                zIndex: -9999,
               }}
             >
-              {currentTemplate.render({
-                data: formData,
-                offset: offset,
-                isPreview: false,
-                hideSingleCopy: formData._hideSingleCopy !== false,
-              })}
-              {cropMarks?.enabled && (
-                <div
-                  style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
-                  dangerouslySetInnerHTML={{
-                    __html: sanitizeSvg(
-                      generateCropMarksSvg({
-                        widthMm: currentTemplate.dimensions.widthMm,
-                        heightMm: currentTemplate.dimensions.heightMm,
-                        grid: currentTemplate.grid,
-                        settings: cropMarks,
-                      })
-                    ),
-                  }}
-                />
-              )}
+              <PrintableDocument
+                template={currentTemplate}
+                formData={formData}
+                offset={offset}
+                cropMarks={cropMarks}
+              />
             </div>
-          ) : (
-            (() => {
-              const copies = Math.max(1, Number(formData._thermalCopies ?? 1));
-              return Array.from({ length: copies }, (_, i) => (
-                <div
-                  key={`print-page-${i}`}
-                  className="print-page"
-                  style={{
-                    position: 'relative',
-                    width: `${currentTemplate.dimensions.widthMm}mm`,
-                    height: `${currentTemplate.dimensions.heightMm}mm`,
-                    overflow: 'hidden',
-                  }}
-                >
-                  {currentTemplate.render({
-                    data: formData,
-                    offset: offset,
-                    isPreview: false,
-                    copyIndex: i + 1,
-                    copyTotal: copies,
-                    hideSingleCopy: formData._hideSingleCopy !== false,
-                  })}
-                  {cropMarks?.enabled && (
-                    <div
-                      style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
-                      dangerouslySetInnerHTML={{
-                        __html: sanitizeSvg(
-                          generateCropMarksSvg({
-                            widthMm: currentTemplate.dimensions.widthMm,
-                            heightMm: currentTemplate.dimensions.heightMm,
-                            grid: currentTemplate.grid,
-                            settings: cropMarks,
-                          })
-                        ),
-                      }}
-                    />
-                  )}
-                </div>
-              ));
-            })()
-          )
-        )}
-      </div>
+          )}
 
-      {/* Modais com Carregamento Sob Demanda (Suspense) */}
-      <Suspense fallback={null}>
-        {isShortcutsModalOpen && (
-          <ShortcutsModal
-            isOpen={isShortcutsModalOpen}
-            onClose={() => setIsShortcutsModalOpen(false)}
-          />
-        )}
+          <Suspense fallback={null}>
+            {isShortcutsModalOpen && (
+              <ShortcutsModal
+                isOpen={isShortcutsModalOpen}
+                onClose={() => setIsShortcutsModalOpen(false)}
+              />
+            )}
 
-        {isPrivacyModalOpen && (
-          <PrivacySettingsModal
-            isOpen={isPrivacyModalOpen}
-            onClose={() => setIsPrivacyModalOpen(false)}
-            showToast={showToast}
-            onDataPurged={() => {
-              setIsPrivacyModalOpen(false);
-              window.location.reload();
-            }}
-          />
-        )}
-      </Suspense>
+            {isPrivacyModalOpen && (
+              <PrivacySettingsModal
+                isOpen={isPrivacyModalOpen}
+                onClose={() => setIsPrivacyModalOpen(false)}
+                showToast={showToast}
+                onSanitizeTemplates={sanitizeAllCustomTemplates}
+                onDataPurged={() => {
+                  setIsPrivacyModalOpen(false);
+                  closeTemplate();
+                  setFormData({});
+                  setIsHomeOpen(true);
+                }}
+              />
+            )}
+          </Suspense>
 
-      {/* Toast Notifier com Física de Transição Retargetável */}
-      {toastState && (
-        <div
-          role="status"
-          aria-live="polite"
-          aria-atomic="true"
-          className={`toast-container fixed bottom-4 right-4 z-50 bg-surface-card border border-border text-foreground-primary px-3 py-2 rounded-[6px] shadow-subtle text-xs font-medium flex items-center gap-2 ${
-            toastState.isExiting ? 'toast-hidden' : 'toast-visible'
-          }`}
-        >
-          <span>{toastState.message}</span>
+          <AnimatePresence>
+            {toastState && !toastState.isExiting && (
+              <motion.div
+                key={toastState.message}
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+                initial={{ opacity: 0, y: 10, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 8, scale: 0.97 }}
+                transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+                className={styles.toast}
+              >
+                <span className={styles.toastDot} aria-hidden="true" />
+                <span>{toastState.message}</span>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
-      )}
-    </div>
+      </Tooltip.Provider>
+    </MotionConfig>
   );
 };
 

@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 
 export interface ToastState {
   message: string;
@@ -16,8 +16,15 @@ export interface UseToastReturn {
  */
 export function useToast(displayDurationMs: number = 2600, exitDurationMs: number = 200): UseToastReturn {
   const [toastState, setToastState] = useState<ToastState | null>(null);
-  const toastTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const toastExitTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const toastExitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      if (toastExitTimerRef.current) clearTimeout(toastExitTimerRef.current);
+    };
+  }, []);
 
   const showToast = useCallback(
     (message: string) => {

@@ -1,0 +1,99 @@
+{
+  "buildPath": "comp",
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "src/components/PrivacySettingsModal.tsx"
+        ],
+        "createdAt": "2026-12-02T16:27:47.453Z",
+        "reason": "Borda inferior de 2 px indica a aba selecionada. Os cantos arredondados ficam na extremidade superior do controle."
+      },
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "public/landing-kit/backgrounds/demo.html"
+        ],
+        "createdAt": "2026-12-02T16:27:52.780Z",
+        "reason": "Os três painéis do calendário e do total de horas sobre cartões são amostras para comparar a leitura de superfícies aninhadas em fundos diferentes."
+      },
+      {
+        "rule": "radial-halo",
+        "value": "*",
+        "files": [
+          "public/landing-kit/backgrounds/demo.html"
+        ],
+        "createdAt": "2026-12-02T16:28:01.123Z",
+        "reason": "O halo radial faz parte dos efeitos que a galeria de fundos demonstra."
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "public/landing-kit/moments/picture-develops/demo-film.html"
+        ],
+        "createdAt": "2026-12-02T16:33:10.205Z",
+        "reason": "A seção colorida da demo de filme é de ponta a ponta. Seu .container aplica as margens laterais do kit à chamada de jantar e à foto."
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "public/landing-kit/moments/picture-develops/demo.html"
+        ],
+        "createdAt": "2026-12-02T16:33:10.257Z",
+        "reason": "A seção colorida da demo de revelação é de ponta a ponta. O .container recua o conteúdo de orçamento e a foto."
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "public/landing-kit/moments/pinned-chapters/demo.html"
+        ],
+        "createdAt": "2026-12-02T16:33:33.583Z",
+        "reason": "No estado estático, a linha superior separa as etapas e tem padding superior. No estado animado e no celular, a linha lateral tem recuo próprio."
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "public/landing-kit/moments/line-carries-colour/demo.html"
+        ],
+        "createdAt": "2026-12-02T16:33:33.635Z",
+        "reason": "A cor ocupa toda a largura para demonstrar a transição. O .container já fornece margem lateral ao texto e ao painel da gráfica."
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "public/landing-kit/moments/iris-opens/demo.html"
+        ],
+        "createdAt": "2026-12-02T16:33:33.690Z",
+        "reason": "A íris revela uma seção de largura total. O .container fornece margem lateral ao texto e ao painel de alertas."
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "public/landing-kit/moments/lines-rise/demo.html"
+        ],
+        "createdAt": "2026-12-02T16:33:33.848Z",
+        "reason": "A seção colorida da demo cobre a largura da página. O .container fornece margem lateral à chamada e à foto."
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist sans",
+        "files": [
+          "src/features/printing/standalonePrint.tsx"
+        ],
+        "createdAt": "2026-12-02T17:03:16.564Z",
+        "reason": "Decisão do Codex: o HTML autônomo incorpora a fonte usada por TemplateRenderer e printService para preservar a composição de impressão."
+      }
+    ]
+  }
+}

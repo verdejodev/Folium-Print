@@ -1,0 +1,185 @@
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: auto;
+}
+
+.safeMargin {
+  position: absolute;
+  left: 2mm;
+  top: 2mm;
+  right: 2mm;
+  bottom: 2mm;
+  pointer-events: none;
+  border: 1px dashed rgba(20, 20, 19, 0.1);
+  border-radius: 1px;
+}
+
+.fieldBox {
+  touch-action: none;
+  user-select: none;
+  border-radius: 3px;
+  transition: box-shadow var(--duration-instant) var(--ease-out), background-color var(--duration-instant) var(--ease-out);
+}
+
+.fieldBoxIdle {
+  z-index: 10;
+}
+
+.fieldBoxIdle:hover {
+  box-shadow: 0 0 0 1px rgba(20, 20, 19, 0.14);
+}
+
+.fieldBoxDesign {
+  z-index: 10;
+  border: 1px dashed rgba(20, 20, 19, 0.18);
+}
+
+.fieldBoxDesign:hover {
+  box-shadow: 0 0 0 1px rgba(20, 20, 19, 0.25);
+}
+
+.fieldBoxHovered {
+  z-index: 20;
+  box-shadow: 0 0 0 1px var(--accent-primary);
+  background: rgba(29, 108, 224, 0.04);
+}
+
+.fieldBoxHoveredLocked {
+  z-index: 20;
+  box-shadow: 0 0 0 1px rgba(200, 30, 58, 0.45);
+  background: rgba(200, 30, 58, 0.03);
+}
+
+.fieldBoxSelected {
+  z-index: 30;
+  box-shadow: 0 0 0 2px var(--accent-primary);
+  background: rgba(29, 108, 224, 0.06);
+}
+
+.fieldBoxSelectedLocked {
+  z-index: 30;
+  box-shadow: 0 0 0 2px rgba(200, 30, 58, 0.7);
+  background: rgba(200, 30, 58, 0.04);
+}
+
+.inlineWrap {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  background: #ffffff;
+  box-shadow: var(--shadow-md);
+  border-radius: 2px;
+}
+
+.inlineTextarea {
+  width: 100%;
+  height: 100%;
+  padding: 4px;
+  resize: none;
+  background: #ffffff;
+  border: 1px solid var(--accent-primary);
+  border-radius: 2px;
+  font-family: var(--font-sans);
+  color: #141413;
+  outline: none;
+}
+
+.inlineInput {
+  width: 100%;
+  height: 100%;
+  padding: 0 4px;
+  background: #ffffff;
+  border: 1px solid var(--accent-primary);
+  border-radius: 2px;
+  font-family: var(--font-sans);
+  color: #141413;
+  outline: none;
+}
+
+.dimPopover {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--foreground-primary);
+  color: var(--foreground-inverse);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  padding: 2px 8px;
+  border-radius: 5px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 50;
+}
+
+.dimPopoverTop {
+  top: -28px;
+  transform-origin: bottom center;
+}
+
+.dimPopoverBottom {
+  top: 100%;
+  margin-top: 10px;
+  transform-origin: top center;
+}
+
+.dimPopoverCoords {
+  opacity: 0.65;
+  font-size: 8px;
+}
+
+.handle {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: #ffffff;
+  border: 1.5px solid var(--accent-primary);
+  border-radius: 2px;
+  box-shadow: var(--shadow-xs);
+  z-index: 40;
+  transition: transform 100ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .handle:hover {
+    transform: translate(var(--tx, -50%), var(--ty, -50%)) scale(1.25);
+  }
+}
+
+.handleNw { top: 0; left: 0; --tx: -50%; --ty: -50%; transform: translate(-50%, -50%); cursor: nwse-resize; }
+.handleN  { top: 0; left: 50%; --tx: -50%; --ty: -50%; transform: translate(-50%, -50%); cursor: ns-resize; }
+.handleNe { top: 0; right: 0; --tx: 50%; --ty: -50%; transform: translate(50%, -50%); cursor: nesw-resize; }
+.handleE  { top: 50%; right: 0; --tx: 50%; --ty: -50%; transform: translate(50%, -50%); cursor: ew-resize; }
+.handleSe { bottom: 0; right: 0; --tx: 50%; --ty: 50%; transform: translate(50%, 50%); cursor: nwse-resize; }
+.handleS  { bottom: 0; left: 50%; --tx: -50%; --ty: 50%; transform: translate(-50%, 50%); cursor: ns-resize; }
+.handleSw { bottom: 0; left: 0; --tx: -50%; --ty: 50%; transform: translate(-50%, 50%); cursor: nesw-resize; }
+.handleW  { top: 50%; left: 0; --tx: -50%; --ty: -50%; transform: translate(-50%, -50%); cursor: ew-resize; }
+
+.guidesLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+  overflow: visible;
+}
+
+.guideX {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--accent-primary);
+}
+
+.guideY {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--accent-primary);
+}

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Tooltip } from 'radix-ui';
 import {
   Type,
   FileText,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import { FieldType, TemplateField } from '../types/template';
 import { formatShortcut } from '../utils/platform';
+import styles from './StudioFloatingDock.module.css';
 
 interface StudioFloatingDockProps {
   onAddField: (type: FieldType, extra?: Partial<TemplateField>) => void;
@@ -28,10 +30,17 @@ interface StudioFloatingDockProps {
   onToggleLockSelected?: () => void;
 }
 
-/**
- * Floating Dock de Ferramentas de Design (Apple HIG / Emil Kowalski Craft).
- * Pílula flutuante translúcida suspensa sobre o canvas com feedback tátil instantâneo.
- */
+const DockTooltip: React.FC<{ label: string; children: React.ReactElement }> = ({ label, children }) => (
+  <Tooltip.Root>
+    <Tooltip.Trigger asChild>{children}</Tooltip.Trigger>
+    <Tooltip.Portal>
+      <Tooltip.Content className="fp-tooltip" sideOffset={8}>
+        {label}
+      </Tooltip.Content>
+    </Tooltip.Portal>
+  </Tooltip.Root>
+);
+
 export const StudioFloatingDock: React.FC<StudioFloatingDockProps> = ({
   onAddField,
   canUndo,
@@ -47,151 +56,157 @@ export const StudioFloatingDock: React.FC<StudioFloatingDockProps> = ({
     <div
       role="toolbar"
       aria-label="Ferramentas de Criação e Design"
-      className="apple-glass-pill px-2 py-1 flex items-center gap-0.5 rounded-full border border-black/[0.08] select-none shadow-[0_8px_30px_rgb(0,0,0,0.08)] backdrop-blur-xl"
+      className={`${styles.dock} surface-glass`}
     >
-      {/* 1. Inserção de Elementos */}
-      <button
-        type="button"
-        onClick={() => onAddField('text')}
-        className="btn-tactile px-2.5 py-1 rounded-full text-foreground-secondary hover:text-foreground-primary hover:bg-black/[0.05] transition-colors flex items-center gap-1.5 text-[11px] font-medium"
-        title="Adicionar Texto (T)"
-        aria-label="Adicionar Texto"
-      >
-        <Type className="w-3.5 h-3.5 text-[#3a86ff]" strokeWidth={2} />
-        <span className="hidden sm:inline">Texto</span>
-      </button>
+      <DockTooltip label="Adicionar Texto (T)">
+        <button
+          type="button"
+          onClick={() => onAddField('text')}
+          className={`btn-tactile ${styles.dockBtn}`}
+          aria-label="Adicionar Texto"
+        >
+          <Type size={14} strokeWidth={2} aria-hidden="true" />
+          <span className={styles.label}>Texto</span>
+        </button>
+      </DockTooltip>
 
-      <button
-        type="button"
-        onClick={() => onAddField('textarea')}
-        className="btn-tactile px-2.5 py-1 rounded-full text-foreground-secondary hover:text-foreground-primary hover:bg-black/[0.05] transition-colors flex items-center gap-1.5 text-[11px] font-medium"
-        title="Adicionar Parágrafo Multilinha"
-        aria-label="Adicionar Parágrafo Multilinha"
-      >
-        <FileText className="w-3.5 h-3.5 text-[#00b4d8]" strokeWidth={2} />
-        <span className="hidden sm:inline">Parágrafo</span>
-      </button>
+      <DockTooltip label="Adicionar Parágrafo Multilinha">
+        <button
+          type="button"
+          onClick={() => onAddField('textarea')}
+          className={`btn-tactile ${styles.dockBtn}`}
+          aria-label="Adicionar Parágrafo Multilinha"
+        >
+          <FileText size={14} strokeWidth={2} aria-hidden="true" />
+          <span className={styles.label}>Parágrafo</span>
+        </button>
+      </DockTooltip>
 
-      <button
-        type="button"
-        onClick={() => onAddField('barcode', { barcodeFormat: 'CODE128', defaultValue: '123456789' })}
-        className="btn-tactile px-2.5 py-1 rounded-full text-foreground-secondary hover:text-foreground-primary hover:bg-black/[0.05] transition-colors flex items-center gap-1.5 text-[11px] font-medium"
-        title="Adicionar Código de Barras (B)"
-        aria-label="Adicionar Código de Barras"
-      >
-        <Barcode className="w-3.5 h-3.5 text-[#8338ec]" strokeWidth={2} />
-        <span className="hidden sm:inline">Código</span>
-      </button>
+      <DockTooltip label="Adicionar Código de Barras (B)">
+        <button
+          type="button"
+          onClick={() => onAddField('barcode', { barcodeFormat: 'CODE128', defaultValue: '123456789' })}
+          className={`btn-tactile ${styles.dockBtn}`}
+          aria-label="Adicionar Código de Barras"
+        >
+          <Barcode size={14} strokeWidth={2} aria-hidden="true" />
+          <span className={styles.label}>Código</span>
+        </button>
+      </DockTooltip>
 
-      <button
-        type="button"
-        onClick={() => onAddField('qrcode', { defaultValue: 'https://folium.print' })}
-        className="btn-tactile px-2.5 py-1 rounded-full text-foreground-secondary hover:text-foreground-primary hover:bg-black/[0.05] transition-colors flex items-center gap-1.5 text-[11px] font-medium"
-        title="Adicionar QR Code (Q)"
-        aria-label="Adicionar QR Code"
-      >
-        <QrCode className="w-3.5 h-3.5 text-[#ff006e]" strokeWidth={2} />
-        <span className="hidden sm:inline">QR Code</span>
-      </button>
+      <DockTooltip label="Adicionar QR Code (Q)">
+        <button
+          type="button"
+          onClick={() => onAddField('qrcode', { defaultValue: 'https://folium.print' })}
+          className={`btn-tactile ${styles.dockBtn}`}
+          aria-label="Adicionar QR Code"
+        >
+          <QrCode size={14} strokeWidth={2} aria-hidden="true" />
+          <span className={styles.label}>QR Code</span>
+        </button>
+      </DockTooltip>
 
-      <button
-        type="button"
-        onClick={() => onAddField('date', { isAutoDate: true, dateFormat: 'DD/MM/YYYY', defaultValue: 'today' })}
-        className="btn-tactile px-2.5 py-1 rounded-full text-foreground-secondary hover:text-foreground-primary hover:bg-black/[0.05] transition-colors flex items-center gap-1.5 text-[11px] font-medium"
-        title="Adicionar Data Dinâmica (D)"
-        aria-label="Adicionar Data Dinâmica"
-      >
-        <Calendar className="w-3.5 h-3.5 text-[#fb5607]" strokeWidth={2} />
-        <span className="hidden sm:inline">Data</span>
-      </button>
+      <DockTooltip label="Adicionar Data Dinâmica (D)">
+        <button
+          type="button"
+          onClick={() => onAddField('date', { isAutoDate: true, dateFormat: 'DD/MM/YYYY', defaultValue: 'today' })}
+          className={`btn-tactile ${styles.dockBtn}`}
+          aria-label="Adicionar Data Dinâmica"
+        >
+          <Calendar size={14} strokeWidth={2} aria-hidden="true" />
+          <span className={styles.label}>Data</span>
+        </button>
+      </DockTooltip>
 
-      <button
-        type="button"
-        onClick={() => onAddField('svg', {
-          svgContent: '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="10" width="80" height="80" rx="10" fill="none" stroke="currentColor" stroke-width="6"/><circle cx="50" cy="50" r="22" fill="currentColor"/></svg>',
-          svgFill: '#000000',
-        })}
-        className="btn-tactile px-2.5 py-1 rounded-full text-foreground-secondary hover:text-foreground-primary hover:bg-black/[0.05] transition-colors flex items-center gap-1.5 text-[11px] font-medium"
-        title="Adicionar Ícone ou Logotipo SVG"
-        aria-label="Adicionar Ícone ou Logotipo SVG"
-      >
-        <ImageIcon className="w-3.5 h-3.5 text-[#e5a900]" strokeWidth={2} />
-        <span className="hidden sm:inline">SVG</span>
-      </button>
+      <DockTooltip label="Adicionar Ícone ou Logotipo SVG">
+        <button
+          type="button"
+          onClick={() =>
+            onAddField('svg', {
+              svgContent:
+                '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="10" width="80" height="80" rx="10" fill="none" stroke="currentColor" stroke-width="6"/><circle cx="50" cy="50" r="22" fill="currentColor"/></svg>',
+              svgFill: '#000000',
+            })
+          }
+          className={`btn-tactile ${styles.dockBtn}`}
+          aria-label="Adicionar Ícone ou Logotipo SVG"
+        >
+          <ImageIcon size={14} strokeWidth={2} aria-hidden="true" />
+          <span className={styles.label}>SVG</span>
+        </button>
+      </DockTooltip>
 
-      {/* Divisor Delicado */}
-      <div className="h-4 w-[1px] bg-black/[0.08] mx-1 shrink-0" aria-hidden="true" />
+      <div className={styles.divider} aria-hidden="true" />
 
-      {/* 2. Histórico de Edição (Undo / Redo) */}
-      <button
-        type="button"
-        onClick={onUndo}
-        disabled={!canUndo}
-        className="btn-tactile p-1.5 rounded-full text-foreground-secondary hover:text-foreground-primary hover:bg-black/[0.05] disabled:opacity-25 disabled:pointer-events-none transition-colors"
-        title={`Desfazer (${formatShortcut('Z')})`}
-        aria-label="Desfazer alteração"
-      >
-        <Undo2 className="w-3.5 h-3.5" strokeWidth={1.8} />
-      </button>
+      <DockTooltip label={`Desfazer (${formatShortcut('Z')})`}>
+        <button
+          type="button"
+          onClick={onUndo}
+          disabled={!canUndo}
+          className={`btn-tactile ${styles.dockIconBtn}`}
+          aria-label="Desfazer alteração"
+        >
+          <Undo2 size={14} strokeWidth={1.8} aria-hidden="true" />
+        </button>
+      </DockTooltip>
 
-      <button
-        type="button"
-        onClick={onRedo}
-        disabled={!canRedo}
-        className="btn-tactile p-1.5 rounded-full text-foreground-secondary hover:text-foreground-primary hover:bg-black/[0.05] disabled:opacity-25 disabled:pointer-events-none transition-colors"
-        title={`Refazer (${formatShortcut('Y')})`}
-        aria-label="Refazer alteração"
-      >
-        <Redo2 className="w-3.5 h-3.5" strokeWidth={1.8} />
-      </button>
+      <DockTooltip label={`Refazer (${formatShortcut('Y')})`}>
+        <button
+          type="button"
+          onClick={onRedo}
+          disabled={!canRedo}
+          className={`btn-tactile ${styles.dockIconBtn}`}
+          aria-label="Refazer alteração"
+        >
+          <Redo2 size={14} strokeWidth={1.8} aria-hidden="true" />
+        </button>
+      </DockTooltip>
 
-      {/* 3. Ações Contextuais do Elemento Selecionado */}
       {selectedField && (
         <>
-          <div className="h-4 w-[1px] bg-black/[0.08] mx-1 shrink-0" aria-hidden="true" />
+          <div className={styles.divider} aria-hidden="true" />
 
           {onToggleLockSelected && (
-            <button
-              type="button"
-              onClick={onToggleLockSelected}
-              className={`btn-tactile p-1.5 rounded-full transition-colors ${
-                selectedField.locked
-                  ? 'bg-amber-500/10 text-amber-600'
-                  : 'text-foreground-secondary hover:text-foreground-primary hover:bg-black/[0.05]'
-              }`}
-              title={selectedField.locked ? 'Desbloquear elemento selecionado' : 'Bloquear posição do elemento'}
-              aria-label={selectedField.locked ? 'Desbloquear elemento' : 'Bloquear elemento'}
-            >
-              {selectedField.locked ? (
-                <Lock className="w-3.5 h-3.5" strokeWidth={2} />
-              ) : (
-                <Unlock className="w-3.5 h-3.5" strokeWidth={1.8} />
-              )}
-            </button>
+            <DockTooltip label={selectedField.locked ? 'Desbloquear elemento selecionado' : 'Bloquear posição do elemento'}>
+              <button
+                type="button"
+                onClick={onToggleLockSelected}
+                className={`btn-tactile ${styles.dockIconBtn} ${selectedField.locked ? styles.dockIconBtnLocked : ''}`}
+                aria-label={selectedField.locked ? 'Desbloquear elemento' : 'Bloquear elemento'}
+              >
+                {selectedField.locked ? (
+                  <Lock size={14} strokeWidth={2} aria-hidden="true" />
+                ) : (
+                  <Unlock size={14} strokeWidth={1.8} aria-hidden="true" />
+                )}
+              </button>
+            </DockTooltip>
           )}
 
           {onDuplicateSelected && (
-            <button
-              type="button"
-              onClick={onDuplicateSelected}
-              className="btn-tactile p-1.5 rounded-full text-foreground-secondary hover:text-foreground-primary hover:bg-black/[0.05] transition-colors"
-              title={`Duplicar elemento selecionado (${formatShortcut('D')})`}
-              aria-label="Duplicar elemento"
-            >
-              <Copy className="w-3.5 h-3.5" strokeWidth={1.8} />
-            </button>
+            <DockTooltip label={`Duplicar elemento selecionado (${formatShortcut('D')})`}>
+              <button
+                type="button"
+                onClick={onDuplicateSelected}
+                className={`btn-tactile ${styles.dockIconBtn}`}
+                aria-label="Duplicar elemento"
+              >
+                <Copy size={14} strokeWidth={1.8} aria-hidden="true" />
+              </button>
+            </DockTooltip>
           )}
 
           {onDeleteSelected && (
-            <button
-              type="button"
-              onClick={onDeleteSelected}
-              className="btn-tactile p-1.5 rounded-full text-destructive hover:bg-destructive/10 transition-colors"
-              title="Excluir elemento selecionado (Delete)"
-              aria-label="Excluir elemento"
-            >
-              <Trash2 className="w-3.5 h-3.5" strokeWidth={1.8} />
-            </button>
+            <DockTooltip label="Excluir elemento selecionado (Delete)">
+              <button
+                type="button"
+                onClick={onDeleteSelected}
+                className={`btn-tactile ${styles.dockIconBtn} ${styles.dockIconBtnDanger}`}
+                aria-label="Excluir elemento"
+              >
+                <Trash2 size={14} strokeWidth={1.8} aria-hidden="true" />
+              </button>
+            </DockTooltip>
           )}
         </>
       )}

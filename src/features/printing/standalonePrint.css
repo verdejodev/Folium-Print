@@ -1,0 +1,28 @@
+/* Utilitários Tailwind usados pela composição, embutidos no HTML exportado. */
+.wrap-print .w-full { width: 100%; }
+.wrap-print .h-full { height: 100%; }
+.wrap-print .w-auto { width: auto; }
+.wrap-print .h-auto { height: auto; }
+.wrap-print .max-w-full { max-width: 100%; }
+.wrap-print .max-h-full { max-height: 100%; }
+.wrap-print .flex { display: flex; }
+.wrap-print .flex-col { flex-direction: column; }
+.wrap-print .items-center { align-items: center; }
+.wrap-print .justify-center { justify-content: center; }
+.wrap-print .justify-between { justify-content: space-between; }
+.wrap-print .absolute { position: absolute; }
+.wrap-print .inset-0 { inset: 0; }
+.wrap-print .pointer-events-none { pointer-events: none; }
+.wrap-print .overflow-hidden { overflow: hidden; }
+.wrap-print .block { display: block; }
+.wrap-print .inline-block { display: inline-block; }
+.wrap-print .p-2 { padding: 0.5rem; }
+.wrap-print .py-1 { padding-block: 0.25rem; }
+.wrap-print .mr-1 { margin-right: 0.25rem; }
+.wrap-print .text-left { text-align: left; }
+.wrap-print .text-xs { font-size: 0.75rem; line-height: 1rem; }
+.wrap-print .text-black { color: #000; }
+.wrap-print .leading-tight { line-height: 1.25; }
+.wrap-print .break-words { overflow-wrap: break-word; }
+.wrap-print .whitespace-pre-wrap { white-space: pre-wrap; }
+.wrap-print svg { display: block; vertical-align: middle; }

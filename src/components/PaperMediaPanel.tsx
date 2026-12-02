@@ -1,11 +1,9 @@
 import React from 'react';
-import { PaperType } from '../types/template';
+import { PaperSelection, PaperType } from '../types/template';
 import { FileText, Layers, Info, Check } from 'lucide-react';
+import styles from '../styles/inspector.module.css';
 
-export interface PaperSelection {
-  paperType: PaperType;
-  weightGsm: number;
-}
+export type { PaperSelection };
 
 interface PaperMediaPanelProps {
   selection: PaperSelection;
@@ -31,54 +29,49 @@ export const PaperMediaPanel: React.FC<PaperMediaPanelProps> = ({
   documentDimensions,
 }) => {
   const handleTypeChange = (paperType: PaperType) => {
-    onChangeSelection({
-      ...selection,
-      paperType,
-    });
+    onChangeSelection({ ...selection, paperType });
   };
 
   const handleWeightChange = (weightGsm: number) => {
-    onChangeSelection({
-      ...selection,
-      weightGsm,
-    });
+    onChangeSelection({ ...selection, weightGsm });
   };
 
   const getOperationalHint = (): string => {
     if (selection.weightGsm >= 240) {
-      return '⚠️ Papel pesado (240g+): configure a bandeja manual (Bypass) da impressora e selecione a mídia "Cartão / Espesso 3" no driver para fusão perfeita do toner.';
+      return 'Papel pesado (240g+): configure a bandeja manual (Bypass) da impressora e selecione a mídia "Cartão / Espesso" no driver.';
     }
     if (selection.paperType === 'adesivo-couche' || selection.paperType === 'adesivo-vinil') {
-      return '💡 Adesivo autocolante: verifique a pressão da guilhotina e limpe a lâmina periodicamente para evitar acúmulo de cola.';
+      return 'Adesivo autocolante: verifique a pressão da guilhotina e limpe a lâmina periodicamente para evitar acúmulo de cola.';
     }
     if (selection.paperType === 'couche-brilho') {
-      return '💡 Couché Brilho: requer tempo de secagem estendido em jato de tinta; excelente em impressoras laser/offset digital.';
+      return 'Couché Brilho: requer tempo de secagem estendido em jato de tinta; excelente em impressoras laser/offset digital.';
     }
     if (selection.paperType === 'termico') {
-      return '💡 Papel Térmico: evite exposição direta à luz solar ou fontes de calor para preservar a legibilidade.';
+      return 'Papel Térmico: evite exposição direta à luz solar ou fontes de calor para preservar a legibilidade.';
     }
-    return '✅ Gramatura padrão: compatível com tração automática de gaveta principal da impressora.';
+    return 'Gramatura padrão: compatível com tração automática de gaveta principal da impressora.';
   };
 
   return (
-    <div className="space-y-4">
-      {/* Header */}
-      <div className="flex items-center gap-1.5">
-        <FileText className="w-4 h-4 text-pastel-violet-text" strokeWidth={2} />
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground-primary">
-          Papel, Mídia & Substrato
-        </h3>
-      </div>
+    <div className={styles.section}>
+      <h3 className={styles.sectionTitle}>
+        <FileText size={14} strokeWidth={2} aria-hidden="true" />
+        <span>Papel, Mídia &amp; Substrato</span>
+      </h3>
 
-      {/* Current Document Dimensions Preview */}
-      <div className="p-2.5 bg-surface-subtle border border-border rounded-[6px] flex items-center justify-between text-xs">
+      <div
+        className={styles.cardSubtle}
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px' }}
+      >
         <div>
-          <span className="text-foreground-muted block text-[10px]">Tamanho do Gabarito Atual</span>
-          <span className="font-semibold text-foreground-primary">
+          <span style={{ fontSize: '10px', color: 'var(--foreground-muted)', display: 'block' }}>
+            Tamanho do Gabarito Atual
+          </span>
+          <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--foreground-primary)' }}>
             {documentDimensions.widthMm} × {documentDimensions.heightMm} mm
           </span>
         </div>
-        <div className="px-2 py-0.5 bg-surface-card border border-border rounded text-[11px] font-mono text-foreground-secondary">
+        <span className="fp-badge">
           {documentDimensions.widthMm === 210 && documentDimensions.heightMm === 297
             ? 'Padrão A4'
             : documentDimensions.widthMm === 297 && documentDimensions.heightMm === 420
@@ -86,15 +79,14 @@ export const PaperMediaPanel: React.FC<PaperMediaPanelProps> = ({
             : documentDimensions.widthMm === 320 && documentDimensions.heightMm === 450
             ? 'Gráfico SRA3'
             : 'Personalizado'}
-        </div>
+        </span>
       </div>
 
-      {/* Paper Type Selector */}
-      <div className="space-y-1.5">
-        <label className="text-[11px] font-medium text-foreground-secondary block">
+      <div className={styles.fieldRow}>
+        <span style={{ fontSize: '11px', fontWeight: 500, color: 'var(--foreground-secondary)' }}>
           Tipo de Substrato / Papel
-        </label>
-        <div className="grid grid-cols-1 gap-1 max-h-48 overflow-y-auto pr-1">
+        </span>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '196px', overflowY: 'auto', paddingRight: '2px' }}>
           {PAPER_TYPES.map((type) => {
             const isSelected = selection.paperType === type.id;
             return (
@@ -102,20 +94,25 @@ export const PaperMediaPanel: React.FC<PaperMediaPanelProps> = ({
                 key={type.id}
                 type="button"
                 onClick={() => handleTypeChange(type.id)}
-                className={`w-full text-left p-2 rounded-[6px] border text-xs transition-colors flex items-start justify-between ${
-                  isSelected
-                    ? 'bg-pastel-violet-bg/40 border-pastel-violet-border text-foreground-primary'
-                    : 'bg-surface-card border-border/80 text-foreground-secondary hover:border-border hover:bg-surface-subtle'
-                }`}
+                className="btn-tactile"
+                style={{
+                  width: '100%',
+                  textAlign: 'left',
+                  padding: '8px 10px',
+                  borderRadius: '6px',
+                  border: isSelected ? '1px solid var(--accent-soft-border)' : '1px solid var(--border-default)',
+                  background: isSelected ? 'var(--accent-soft-bg)' : 'var(--surface-card)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '2px',
+                }}
               >
-                <div>
-                  <div className="font-medium text-foreground-primary flex items-center gap-1.5">
-                    <span>{type.name}</span>
-                    {isSelected && <Check className="w-3.5 h-3.5 text-pastel-violet-text" />}
-                  </div>
-                  <div className="text-[10px] text-foreground-muted leading-tight mt-0.5">
-                    {type.desc}
-                  </div>
+                <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--foreground-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <span>{type.name}</span>
+                  {isSelected && <Check size={13} style={{ color: 'var(--accent-primary)' }} aria-hidden="true" />}
+                </div>
+                <div style={{ fontSize: '10px', color: 'var(--foreground-muted)', lineHeight: 1.35 }}>
+                  {type.desc}
                 </div>
               </button>
             );
@@ -123,28 +120,24 @@ export const PaperMediaPanel: React.FC<PaperMediaPanelProps> = ({
         </div>
       </div>
 
-      {/* Gramatura (Weight) Selector */}
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between text-xs">
-          <label className="font-medium text-foreground-secondary flex items-center gap-1">
-            <Layers className="w-3.5 h-3.5 text-foreground-muted" />
+      <div className={styles.fieldRow}>
+        <div className={styles.fieldHead}>
+          <span className={styles.fieldLabel} style={{ color: 'var(--foreground-secondary)' }}>
+            <Layers size={13} style={{ color: 'var(--foreground-muted)' }} aria-hidden="true" />
             <span>Gramatura / Espessura</span>
-          </label>
-          <span className="font-mono text-xs font-semibold text-foreground-primary">
+          </span>
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', fontWeight: 600 }}>
             {selection.weightGsm} g/m²
           </span>
         </div>
-        <div className="grid grid-cols-4 gap-1">
+        <div className={styles.grid4}>
           {WEIGHT_OPTIONS.map((weight) => (
             <button
               key={weight}
               type="button"
               onClick={() => handleWeightChange(weight)}
-              className={`py-1.5 text-xs font-medium rounded-[4px] border transition-colors ${
-                selection.weightGsm === weight
-                  ? 'bg-[#111111] text-white border-[#111111]'
-                  : 'bg-surface-subtle border-border text-foreground-secondary hover:text-foreground-primary hover:bg-surface-card'
-              }`}
+              className={`btn-tactile fp-btn ${selection.weightGsm === weight ? 'fp-btn--primary' : 'fp-btn--secondary'}`}
+              style={{ fontSize: '11px', padding: '5px 4px' }}
             >
               {weight}g
             </button>
@@ -152,10 +145,14 @@ export const PaperMediaPanel: React.FC<PaperMediaPanelProps> = ({
         </div>
       </div>
 
-      {/* Print Shop Hint Box */}
-      <div className="p-2.5 bg-surface-subtle border border-border rounded-[6px] flex items-start gap-2 text-[11px] text-foreground-secondary">
-        <Info className="w-4 h-4 text-pastel-violet-text shrink-0 mt-0.5" />
-        <div className="leading-snug">{getOperationalHint()}</div>
+      <div
+        className={styles.cardSubtle}
+        style={{ flexDirection: 'row', alignItems: 'flex-start', gap: '8px', padding: '10px' }}
+      >
+        <Info size={15} style={{ color: 'var(--accent-primary)', flexShrink: 0, marginTop: '1px' }} aria-hidden="true" />
+        <div className={styles.helperText} style={{ color: 'var(--foreground-secondary)' }}>
+          {getOperationalHint()}
+        </div>
       </div>
     </div>
   );
