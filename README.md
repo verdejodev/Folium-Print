@@ -1,7 +1,7 @@
 <div align="center">
   <img src="Blue Folder.ico" width="80" alt="Folium Print Logo">
 
-  # Folium Print
+  # Folium Print - Desenvolvimento
 
   *Composição vetorial, impressão física e calibração milimétrica*
 
