@@ -2,6 +2,7 @@ import { CustomTemplateDefinition, TemplateField } from '../types/template';
 import { sanitizeSvg } from './sanitizeSvg';
 import { sanitizeTemplateDefinition } from './sanitization';
 import { normalizeFontWeight } from './fontUtils';
+import { escapeHtml } from './htmlEscape';
 
 export type ExportFormat = 'folium' | 'json' | 'html';
 
@@ -47,8 +48,9 @@ export const generatePrintableHtml = (template: CustomTemplateDefinition): strin
     const h = field.heightMm ?? 8;
     const fontSize = field.fontSizePt ?? 9;
     const fontWeight = normalizeFontWeight(field.fontWeight, template.defaultFontWeight);
-    const textAlign = field.textAlign ?? 'left';
-    const content = field.defaultValue || field.label || '';
+    const textAlign =
+      field.textAlign === 'center' || field.textAlign === 'right' ? field.textAlign : 'left';
+    const content = escapeHtml(String(field.defaultValue || field.label || ''));
 
     return `
       <div style="
@@ -70,11 +72,14 @@ export const generatePrintableHtml = (template: CustomTemplateDefinition): strin
     `;
   }).join('\n');
 
+  const safeTitle = escapeHtml(template.name);
+  const safeBackgroundSvg = template.backgroundSvg ? sanitizeSvg(template.backgroundSvg) : '';
+
   return `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <title>${template.name} - Folium Print</title>
+  <title>${safeTitle} - Folium Print</title>
   <style>
     @page {
       size: ${widthMm}mm ${heightMm}mm;
@@ -122,7 +127,7 @@ export const generatePrintableHtml = (template: CustomTemplateDefinition): strin
   </style>
 </head>
 <body>
-  ${template.backgroundSvg ? `<div class="background-layer">${template.backgroundSvg}</div>` : ''}
+  ${safeBackgroundSvg ? `<div class="background-layer">${safeBackgroundSvg}</div>` : ''}
   <div class="content-layer">
     ${fieldsHtml}
   </div>

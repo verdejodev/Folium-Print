@@ -106,6 +106,18 @@ const FOLIUM_STORAGE_METADATA: Record<string, { label: string; description: stri
     label: 'Estado da Janela Inicial',
     description: 'Controle de exibição do painel Home / Editor.',
   },
+  'folium-printer-name': {
+    label: 'Impressora Padrão',
+    description: 'Nome da impressora selecionada para identificação local.',
+  },
+  'folium_printer_name': {
+    label: 'Impressora Padrão (Legado)',
+    description: 'Identificador legado da impressora selecionada localmente.',
+  },
+};
+
+const isFoliumStorageKey = (key: string): boolean => {
+  return key.startsWith('folium-') || key.startsWith('folium_');
 };
 
 /**
@@ -118,7 +130,7 @@ export const auditLocalStorage = (): LocalStorageAuditReport => {
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
-      if (!key || (!key.startsWith('folium-') && key !== 'folium-theme')) continue;
+      if (!key || !isFoliumStorageKey(key)) continue;
 
       const val = localStorage.getItem(key) || '';
       // Estimativa em UTF-16 (2 bytes por caractere)
@@ -167,7 +179,7 @@ export const exportFoliumBackup = (): string => {
   const data: Record<string, unknown> = {};
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
-    if (!key || !key.startsWith('folium-')) continue;
+    if (!key || !isFoliumStorageKey(key)) continue;
     try {
       const raw = localStorage.getItem(key);
       data[key] = raw ? JSON.parse(raw) : null;
@@ -187,7 +199,7 @@ export const purgeAllFoliumData = (): void => {
   const keysToRemove: string[] = [];
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
-    if (key && (key.startsWith('folium-') || key === 'folium-theme')) {
+    if (key && isFoliumStorageKey(key)) {
       keysToRemove.push(key);
     }
   }

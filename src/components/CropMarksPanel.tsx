@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { CropMarkSettings } from '../types/template';
 import { Scissors, Target, Grid } from 'lucide-react';
 
@@ -13,6 +13,10 @@ export const CropMarksPanel: React.FC<CropMarksPanelProps> = ({
   onChangeSettings,
   hasGrid = false,
 }) => {
+  const regMarksId = useId();
+  const gridMarksId = useId();
+  const markLengthId = useId();
+
   const handleToggleEnabled = (enabled: boolean) => {
     onChangeSettings({
       ...settings,
@@ -42,6 +46,7 @@ export const CropMarksPanel: React.FC<CropMarksPanelProps> = ({
             type="checkbox"
             checked={settings.enabled}
             onChange={(e) => handleToggleEnabled(e.target.checked)}
+            aria-label="Ativar marcas de corte"
             className="sr-only peer"
           />
           <div className="w-8 h-4.5 bg-surface-subtle peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-border after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-transform after:duration-snappy after:ease-out transition-colors duration-snappy ease-out peer-checked:bg-[#111111]" />
@@ -81,14 +86,15 @@ export const CropMarksPanel: React.FC<CropMarksPanelProps> = ({
 
           {/* Registration Targets Toggle */}
           <div className="flex items-center justify-between p-2 bg-surface-subtle border border-border rounded-[6px]">
-            <div className="flex items-center gap-2">
-              <Target className="w-4 h-4 text-foreground-muted" />
+            <label htmlFor={regMarksId} className="flex items-center gap-2 cursor-pointer flex-1">
+              <Target className="w-4 h-4 text-foreground-muted" aria-hidden="true" />
               <div>
                 <div className="text-xs font-medium text-foreground-primary">Alvos de Registro</div>
                 <div className="text-[10px] text-foreground-muted">Cruzetas nos eixos centrais</div>
               </div>
-            </div>
+            </label>
             <input
+              id={regMarksId}
               type="checkbox"
               checked={settings.showRegistrationMarks}
               onChange={(e) => handleUpdate({ showRegistrationMarks: e.target.checked })}
@@ -99,14 +105,15 @@ export const CropMarksPanel: React.FC<CropMarksPanelProps> = ({
           {/* Grid Inter-label Marks Toggle (Only if document has a grid) */}
           {hasGrid && (
             <div className="flex items-center justify-between p-2 bg-surface-subtle border border-border rounded-[6px]">
-              <div className="flex items-center gap-2">
-                <Grid className="w-4 h-4 text-foreground-muted" />
+              <label htmlFor={gridMarksId} className="flex items-center gap-2 cursor-pointer flex-1">
+                <Grid className="w-4 h-4 text-foreground-muted" aria-hidden="true" />
                 <div>
                   <div className="text-xs font-medium text-foreground-primary">Marcas na Grade Interna</div>
                   <div className="text-[10px] text-foreground-muted">Traços entre cada etiqueta/cartão</div>
                 </div>
-              </div>
+              </label>
               <input
+                id={gridMarksId}
                 type="checkbox"
                 checked={settings.showGridMarks}
                 onChange={(e) => handleUpdate({ showGridMarks: e.target.checked })}
@@ -118,10 +125,11 @@ export const CropMarksPanel: React.FC<CropMarksPanelProps> = ({
           {/* Mark Length */}
           <div className="space-y-1">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-foreground-secondary font-medium">Tamanho do Traço</span>
+              <label htmlFor={markLengthId} className="text-foreground-secondary font-medium">Tamanho do Traço</label>
               <span className="font-mono text-[11px] text-foreground-muted">{settings.markLengthMm} mm</span>
             </div>
             <input
+              id={markLengthId}
               type="range"
               min={2}
               max={8}

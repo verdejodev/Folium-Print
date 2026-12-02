@@ -44,6 +44,7 @@ export const App: React.FC = () => {
   // 3. Catálogo de Modelos (Built-in + Personalizados)
   const {
     templates,
+    saveError,
     customTemplates,
     selectedTemplateId,
     currentTemplate,
@@ -60,6 +61,10 @@ export const App: React.FC = () => {
       firstInputRef.current?.focus();
     }, 100);
   });
+
+  useEffect(() => {
+    if (saveError) showToast('Não foi possível salvar o modelo. As alterações permanecem nesta sessão.');
+  }, [saveError, showToast]);
 
   // 4. Configurações de Impressão, Calibração e Mídia
   const {
@@ -79,8 +84,8 @@ export const App: React.FC = () => {
   );
 
   // 6. Estado das Barras Laterais, Foco e Modais
-  const [isLeftSidebarOpen, setIsLeftSidebarOpen] = useState<boolean>(true);
-  const [isRightSidebarOpen, setIsRightSidebarOpen] = useState<boolean>(true);
+  const [isLeftSidebarOpen, setIsLeftSidebarOpen] = useState<boolean>(() => window.innerWidth >= 768);
+  const [isRightSidebarOpen, setIsRightSidebarOpen] = useState<boolean>(() => window.innerWidth >= 768);
   const [isFocusMode, setIsFocusMode] = useState<boolean>(false);
   const [activeInspectorTab, setActiveInspectorTab] = useState<InspectorTab>('data');
   const [isPrinting, setIsPrinting] = useState<boolean>(false);
@@ -90,11 +95,11 @@ export const App: React.FC = () => {
   // Modo de Operação do Studio: 'print' (Impressão) vs 'design' (Edição Visual)
   const [studioMode, setStudioMode] = useState<'print' | 'design'>('print');
   const [selectedFieldKey, setSelectedFieldKey] = useState<string | null>(null);
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState<boolean>(false);
+  const historyCopyTransition = useRef(false);
 
   // Pilha de Histórico de Undo / Redo no Modo Design
-  const [history, setHistory] = useState<TemplateField[][]>(() =>
-    currentTemplate ? [currentTemplate.fields] : []
+  const [history, setHistory] = useState<Template[]>(() =>
+    currentTemplate ? [currentTemplate] : []
   );
   const [historyIndex, setHistoryIndex] = useState<number>(() =>
     currentTemplate ? 0 : -1
@@ -103,7 +108,15 @@ export const App: React.FC = () => {
   // Nome da impressora do usuário com persistência local
   const [printerName, setPrinterName] = useState<string>(() => {
     try {
-      return localStorage.getItem('folium_printer_name') || '';
+      const current = localStorage.getItem('folium-printer-name');
+      if (current) return current;
+      const legacy = localStorage.getItem('folium_printer_name');
+      if (legacy) {
+        localStorage.setItem('folium-printer-name', legacy);
+        localStorage.removeItem('folium_printer_name');
+        return legacy;
+      }
+      return '';
     } catch {
       return '';
     }
@@ -113,10 +126,11 @@ export const App: React.FC = () => {
     setPrinterName(name);
     try {
       if (name.trim()) {
-        localStorage.setItem('folium_printer_name', name.trim());
+        localStorage.setItem('folium-printer-name', name.trim());
       } else {
-        localStorage.removeItem('folium_printer_name');
+        localStorage.removeItem('folium-printer-name');
       }
+      localStorage.removeItem('folium_printer_name');
     } catch {}
   };
 
@@ -137,55 +151,10 @@ export const App: React.FC = () => {
     } catch {}
   }, [isHomeOpen]);
 
-  // 6.6 Transição Cinemática entre Home e Editor via GSAP
-  const isInitialMount = useRef(true);
-  const viewContainerRef = useRef<HTMLDivElement>(null);
-  const prevIsHomeOpen = useRef(isHomeOpen);
-
-  useEffect(() => {
-    if (isInitialMount.current) {
-      isInitialMount.current = false;
-      prevIsHomeOpen.current = isHomeOpen;
-      return;
-    }
-
-    if (!viewContainerRef.current) return;
-
-    // Respeita acessibilidade (prefers-reduced-motion)
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion) return;
-
-    // Previne re-execução duplicada se isHomeOpen não mudou
-    if (prevIsHomeOpen.current === isHomeOpen) {
-      return;
-    }
-    prevIsHomeOpen.current = isHomeOpen;
-
-    if (isHomeOpen) {
-      // Editor -> Home: Afastamento suave
-      // ponytail: Native Web Animations API replaces 70kB GSAP bundle
-      viewContainerRef.current.animate(
-        [
-          { opacity: 0, transform: 'scale(1.03)', filter: 'blur(3px)' },
-          { opacity: 1, transform: 'scale(1)', filter: 'blur(0px)' },
-        ],
-        { duration: 320, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
-      );
-    } else {
-      // Home -> Editor: Entrada contínua suave
-      viewContainerRef.current.animate(
-        [
-          { opacity: 0, transform: 'scale(0.98)' },
-          { opacity: 1, transform: 'scale(1)' },
-        ],
-        { duration: 320, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
-      );
-    }
-  }, [isHomeOpen]);
-
   // Seleção de modelo com transição direta e ágil para o estúdio
   const handleSelectTemplate = useCallback(
     (id: string) => {
+      historyCopyTransition.current = false;
       selectTemplate(id);
       if (isHomeOpen) {
         setIsHomeOpen(false);
@@ -222,8 +191,8 @@ export const App: React.FC = () => {
         setIsLeftSidebarOpen(false);
         setIsRightSidebarOpen(false);
       } else {
-        setIsLeftSidebarOpen(true);
-        setIsRightSidebarOpen(true);
+        setIsLeftSidebarOpen(window.innerWidth >= 768);
+        setIsRightSidebarOpen(window.innerWidth >= 768);
       }
       return next;
     });
@@ -242,62 +211,69 @@ export const App: React.FC = () => {
     setFormData((prev) => ({ ...prev, _gridStartPosition: startPosition }));
   };
 
-  const handleChangeFieldWeight = useCallback(
-    (fieldKey: string, weight: FontWeightOption) => {
-      if (!currentTemplate) return;
-      const updatedFields = currentTemplate.fields.map((f) =>
-        f.key === fieldKey ? { ...f, fontWeight: weight } : f
-      );
-      updateCurrentTemplateFields(updatedFields);
-    },
-    [currentTemplate, updateCurrentTemplateFields]
-  );
-
   const handleResetForm = useCallback(() => {
     if (!currentTemplate) return;
     setFormData(getDefaultFormData(currentTemplate));
     showToast('Formulário restaurado para os valores padrão.');
   }, [currentTemplate, showToast]);
 
-  // Sincroniza histórico de undo/redo ao trocar de template
+  // A cópia automática de um modelo nativo pertence à mesma sessão de edição.
   useEffect(() => {
+    if (historyCopyTransition.current) { historyCopyTransition.current = false; return; }
     if (currentTemplate) {
-      setHistory([currentTemplate.fields]);
+      setHistory([currentTemplate]);
       setHistoryIndex(0);
-      setHasUnsavedChanges(false);
       setSelectedFieldKey(null);
     }
   }, [currentTemplate?.id]);
 
-  const pushHistory = useCallback((nextFields: TemplateField[]) => {
+  const pushHistory = useCallback((nextFields: TemplateField[], updates: Partial<Template> = {}) => {
+    if (!currentTemplate) return;
+    if (!currentTemplate.isCustom) historyCopyTransition.current = true;
+    const snapshot = { ...currentTemplate, ...updates, fields: nextFields };
     setHistory((prev) => {
       const updated = prev.slice(0, historyIndex + 1);
-      const newStack = [...updated, nextFields];
+      const newStack = [...updated, snapshot];
       if (newStack.length > 30) newStack.shift();
       return newStack;
     });
     setHistoryIndex((prev) => Math.min(prev + 1, 29));
-    setHasUnsavedChanges(true);
-  }, [historyIndex]);
+  }, [historyIndex, currentTemplate]);
 
   const canUndo = historyIndex > 0;
   const canRedo = historyIndex < history.length - 1;
 
   const handleUndo = useCallback(() => {
     if (!canUndo || !currentTemplate) return;
-    const targetFields = history[historyIndex - 1];
+    const target = history[historyIndex - 1];
     setHistoryIndex(historyIndex - 1);
-    updateCurrentTemplateFields(targetFields);
+    const { id: _id, render: _render, isCustom: _isCustom, ...updates } = target;
+    if (!target.isCustom) updates.name = currentTemplate.name;
+    updateCurrentTemplate(updates);
     showToast('Ação desfeita.');
-  }, [canUndo, currentTemplate, history, historyIndex, updateCurrentTemplateFields, showToast]);
+  }, [canUndo, currentTemplate, history, historyIndex, updateCurrentTemplate, showToast]);
 
   const handleRedo = useCallback(() => {
     if (!canRedo || !currentTemplate) return;
-    const targetFields = history[historyIndex + 1];
+    const target = history[historyIndex + 1];
     setHistoryIndex(historyIndex + 1);
-    updateCurrentTemplateFields(targetFields);
+    const { id: _id, render: _render, isCustom: _isCustom, ...updates } = target;
+    if (!target.isCustom) updates.name = currentTemplate.name;
+    updateCurrentTemplate(updates);
     showToast('Ação refeita.');
-  }, [canRedo, currentTemplate, history, historyIndex, updateCurrentTemplateFields, showToast]);
+  }, [canRedo, currentTemplate, history, historyIndex, updateCurrentTemplate, showToast]);
+
+  const handleChangeFieldWeight = useCallback(
+    (fieldKey: string, weight: FontWeightOption) => {
+      if (!currentTemplate) return;
+      const updatedFields = currentTemplate.fields.map((f) =>
+        f.key === fieldKey ? { ...f, fontWeight: weight } : f
+      );
+      pushHistory(updatedFields);
+      updateCurrentTemplateFields(updatedFields);
+    },
+    [currentTemplate, updateCurrentTemplateFields, pushHistory]
+  );
 
   const handleAddField = useCallback((type: FieldType, extra?: Partial<TemplateField>) => {
     if (!currentTemplate) return;
@@ -412,49 +388,13 @@ export const App: React.FC = () => {
 
   const handleUpdateTemplateProps = useCallback((updates: Partial<Template>) => {
     if (!currentTemplate) return;
+    pushHistory(currentTemplate.fields, updates);
     updateCurrentTemplate(updates);
-    setHasUnsavedChanges(true);
-  }, [currentTemplate, updateCurrentTemplate]);
+  }, [currentTemplate, updateCurrentTemplate, pushHistory]);
 
   const handleSaveTemplate = useCallback(() => {
-    if (!currentTemplate) return;
-    if (currentTemplate.isCustom) {
-      updateCurrentTemplate({});
-      setHasUnsavedChanges(false);
-      showToast('Modelo personalizado salvo com sucesso!');
-    } else {
-      const customDef: CustomTemplateDefinition = {
-        id: `custom_${Date.now()}`,
-        name: `${currentTemplate.name} (Personalizado)`,
-        category: currentTemplate.category,
-        description: currentTemplate.description || 'Modelo personalizado criado a partir de modelo nativo.',
-        dimensions: { ...currentTemplate.dimensions },
-        grid: currentTemplate.grid,
-        fields: [...currentTemplate.fields],
-        backgroundSvg: currentTemplate.backgroundSvg,
-        backgroundSvgFill: currentTemplate.backgroundSvgFill,
-        backgroundSvgStroke: currentTemplate.backgroundSvgStroke,
-        backgroundSvgStrokeWidth: currentTemplate.backgroundSvgStrokeWidth,
-        backgroundSvgRotation: currentTemplate.backgroundSvgRotation,
-        backgroundSvgFlipH: currentTemplate.backgroundSvgFlipH,
-        backgroundSvgFlipV: currentTemplate.backgroundSvgFlipV,
-        backgroundSvgOpacity: currentTemplate.backgroundSvgOpacity,
-        defaultFontWeight: currentTemplate.defaultFontWeight,
-        isCustom: true,
-      };
-      const saved = saveTemplate(customDef);
-      selectTemplate(saved.id);
-      setHasUnsavedChanges(false);
-      showToast('Novo modelo personalizado criado e salvo!');
-    }
-  }, [currentTemplate, updateCurrentTemplate, saveTemplate, selectTemplate, showToast]);
-
-  const handleDiscardChanges = useCallback(() => {
-    if (!currentTemplate) return;
-    selectTemplate(currentTemplate.id);
-    setHasUnsavedChanges(false);
-    showToast('Alterações descartadas.');
-  }, [currentTemplate, selectTemplate, showToast]);
+    if (currentTemplate) updateCurrentTemplate({});
+  }, [currentTemplate, updateCurrentTemplate]);
 
   const handleCreateNewBlankTemplate = useCallback(() => {
     const newDef: CustomTemplateDefinition = {
@@ -572,7 +512,7 @@ export const App: React.FC = () => {
 
     try {
       setIsPrinting(true);
-      showToast('Enviando para o spooler de impressão...');
+      showToast('Abrindo diálogo de impressão...');
 
       // Captura o markup limpo do container dedicado de impressão física
       const htmlContent = printOffscreenRef.current.innerHTML;
@@ -605,13 +545,12 @@ export const App: React.FC = () => {
       if (currentTemplate) handlePrint();
     },
     onNextTemplate: nextTemplate,
-    onReset: handleResetForm,
     onCloseFile: handleCloseFile,
     onToggleHome: () => setIsHomeOpen((prev) => !prev),
     onToggleStudioMode: () => setStudioMode((prev) => (prev === 'print' ? 'design' : 'print')),
     onToggleShortcutsModal: () => setIsShortcutsModalOpen((prev) => !prev),
-    onToggleLeftSidebar: () => setIsLeftSidebarOpen((prev) => !prev),
-    onToggleRightSidebar: () => setIsRightSidebarOpen((prev) => !prev),
+    onToggleLeftSidebar: () => { setIsLeftSidebarOpen((prev) => !prev); if (window.innerWidth < 768) setIsRightSidebarOpen(false); },
+    onToggleRightSidebar: () => { setIsRightSidebarOpen((prev) => !prev); if (window.innerWidth < 768) setIsLeftSidebarOpen(false); },
     onToggleFocusMode: handleToggleFocusMode,
     isModalOpen: isShortcutsModalOpen || isPrivacyModalOpen,
     onCloseModal: () => {
@@ -636,8 +575,8 @@ export const App: React.FC = () => {
         currentTemplate={currentTemplate}
         isLeftSidebarOpen={isLeftSidebarOpen}
         isRightSidebarOpen={isRightSidebarOpen}
-        onToggleLeftSidebar={() => setIsLeftSidebarOpen((prev) => !prev)}
-        onToggleRightSidebar={() => setIsRightSidebarOpen((prev) => !prev)}
+        onToggleLeftSidebar={() => { setIsLeftSidebarOpen((prev) => !prev); if (window.innerWidth < 768) setIsRightSidebarOpen(false); }}
+        onToggleRightSidebar={() => { setIsRightSidebarOpen((prev) => !prev); if (window.innerWidth < 768) setIsLeftSidebarOpen(false); }}
         onOpenShortcutsModal={() => setIsShortcutsModalOpen(true)}
         onOpenPrivacyModal={() => setIsPrivacyModalOpen(true)}
         onPrint={handlePrint}
@@ -656,12 +595,10 @@ export const App: React.FC = () => {
 
       {/* 2. Conteúdo Principal: Transição 3D Cinemática (Home ⇄ Editor) */}
       <div
-        ref={viewContainerRef}
         className="flex-1 flex overflow-hidden relative"
-        style={{ perspective: '1200px', transformStyle: 'preserve-3d' }}
       >
         {isHomeOpen ? (
-          <div key="home-view" className="flex-1 flex flex-col overflow-hidden">
+          <main key="home-view" id="main-content" tabIndex={-1} className="flex-1 flex flex-col overflow-hidden outline-none">
             <HomeDashboard
               currentTemplate={currentTemplate}
               customTemplates={customTemplates}
@@ -673,9 +610,12 @@ export const App: React.FC = () => {
               onReturnToEditor={() => setIsHomeOpen(false)}
               showToast={showToast}
             />
-          </div>
+          </main>
         ) : (
-          <main key="editor-view" id="main-content" className="flex-1 flex overflow-hidden relative">
+          <main key="editor-view" id="main-content" tabIndex={-1} className="flex-1 flex overflow-hidden relative outline-none">
+            <h1 className="sr-only">
+              {currentTemplate ? `Editor de etiqueta: ${currentTemplate.name}` : 'Folium Print — Estúdio de Impressão'}
+            </h1>
           {/* Coluna 1: Biblioteca de Modelos (Retrátil) */}
           <ModelsSidebar
             templates={templates}
@@ -698,7 +638,11 @@ export const App: React.FC = () => {
           offset={offset}
           colorAdjustments={colorAdjustments}
           cropMarks={cropMarks}
-          onUpdateTemplateFields={updateCurrentTemplateFields}
+          onUpdateTemplateFields={(fields) => {
+            if (currentTemplate && !currentTemplate.isCustom) historyCopyTransition.current = true;
+            updateCurrentTemplateFields(fields);
+          }}
+          onCommitTemplateFields={pushHistory}
           onCreateTemplate={handleCreateNewBlankTemplate}
           onOpenHome={() => setIsHomeOpen(true)}
           studioMode={studioMode}
@@ -749,8 +693,7 @@ export const App: React.FC = () => {
           onDuplicateField={handleDuplicateField}
           onUpdateTemplateProps={handleUpdateTemplateProps}
           onSaveTemplate={handleSaveTemplate}
-          onDiscardChanges={handleDiscardChanges}
-          hasUnsavedChanges={hasUnsavedChanges}
+          hasUnsavedChanges={saveError}
           onExportTemplate={handleExportTemplate}
           onImportTemplate={handleImportTemplate}
         />

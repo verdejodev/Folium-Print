@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { 
   Tag, 
   Layers, 
@@ -79,6 +79,13 @@ export const ModelsSidebar: React.FC<ModelsSidebarProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const asideRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (asideRef.current) {
+      (asideRef.current as HTMLElement & { inert: boolean }).inert = !isOpen;
+    }
+  }, [isOpen]);
 
   // Filtra modelos pela busca
   const filteredTemplates = useMemo(() => {
@@ -123,15 +130,16 @@ export const ModelsSidebar: React.FC<ModelsSidebarProps> = ({
 
   return (
     <aside
+      ref={asideRef}
       aria-label="Biblioteca de Modelos"
       aria-hidden={!isOpen}
-      className={`h-full border-black/[0.06] bg-[#fbfbfa] flex flex-col shrink-0 z-20 transition-[width,opacity] duration-snappy ease-emil-out select-none overflow-hidden ${
+      className={`max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:max-w-[min(90vw,24rem)] max-md:shadow-xl h-full border-black/[0.06] bg-[#fbfbfa] flex flex-col shrink-0 z-20 transition-[width,opacity] duration-snappy ease-emil-out select-none overflow-hidden ${
         isOpen
           ? 'w-72 xl:w-80 border-r opacity-100 pointer-events-auto'
           : 'w-0 border-r-0 opacity-0 pointer-events-none'
       }`}
     >
-      <div className="w-72 xl:w-80 h-full flex flex-col shrink-0">
+      <div className="w-full md:w-72 xl:w-80 h-full flex flex-col shrink-0">
       {/* 1. Header da Barra de Modelos */}
       <div className="p-3 border-b border-black/[0.06] flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">

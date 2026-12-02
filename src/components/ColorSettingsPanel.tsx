@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { ColorAdjustments, ColorMode } from '../types/template';
 import { Palette, RotateCcw, Sparkles } from 'lucide-react';
 
@@ -11,6 +11,11 @@ export const ColorSettingsPanel: React.FC<ColorSettingsPanelProps> = ({
   adjustments,
   onChangeAdjustments,
 }) => {
+  const modeLabelId = useId();
+  const brightnessId = useId();
+  const contrastId = useId();
+  const saturationId = useId();
+
   const handleModeChange = (mode: ColorMode) => {
     onChangeAdjustments({
       ...adjustments,
@@ -64,10 +69,10 @@ export const ColorSettingsPanel: React.FC<ColorSettingsPanelProps> = ({
 
       {/* Color Mode Selection (RGB vs Simulated CMYK) */}
       <div className="space-y-1.5">
-        <label className="text-[11px] font-medium text-foreground-secondary block">
+        <span id={modeLabelId} className="text-[11px] font-medium text-foreground-secondary block">
           Espaço / Perfil de Cor
-        </label>
-        <div className="grid grid-cols-2 gap-1.5 p-0.5 bg-surface-subtle border border-border rounded-[6px]">
+        </span>
+        <div role="group" aria-labelledby={modeLabelId} className="grid grid-cols-2 gap-1.5 p-0.5 bg-surface-subtle border border-border rounded-[6px]">
           <button
             type="button"
             onClick={() => handleModeChange('rgb')}
@@ -109,12 +114,13 @@ export const ColorSettingsPanel: React.FC<ColorSettingsPanelProps> = ({
         {/* Brightness */}
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-foreground-secondary font-medium">Brilho</span>
+            <label htmlFor={brightnessId} className="text-foreground-secondary font-medium">Brilho</label>
             <span className="font-mono text-[11px] text-foreground-muted">
               {adjustments.brightness > 0 ? `+${adjustments.brightness}` : adjustments.brightness}%
             </span>
           </div>
           <input
+            id={brightnessId}
             type="range"
             min={-50}
             max={50}
@@ -128,12 +134,13 @@ export const ColorSettingsPanel: React.FC<ColorSettingsPanelProps> = ({
         {/* Contrast */}
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-foreground-secondary font-medium">Contraste</span>
+            <label htmlFor={contrastId} className="text-foreground-secondary font-medium">Contraste</label>
             <span className="font-mono text-[11px] text-foreground-muted">
               {adjustments.contrast > 0 ? `+${adjustments.contrast}` : adjustments.contrast}%
             </span>
           </div>
           <input
+            id={contrastId}
             type="range"
             min={-50}
             max={50}
@@ -147,12 +154,13 @@ export const ColorSettingsPanel: React.FC<ColorSettingsPanelProps> = ({
         {/* Saturation */}
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-foreground-secondary font-medium">Saturação</span>
+            <label htmlFor={saturationId} className="text-foreground-secondary font-medium">Saturação</label>
             <span className="font-mono text-[11px] text-foreground-muted">
               {adjustments.saturation > 0 ? `+${adjustments.saturation}` : adjustments.saturation}%
             </span>
           </div>
           <input
+            id={saturationId}
             type="range"
             min={-50}
             max={50}

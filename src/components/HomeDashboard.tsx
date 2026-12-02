@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import {
   Plus,
   Upload,
@@ -91,6 +92,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const deleteDialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(!!confirmDeleteId, deleteDialogRef);
 
   // Manipulador de Importação de Arquivo (.folium, .json, .svg, .html)
   const handleFileProcess = async (file: File) => {
@@ -166,9 +170,23 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         ref={fileInputRef}
         type="file"
         accept=".folium,.json,.svg,.html,.htm"
+        aria-label="Selecionar arquivo de modelo para importar"
         className="hidden"
         onChange={handleFileInputChange}
       />
+
+      {confirmDeleteId && (
+        <div ref={deleteDialogRef} role="alertdialog" aria-modal="true" aria-labelledby="delete-model-title" onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setConfirmDeleteId(null); } }} className="fixed inset-0 z-[70] bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl p-5 shadow-xl max-w-sm w-full">
+            <h2 id="delete-model-title" className="font-semibold">Excluir modelo?</h2>
+            <p className="text-sm mt-2">Excluir “{customTemplates.find(t => t.id === confirmDeleteId)?.name}”?</p>
+            <div className="flex justify-end gap-2 mt-5">
+              <button type="button" autoFocus onClick={() => setConfirmDeleteId(null)} className="px-3 py-2 rounded border">Cancelar</button>
+              <button type="button" onClick={() => { onDeleteCustomTemplate(confirmDeleteId); setConfirmDeleteId(null); }} className="px-3 py-2 rounded bg-red-700 text-white">Excluir</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Indicador Flutuante de Dropzone */}
       {isDraggingFile && (
@@ -250,9 +268,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/60 pb-3">
             <div className="flex items-center gap-2">
-              <h3 className="text-xs font-semibold text-foreground-primary">
+              <h2 className="text-xs font-semibold text-foreground-primary">
                 Modelos Salvos
-              </h3>
+              </h2>
               <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-[4px] bg-black/[0.05] text-foreground-muted">
                 {customTemplates.length}
               </span>
@@ -281,96 +299,89 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   };
 
                   return (
-                    <div
+                    <article
                       key={template.id}
-                      role="button"
-                      tabIndex={0}
-                      onClick={handleClick}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          handleClick();
-                        }
-                      }}
                       style={{ animationDelay: `${120 + idx * 40}ms` }}
-                      className={`template-card-item group relative p-4 rounded-[12px] bg-surface-card border cursor-pointer select-none flex flex-col justify-between gap-3 ${
+                      className={`template-card-item group relative p-4 rounded-[12px] bg-surface-card border select-none flex flex-col justify-between gap-3 ${
                         isCurrent
                           ? 'border-[#3a86ff] ring-1 ring-[#3a86ff]/30 shadow-subtle'
                           : 'border-border/80 hover:border-border hover:shadow-subtle hover:-translate-y-0.5'
                       }`}
                     >
-                      {/* Topo do Card: Miniatura Proporcional e Título */}
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-3">
-                          <LabelMiniature
-                            widthMm={widthMm}
-                            heightMm={heightMm}
-                            grid={template.grid}
-                            fieldCount={fieldCount}
-                            name={template.name}
-                          />
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <h4 className="text-xs font-semibold text-foreground-primary truncate group-hover:text-[#3a86ff] transition-colors">
-                                {template.name}
-                              </h4>
-                              {isCurrent && (
-                                <span className="text-[9px] font-mono text-[#3a86ff] bg-[#3a86ff]/10 px-1 py-0.2 rounded-[4px] border border-[#3a86ff]/20 shrink-0 font-medium">
-                                  Em edição
-                                </span>
-                              )}
+                      <button
+                        type="button"
+                        onClick={handleClick}
+                        className="w-full text-left flex flex-col justify-between gap-3 flex-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                      >
+                        {/* Topo do Card: Miniatura Proporcional e Título */}
+                        <div className="flex items-start justify-between gap-2 w-full pr-14">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <LabelMiniature
+                              widthMm={widthMm}
+                              heightMm={heightMm}
+                              grid={template.grid}
+                              fieldCount={fieldCount}
+                              name={template.name}
+                            />
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <h3 className="text-xs font-semibold text-foreground-primary truncate group-hover:text-[#3a86ff] transition-colors">
+                                  {template.name}
+                                </h3>
+                                {isCurrent && (
+                                  <span className="text-[9px] font-mono text-[#3a86ff] bg-[#3a86ff]/10 px-1 py-0.2 rounded-[4px] border border-[#3a86ff]/20 shrink-0 font-medium">
+                                    Em edição
+                                  </span>
+                                )}
+                              </div>
+                              <span className="text-[10px] font-mono text-foreground-muted">
+                                {widthMm} × {heightMm} mm
+                              </span>
                             </div>
-                            <span className="text-[10px] font-mono text-foreground-muted">
-                              {widthMm} × {heightMm} mm
-                            </span>
                           </div>
                         </div>
 
-                        {/* Ações Secundárias Isoladas (Duplicar e Excluir) */}
-                        <div className="flex items-center gap-0.5 opacity-60 group-hover:opacity-100 transition-opacity">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onDuplicateTemplate(template);
-                            }}
-                            className="btn-tactile p-1.5 text-foreground-muted hover:text-foreground-primary rounded-[5px] hover:bg-black/[0.05]"
-                            title="Duplicar modelo"
+                        {/* Rodapé do Card: Metadados e Indicador de Ação */}
+                        <div className="flex items-center justify-between pt-2 border-t border-border/50 text-[11px] w-full">
+                          <span className="text-foreground-muted text-[10px] font-mono">
+                            {fieldCount} {fieldCount === 1 ? 'campo' : 'campos'}
+                          </span>
+
+                          <div
+                            className={`inline-flex items-center gap-1 text-[11px] font-medium transition-colors ${
+                              isCurrent
+                                ? 'text-[#3a86ff] font-semibold'
+                                : 'text-foreground-secondary group-hover:text-[#3a86ff]'
+                            }`}
                           >
-                            <Copy className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onDeleteCustomTemplate(template.id);
-                            }}
-                            className="btn-tactile p-1.5 text-foreground-muted hover:text-red-500 rounded-[5px] hover:bg-red-50"
-                            title="Excluir modelo salvo"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                            <span>{isCurrent ? 'Continuar editando' : 'Abrir'}</span>
+                            <ArrowRight className="w-3 h-3 transition-transform duration-snappy group-hover:translate-x-0.5" aria-hidden="true" />
+                          </div>
                         </div>
-                      </div>
+                      </button>
 
-                      {/* Rodapé do Card: Metadados e Indicador de Ação */}
-                      <div className="flex items-center justify-between pt-2 border-t border-border/50 text-[11px]">
-                        <span className="text-foreground-muted text-[10px] font-mono">
-                          {fieldCount} {fieldCount === 1 ? 'campo' : 'campos'}
-                        </span>
-
-                        <div
-                          className={`inline-flex items-center gap-1 text-[11px] font-medium transition-colors ${
-                            isCurrent
-                              ? 'text-[#3a86ff] font-semibold'
-                              : 'text-foreground-secondary group-hover:text-[#3a86ff]'
-                          }`}
+                      {/* Ações Secundárias Isoladas (Duplicar e Excluir) */}
+                      <div className="absolute top-3.5 right-3.5 flex items-center gap-0.5 opacity-60 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                        <button
+                          type="button"
+                          onClick={() => onDuplicateTemplate(template)}
+                          className="btn-tactile p-1.5 text-foreground-muted hover:text-foreground-primary rounded-[5px] hover:bg-black/[0.05]"
+                          title="Duplicar modelo"
+                          aria-label={`Duplicar modelo ${template.name}`}
                         >
-                          <span>{isCurrent ? 'Continuar editando' : 'Abrir'}</span>
-                          <ArrowRight className="w-3 h-3 transition-transform duration-snappy group-hover:translate-x-0.5" />
-                        </div>
+                          <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(template.id)}
+                          className="btn-tactile p-1.5 text-foreground-muted hover:text-red-500 rounded-[5px] hover:bg-red-50"
+                          title="Excluir modelo salvo"
+                          aria-label={`Excluir modelo ${template.name}`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
                       </div>
-                    </div>
+                    </article>
                   );
                 })}
               </div>

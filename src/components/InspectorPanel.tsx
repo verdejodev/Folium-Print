@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { 
   Edit3, 
   FileText, 
@@ -62,7 +62,6 @@ interface InspectorPanelProps {
   onDuplicateField?: (field: TemplateField) => void;
   onUpdateTemplateProps?: (updates: Partial<Template>) => void;
   onSaveTemplate?: () => void;
-  onDiscardChanges?: () => void;
   hasUnsavedChanges?: boolean;
   onExportTemplate?: (format: ExportFormat) => void;
   onImportTemplate?: (templateDef: CustomTemplateDefinition) => void;
@@ -103,7 +102,6 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   onDuplicateField,
   onUpdateTemplateProps,
   onSaveTemplate,
-  onDiscardChanges,
   hasUnsavedChanges = false,
   onExportTemplate,
   onImportTemplate,
@@ -115,6 +113,36 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
     if (onChangeTab) onChangeTab(tab);
   };
 
+  const asideRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (asideRef.current) {
+      (asideRef.current as HTMLElement & { inert: boolean }).inert = !isOpen;
+    }
+  }, [isOpen]);
+
+  const tabOrder: InspectorTab[] = ['data', 'media', 'colors', 'calibration'];
+  const handleTabListKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!currentTemplate) return;
+    const currentIdx = tabOrder.indexOf(activeTab);
+    let nextIdx = -1;
+    if (e.key === 'ArrowRight') {
+      nextIdx = (currentIdx + 1) % tabOrder.length;
+    } else if (e.key === 'ArrowLeft') {
+      nextIdx = (currentIdx - 1 + tabOrder.length) % tabOrder.length;
+    } else if (e.key === 'Home') {
+      nextIdx = 0;
+    } else if (e.key === 'End') {
+      nextIdx = tabOrder.length - 1;
+    }
+    if (nextIdx >= 0) {
+      e.preventDefault();
+      const nextTab = tabOrder[nextIdx];
+      setActiveTab(nextTab);
+      document.getElementById(`tab-${nextTab}`)?.focus();
+    }
+  };
+
   const selectedField = useMemo(() => {
     if (!currentTemplate || !selectedFieldKey) return null;
     return currentTemplate.fields.find((f) => f.key === selectedFieldKey) || null;
@@ -122,15 +150,16 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
 
   return (
     <aside
+      ref={asideRef}
       aria-label="Inspetor de Configurações"
       aria-hidden={!isOpen}
-      className={`h-full border-black/[0.06] bg-surface-card flex flex-col shrink-0 z-20 transition-[width,opacity] duration-snappy ease-emil-out select-none overflow-hidden ${
+      className={`max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:max-w-[min(90vw,24rem)] max-md:shadow-xl h-full border-black/[0.06] bg-surface-card flex flex-col shrink-0 z-20 transition-[width,opacity] duration-snappy ease-emil-out select-none overflow-hidden ${
         isOpen
           ? 'w-80 xl:w-96 border-l opacity-100 pointer-events-auto'
           : 'w-0 border-l-0 opacity-0 pointer-events-none'
       }`}
     >
-      <div className="w-80 xl:w-96 h-full flex flex-col shrink-0">
+      <div className="w-full md:w-80 xl:w-96 h-full flex flex-col shrink-0">
         {studioMode === 'design' && currentTemplate ? (
           /* MODO DESIGN: Exibe o DesignInspector especializado */
           <div className="flex-1 flex flex-col h-full overflow-hidden">
@@ -152,7 +181,6 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               onDuplicateField={onDuplicateField || (() => {})}
               onUpdateTemplateProps={onUpdateTemplateProps || (() => {})}
               onSaveTemplate={onSaveTemplate || (() => {})}
-              onDiscardChanges={onDiscardChanges || (() => {})}
               hasUnsavedChanges={hasUnsavedChanges}
               isCustom={!!currentTemplate.isCustom}
               onExportTemplate={onExportTemplate}
@@ -167,6 +195,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               <div
                 role="tablist"
                 aria-label="Abas do Inspetor"
+                onKeyDown={handleTabListKeyDown}
                 className={`grid grid-cols-4 p-0.5 bg-black/[0.05] rounded-[8px] border border-black/[0.04] transition-opacity duration-snappy ${
                   !currentTemplate ? 'opacity-40 pointer-events-none' : ''
                 }`}
@@ -176,6 +205,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   type="button"
                   id="tab-data"
                   role="tab"
+                  tabIndex={activeTab === 'data' ? 0 : -1}
+                  disabled={!currentTemplate}
                   aria-selected={activeTab === 'data'}
                   aria-controls="panel-data"
                   onClick={() => setActiveTab('data')}
@@ -194,6 +225,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   type="button"
                   id="tab-media"
                   role="tab"
+                  tabIndex={activeTab === 'media' ? 0 : -1}
+                  disabled={!currentTemplate}
                   aria-selected={activeTab === 'media'}
                   aria-controls="panel-media"
                   onClick={() => setActiveTab('media')}
@@ -212,6 +245,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   type="button"
                   id="tab-colors"
                   role="tab"
+                  tabIndex={activeTab === 'colors' ? 0 : -1}
+                  disabled={!currentTemplate}
                   aria-selected={activeTab === 'colors'}
                   aria-controls="panel-colors"
                   onClick={() => setActiveTab('colors')}
@@ -230,6 +265,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   type="button"
                   id="tab-calibration"
                   role="tab"
+                  tabIndex={activeTab === 'calibration' ? 0 : -1}
+                  disabled={!currentTemplate}
                   aria-selected={activeTab === 'calibration'}
                   aria-controls="panel-calibration"
                   onClick={() => setActiveTab('calibration')}
@@ -258,7 +295,6 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                         onChangeField={onChangeField}
                         onChangeFieldWeight={onChangeFieldWeight}
                         firstInputRef={firstInputRef}
-                        onClearAll={onResetForm}
                       />
 
                       {currentTemplate.grid ? (
@@ -325,7 +361,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     <Sliders className="w-5 h-5 text-foreground-muted" />
                   </div>
                   <div className="space-y-1">
-                    <h4 className="text-xs font-semibold text-foreground-primary">Inspetor Inativo</h4>
+                    <h2 className="text-xs font-semibold text-foreground-primary">Inspetor Inativo</h2>
                     <p className="text-[11px] text-foreground-muted leading-relaxed max-w-[200px]">
                       Selecione ou crie um modelo para preencher campos, escolher substratos e calibrar medidas.
                     </p>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { Copy } from 'lucide-react';
 
 interface ThermalCopiesOptionsProps {
@@ -14,6 +14,7 @@ export const ThermalCopiesOptions: React.FC<ThermalCopiesOptionsProps> = ({
   onChangeCopies,
   onChangeHideSingleCopy,
 }) => {
+  const copiesInputId = useId();
   return (
     <div className="p-3 bg-surface-card border border-black/[0.06] rounded-[10px] space-y-3 shadow-xs select-none">
       {/* Header com Ícone e Badge */}
@@ -30,7 +31,7 @@ export const ThermalCopiesOptions: React.FC<ThermalCopiesOptionsProps> = ({
       <div className="space-y-2.5">
         {/* Stepper Integrado no padrão Apple macOS */}
         <div>
-          <label className="text-[11px] text-foreground-secondary block mb-1.5 font-medium">
+          <label htmlFor={copiesInputId} className="text-[11px] text-foreground-secondary block mb-1.5 font-medium">
             Quantidade de Cópias (Páginas):
           </label>
           <div className="flex items-center h-8 bg-black/[0.035] hover:bg-black/[0.05] focus-within:bg-white border border-black/[0.08] focus-within:border-[#3a86ff] focus-within:ring-2 focus-within:ring-[#3a86ff]/15 rounded-[7px] overflow-hidden transition-colors duration-snappy">
@@ -45,6 +46,7 @@ export const ThermalCopiesOptions: React.FC<ThermalCopiesOptionsProps> = ({
               -
             </button>
             <input
+              id={copiesInputId}
               type="number"
               min={1}
               max={999}

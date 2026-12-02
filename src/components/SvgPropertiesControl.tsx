@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { 
   RotateCw, 
   FlipHorizontal, 
@@ -53,6 +53,8 @@ export const SvgPropertiesControl: React.FC<SvgPropertiesControlProps> = ({
   showPreview = true,
 }) => {
   const [showCode, setShowCode] = React.useState(false);
+  const strokeId = useId();
+  const strokeWidthId = useId();
 
   // Gera o SVG sanitizado e com estilos aplicados para o preview imediato
   const previewSvg = React.useMemo(() => {
@@ -200,11 +202,12 @@ export const SvgPropertiesControl: React.FC<SvgPropertiesControlProps> = ({
       {/* Linha / Contorno (Stroke) e Espessura */}
       <div className="grid grid-cols-2 gap-2 pt-1 border-t border-border/60">
         <div>
-          <label className="text-[10px] font-medium text-foreground-secondary block mb-1">
+          <label htmlFor={strokeId} className="text-[10px] font-medium text-foreground-secondary block mb-1">
             Contorno (Stroke)
           </label>
           <div className="flex items-center gap-1">
             <input
+              id={strokeId}
               type="text"
               value={stroke}
               onChange={(e) => onChangeStroke(e.target.value)}
@@ -215,10 +218,11 @@ export const SvgPropertiesControl: React.FC<SvgPropertiesControlProps> = ({
         </div>
 
         <div>
-          <label className="text-[10px] font-medium text-foreground-secondary block mb-1">
+          <label htmlFor={strokeWidthId} className="text-[10px] font-medium text-foreground-secondary block mb-1">
             Espessura (px)
           </label>
           <input
+            id={strokeWidthId}
             type="number"
             min={0}
             max={10}
@@ -248,6 +252,7 @@ export const SvgPropertiesControl: React.FC<SvgPropertiesControlProps> = ({
 
         {showCode && (
           <textarea
+            aria-label="Código fonte SVG"
             rows={4}
             value={svgContent}
             onChange={(e) => onChangeSvgContent(e.target.value)}

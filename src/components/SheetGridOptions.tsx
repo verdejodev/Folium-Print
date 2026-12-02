@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { TemplateGrid } from '../types/template';
 import { LayoutGrid, RotateCcw } from 'lucide-react';
 
@@ -21,6 +21,8 @@ export const SheetGridOptions: React.FC<SheetGridOptionsProps> = ({
   onChangeStartPosition,
   onChangeHideSingleCopy,
 }) => {
+  const copiesId = useId();
+  const startPosId = useId();
   const totalSlots = grid.rows * grid.cols;
   const endPosition = Math.min(totalSlots, startPosition + copies);
 
@@ -47,10 +49,11 @@ export const SheetGridOptions: React.FC<SheetGridOptionsProps> = ({
 
       <div className="grid grid-cols-2 gap-2 text-xs">
         <div>
-          <label className="text-[11px] text-foreground-secondary block mb-1">
+          <label htmlFor={copiesId} className="text-[11px] text-foreground-secondary block mb-1">
             Qtd. de Cópias: <strong className="text-foreground-primary font-mono">{copies}</strong>
           </label>
           <input
+            id={copiesId}
             type="number"
             min={1}
             max={totalSlots}
@@ -61,10 +64,11 @@ export const SheetGridOptions: React.FC<SheetGridOptionsProps> = ({
         </div>
 
         <div>
-          <label className="text-[11px] text-foreground-secondary block mb-1">
+          <label htmlFor={startPosId} className="text-[11px] text-foreground-secondary block mb-1">
             Posição Inicial: <strong className="text-foreground-primary font-mono">#{startPosition + 1}</strong>
           </label>
           <input
+            id={startPosId}
             type="number"
             min={1}
             max={totalSlots}
@@ -102,6 +106,8 @@ export const SheetGridOptions: React.FC<SheetGridOptionsProps> = ({
                 key={i}
                 type="button"
                 onClick={() => onChangeStartPosition(i)}
+                aria-label={`Selecionar etiqueta #${i + 1} como posição inicial`}
+                aria-pressed={isFirst}
                 title={`Etiqueta #${i + 1} ${isFilled ? '(Será impressa)' : '(Em branco/usada)'}`}
                 className={`h-2.5 rounded-[2px] transition-[background-color,border-color,box-shadow] duration-instant ease text-[7px] flex items-center justify-center font-mono ${
                   isFirst

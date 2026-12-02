@@ -24,9 +24,6 @@ export default defineConfig({
             if (id.includes('react') || id.includes('react-dom') || id.includes('scheduler')) {
               return 'vendor-react';
             }
-            if (id.includes('gsap') || id.includes('@gsap/react')) {
-              return 'vendor-gsap';
-            }
             if (id.includes('jsbarcode') || id.includes('qrcode')) {
               return 'vendor-barcodes';
             }

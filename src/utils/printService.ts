@@ -1,4 +1,5 @@
 import { Template, CalibrationOffset, ColorAdjustments } from '../types/template';
+import { escapeHtml } from './htmlEscape';
 
 export interface PrintOptions {
   template: Template;
@@ -10,12 +11,11 @@ export interface PrintOptions {
 export const executePixelPerfectPrint = ({
   template,
   htmlContent,
-  offset,
+  offset: _offset,
   colorAdjustments,
 }: PrintOptions): Promise<boolean> => {
   return new Promise((resolve, reject) => {
     try {
-      console.log(`[Folium Print] Executando impressão para "${template.name}" com offset: X=${offset.offsetX}mm, Y=${offset.offsetY}mm`);
       // Find or create hidden print iframe
       const iframeId = 'folium-print-hidden-iframe';
       let iframe = document.getElementById(iframeId) as HTMLIFrameElement | null;
@@ -70,10 +70,7 @@ export const executePixelPerfectPrint = ({
         <html lang="pt-BR">
           <head>
             <meta charset="utf-8">
-            <title>Folium Print - ${template.name}</title>
-            <link rel="preconnect" href="https://fonts.googleapis.com">
-            <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-            <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+            <title>Folium Print - ${escapeHtml(template.name)}</title>
             ${styleSheets}
             <style>
               @page {
@@ -117,7 +114,7 @@ export const executePixelPerfectPrint = ({
                 width: ${widthMm}mm;
                 box-sizing: border-box;
                 background-color: #ffffff;
-                font-family: 'Inter', system-ui, -apple-system, sans-serif;
+                font-family: 'Geist', system-ui, -apple-system, sans-serif;
               }
 
               .print-page {

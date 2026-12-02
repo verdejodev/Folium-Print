@@ -1,5 +1,6 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { purgeAllFoliumData } from '../utils/sanitization';
 
 interface Props {
   children: ReactNode;
@@ -34,9 +35,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   private handleResetData = () => {
     try {
-      localStorage.removeItem('folium-custom-templates');
-      localStorage.removeItem('folium-color-settings');
-      localStorage.removeItem('folium-crop-marks');
+      purgeAllFoliumData();
     } catch {}
     window.location.reload();
   };
@@ -44,16 +43,16 @@ export class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="flex items-center justify-center min-h-screen w-screen bg-surface-app text-foreground-primary p-6">
+        <main className="flex items-center justify-center min-h-screen w-screen bg-surface-app text-foreground-primary p-6">
           <div className="max-w-md w-full bg-surface-card border border-border rounded-[8px] p-6 shadow-subtle space-y-4 text-center">
             <div className="w-12 h-12 rounded-full bg-pastel-pink-bg border border-pastel-pink-border text-neon-pink flex items-center justify-center mx-auto">
               <AlertTriangle className="w-6 h-6" strokeWidth={2} />
             </div>
 
             <div className="space-y-1">
-              <h2 className="text-base font-semibold text-foreground-primary">
+              <h1 className="text-base font-semibold text-foreground-primary">
                 Ocorreu um erro inesperado
-              </h2>
+              </h1>
               <p className="text-xs text-foreground-muted">
                 A aplicação encontrou um problema ao renderizar a interface. Seus dados salvos permanecem protegidos.
               </p>
@@ -86,7 +85,7 @@ export class ErrorBoundary extends Component<Props, State> {
               </button>
             </div>
           </div>
-        </div>
+        </main>
       );
     }
 

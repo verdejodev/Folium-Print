@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   X,
   ShieldCheck,
@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   FileText
 } from 'lucide-react';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import {
   auditLocalStorage,
   exportFoliumBackup,
@@ -35,6 +36,8 @@ export const PrivacySettingsModal: React.FC<PrivacySettingsModalProps> = ({
   const [report, setReport] = useState<LocalStorageAuditReport>({ items: [], totalBytes: 0 });
   const [confirmPurge, setConfirmPurge] = useState(false);
   const [activeTab, setActiveTab] = useState<'storage' | 'compliance'>('storage');
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(isOpen, dialogRef);
 
   useEffect(() => {
     if (isOpen) {
@@ -110,11 +113,13 @@ export const PrivacySettingsModal: React.FC<PrivacySettingsModalProps> = ({
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="privacy-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="bg-surface-card border border-border rounded-[10px] shadow-subtle max-w-xl w-full overflow-hidden animate-modal-enter flex flex-col max-h-[85vh]"
+        className="bg-surface-card border border-border rounded-[10px] shadow-subtle max-w-xl w-full overflow-hidden animate-modal-enter flex flex-col max-h-[85vh] outline-none"
       >
         {/* Header no estilo macOS Window Chrome */}
         <div className="p-3.5 border-b border-border flex items-center justify-between bg-surface-subtle/50 shrink-0">
@@ -141,9 +146,13 @@ export const PrivacySettingsModal: React.FC<PrivacySettingsModalProps> = ({
 
         {/* Segmented Control / Tabs */}
         <div className="px-4 pt-3 border-b border-border/60 flex items-center justify-between shrink-0 bg-surface-app/30">
-          <div className="flex items-center gap-1">
+          <div role="tablist" aria-label="Seções de privacidade" className="flex items-center gap-1">
             <button
+              id="privacy-tab-storage"
               type="button"
+              role="tab"
+              aria-selected={activeTab === 'storage'}
+              aria-controls="privacy-panel-storage"
               onClick={() => setActiveTab('storage')}
               className={`px-3 py-1.5 text-xs font-medium rounded-t-[6px] border-b-2 transition-colors ${
                 activeTab === 'storage'
@@ -154,7 +163,11 @@ export const PrivacySettingsModal: React.FC<PrivacySettingsModalProps> = ({
               Armazenamento no Host ({formatSize(report.totalBytes)})
             </button>
             <button
+              id="privacy-tab-compliance"
               type="button"
+              role="tab"
+              aria-selected={activeTab === 'compliance'}
+              aria-controls="privacy-panel-compliance"
               onClick={() => setActiveTab('compliance')}
               className={`px-3 py-1.5 text-xs font-medium rounded-t-[6px] border-b-2 transition-colors ${
                 activeTab === 'compliance'
@@ -173,7 +186,12 @@ export const PrivacySettingsModal: React.FC<PrivacySettingsModalProps> = ({
         </div>
 
         {/* Conteúdo Principal com Scroll */}
-        <div className="p-4 overflow-y-auto space-y-4 text-xs">
+        <div
+          id={activeTab === 'storage' ? 'privacy-panel-storage' : 'privacy-panel-compliance'}
+          role="tabpanel"
+          aria-labelledby={activeTab === 'storage' ? 'privacy-tab-storage' : 'privacy-tab-compliance'}
+          className="p-4 overflow-y-auto space-y-4 text-xs"
+        >
           {activeTab === 'storage' ? (
             <>
               {/* Card Informativo de Soberania do Dado */}
@@ -293,7 +311,7 @@ export const PrivacySettingsModal: React.FC<PrivacySettingsModalProps> = ({
                     <strong>Finalidade e Adequação (Art. 6º, I e II):</strong> As informações inseridas no formulário são utilizadas única e exclusivamente para a renderização material na impressora física.
                   </li>
                   <li>
-                    <strong>Não Compartilhamento (Art. 6º, VI):</strong> Não existem servidores de nuvem, APIs de terceiros ou serviços de analytics que recebam dados processados pelo aplicativo.
+                    <strong>Não Compartilhamento (Art. 6º, VI):</strong> Nenhum dado preenchido nos formulários, etiquetas ou modelos é enviado a servidores externos. Na versão web em produção, apenas métricas agregadas e anônimas de acesso (sem cookies de rastreamento) são coletadas via Vercel Analytics; na versão desktop, não há telemetria.
                   </li>
                   <li>
                     <strong>Isolamento de Rede (CSP Estrito):</strong> Todas as fontes, vetores e scripts operam localmente (Zero External Requests).

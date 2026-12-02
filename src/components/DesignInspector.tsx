@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useId } from 'react';
 import {
   Template,
   TemplateField,
@@ -42,7 +42,6 @@ interface DesignInspectorProps {
   onDuplicateField: (field: TemplateField) => void;
   onUpdateTemplateProps: (updates: Partial<Template>) => void;
   onSaveTemplate: () => void;
-  onDiscardChanges: () => void;
   hasUnsavedChanges: boolean;
   isCustom: boolean;
   onExportTemplate?: (format: ExportFormat) => void;
@@ -57,13 +56,25 @@ export const DesignInspector: React.FC<DesignInspectorProps> = ({
   onDuplicateField,
   onUpdateTemplateProps,
   onSaveTemplate,
-  onDiscardChanges,
   hasUnsavedChanges,
   isCustom,
   onExportTemplate,
   onImportTemplate,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const xMmId = useId();
+  const yMmId = useId();
+  const widthMmId = useId();
+  const heightMmId = useId();
+  const fontSizeId = useId();
+  const barcodeDefaultId = useId();
+  const qrDefaultId = useId();
+  const textDefaultId = useId();
+  const textareaDefaultId = useId();
+  const tplNameId = useId();
+  const tplDescId = useId();
+  const tplWidthId = useId();
+  const tplHeightId = useId();
 
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -153,6 +164,7 @@ export const DesignInspector: React.FC<DesignInspectorProps> = ({
                       {getFieldTypeName(selectedField.type)}
                     </span>
                     <input
+                      aria-label="Rótulo do elemento"
                       type="text"
                       value={selectedField.label}
                       onChange={(e) => onUpdateField(selectedField.key, { label: e.target.value })}
@@ -206,9 +218,10 @@ export const DesignInspector: React.FC<DesignInspectorProps> = ({
               </label>
               <div className="grid grid-cols-2 gap-2 bg-surface-subtle/50 p-2.5 rounded-[8px] border border-border/60">
                 <div>
-                  <span className="text-[10px] text-foreground-muted block mb-1">X (horizontal)</span>
+                  <label htmlFor={xMmId} className="text-[10px] text-foreground-muted block mb-1">X (horizontal)</label>
                   <div className="relative flex items-center">
                     <input
+                      id={xMmId}
                       type="number"
                       step="0.5"
                       min="0"
@@ -223,9 +236,10 @@ export const DesignInspector: React.FC<DesignInspectorProps> = ({
                 </div>
 
                 <div>
-                  <span className="text-[10px] text-foreground-muted block mb-1">Y (vertical)</span>
+                  <label htmlFor={yMmId} className="text-[10px] text-foreground-muted block mb-1">Y (vertical)</label>
                   <div className="relative flex items-center">
                     <input
+                      id={yMmId}
                       type="number"
                       step="0.5"
                       min="0"
@@ -240,9 +254,10 @@ export const DesignInspector: React.FC<DesignInspectorProps> = ({
                 </div>
 
                 <div>
-                  <span className="text-[10px] text-foreground-muted block mb-1">Largura</span>
+                  <label htmlFor={widthMmId} className="text-[10px] text-foreground-muted block mb-1">Largura</label>
                   <div className="relative flex items-center">
                     <input
+                      id={widthMmId}
                       type="number"
                       step="1"
                       min="3"
@@ -257,9 +272,10 @@ export const DesignInspector: React.FC<DesignInspectorProps> = ({
                 </div>
 
                 <div>
-                  <span className="text-[10px] text-foreground-muted block mb-1">Altura</span>
+                  <label htmlFor={heightMmId} className="text-[10px] text-foreground-muted block mb-1">Altura</label>
                   <div className="relative flex items-center">
                     <input
+                      id={heightMmId}
                       type="number"
                       step="1"
                       min="3"
@@ -284,9 +300,10 @@ export const DesignInspector: React.FC<DesignInspectorProps> = ({
                 <div className="bg-surface-subtle/50 p-2.5 rounded-[8px] border border-border/60 space-y-3">
                   {/* Tamanho da Fonte */}
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-foreground-secondary">Tamanho da Fonte</span>
+                    <label htmlFor={fontSizeId} className="text-xs text-foreground-secondary">Tamanho da Fonte</label>
                     <div className="flex items-center gap-2">
                       <input
+                        id={fontSizeId}
                         type="range"
                         min="5"
                         max="36"
@@ -458,8 +475,9 @@ export const DesignInspector: React.FC<DesignInspectorProps> = ({
                   </div>
 
                   <div>
-                    <span className="text-[10.5px] text-foreground-muted block mb-1">Valor Padrão Inicial</span>
+                    <label htmlFor={barcodeDefaultId} className="text-[10.5px] text-foreground-muted block mb-1">Valor Padrão Inicial</label>
                     <input
+                      id={barcodeDefaultId}
                       type="text"
                       value={String(selectedField.defaultValue ?? '')}
                       onChange={(e) => onUpdateField(selectedField.key, { defaultValue: e.target.value })}
@@ -477,8 +495,9 @@ export const DesignInspector: React.FC<DesignInspectorProps> = ({
                   Configurações do QR Code
                 </label>
                 <div className="bg-surface-subtle/50 p-2.5 rounded-[8px] border border-border/60 space-y-2">
-                  <span className="text-[10.5px] text-foreground-muted block">Conteúdo ou URL Padrão</span>
+                  <label htmlFor={qrDefaultId} className="text-[10.5px] text-foreground-muted block">Conteúdo ou URL Padrão</label>
                   <input
+                    id={qrDefaultId}
                     type="text"
                     value={String(selectedField.defaultValue ?? '')}
                     onChange={(e) => onUpdateField(selectedField.key, { defaultValue: e.target.value })}
@@ -533,11 +552,12 @@ export const DesignInspector: React.FC<DesignInspectorProps> = ({
 
             {selectedField.type === 'text' && (
               <div className="space-y-2">
-                <label className="text-[11px] font-semibold text-foreground-secondary uppercase tracking-wider block">
+                <label htmlFor={textDefaultId} className="text-[11px] font-semibold text-foreground-secondary uppercase tracking-wider block">
                   Valor Inicial
                 </label>
                 <div className="bg-surface-subtle/50 p-2.5 rounded-[8px] border border-border/60">
                   <input
+                    id={textDefaultId}
                     type="text"
                     value={String(selectedField.defaultValue ?? '')}
                     onChange={(e) => onUpdateField(selectedField.key, { defaultValue: e.target.value })}
@@ -550,11 +570,12 @@ export const DesignInspector: React.FC<DesignInspectorProps> = ({
 
             {selectedField.type === 'textarea' && (
               <div className="space-y-2">
-                <label className="text-[11px] font-semibold text-foreground-secondary uppercase tracking-wider block">
+                <label htmlFor={textareaDefaultId} className="text-[11px] font-semibold text-foreground-secondary uppercase tracking-wider block">
                   Texto Inicial Multilinha
                 </label>
                 <div className="bg-surface-subtle/50 p-2.5 rounded-[8px] border border-border/60">
                   <textarea
+                    id={textareaDefaultId}
                     rows={3}
                     value={String(selectedField.defaultValue ?? '')}
                     onChange={(e) => onUpdateField(selectedField.key, { defaultValue: e.target.value })}
@@ -580,8 +601,9 @@ export const DesignInspector: React.FC<DesignInspectorProps> = ({
               </div>
               <div className="bg-surface-subtle/50 p-2.5 rounded-[8px] border border-border/60 space-y-2.5">
                 <div>
-                  <span className="text-[10px] text-foreground-muted block mb-1">Nome de Exibição</span>
+                  <label htmlFor={tplNameId} className="text-[10px] text-foreground-muted block mb-1">Nome de Exibição</label>
                   <input
+                    id={tplNameId}
                     type="text"
                     value={currentTemplate.name}
                     onChange={(e) => onUpdateTemplateProps({ name: e.target.value })}
@@ -591,8 +613,9 @@ export const DesignInspector: React.FC<DesignInspectorProps> = ({
                 </div>
 
                 <div>
-                  <span className="text-[10px] text-foreground-muted block mb-1">Descrição Breve</span>
+                  <label htmlFor={tplDescId} className="text-[10px] text-foreground-muted block mb-1">Descrição Breve</label>
                   <input
+                    id={tplDescId}
                     type="text"
                     value={currentTemplate.description || ''}
                     onChange={(e) => onUpdateTemplateProps({ description: e.target.value })}
@@ -610,9 +633,10 @@ export const DesignInspector: React.FC<DesignInspectorProps> = ({
               </label>
               <div className="grid grid-cols-2 gap-2 bg-surface-subtle/50 p-2.5 rounded-[8px] border border-border/60">
                 <div>
-                  <span className="text-[10px] text-foreground-muted block mb-1">Largura</span>
+                  <label htmlFor={tplWidthId} className="text-[10px] text-foreground-muted block mb-1">Largura</label>
                   <div className="relative flex items-center">
                     <input
+                      id={tplWidthId}
                       type="number"
                       step="1"
                       min="20"
@@ -635,9 +659,10 @@ export const DesignInspector: React.FC<DesignInspectorProps> = ({
                 </div>
 
                 <div>
-                  <span className="text-[10px] text-foreground-muted block mb-1">Altura</span>
+                  <label htmlFor={tplHeightId} className="text-[10px] text-foreground-muted block mb-1">Altura</label>
                   <div className="relative flex items-center">
                     <input
+                      id={tplHeightId}
                       type="number"
                       step="1"
                       min="15"
@@ -725,6 +750,7 @@ export const DesignInspector: React.FC<DesignInspectorProps> = ({
                   ref={fileInputRef}
                   type="file"
                   accept=".json,.folium"
+                  aria-label="Importar arquivo de modelo JSON ou Folium"
                   onChange={handleImportFile}
                   className="hidden"
                 />
@@ -741,12 +767,12 @@ export const DesignInspector: React.FC<DesignInspectorProps> = ({
             {hasUnsavedChanges ? (
               <>
                 <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-                <span className="text-amber-600 font-medium">Alterações não salvas</span>
+                <span className="text-amber-600 font-medium">Não foi possível salvar. Tente novamente.</span>
               </>
             ) : (
               <>
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                <span className="text-emerald-700">Modelo salvo</span>
+                <span className="text-emerald-700">Salvo automaticamente</span>
               </>
             )}
           </span>
@@ -759,17 +785,6 @@ export const DesignInspector: React.FC<DesignInspectorProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          {hasUnsavedChanges && (
-            <button
-              type="button"
-              onClick={onDiscardChanges}
-              className="btn-tactile px-3 py-1.5 text-xs text-foreground-secondary hover:text-foreground-primary hover:bg-black/[0.05] border border-border rounded-[6px] transition-colors"
-              title="Reverter alterações não salvas"
-            >
-              Descartar
-            </button>
-          )}
-
           <button
             type="button"
             onClick={onSaveTemplate}
@@ -780,7 +795,7 @@ export const DesignInspector: React.FC<DesignInspectorProps> = ({
             }`}
           >
             <Save className="w-3.5 h-3.5" />
-            <span>{isCustom ? 'Salvar Modelo' : 'Salvar como Novo Modelo'}</span>
+            <span>{hasUnsavedChanges ? 'Tentar salvar novamente' : 'Salvar agora'}</span>
           </button>
         </div>
       </div>

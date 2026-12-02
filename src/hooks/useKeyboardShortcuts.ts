@@ -3,7 +3,6 @@ import { useEffect } from 'react';
 interface UseKeyboardShortcutsOptions {
   onPrint: () => void;
   onNextTemplate: () => void;
-  onReset: () => void;
   onToggleShortcutsModal: () => void;
   onToggleLeftSidebar?: () => void;
   onToggleRightSidebar?: () => void;
@@ -18,7 +17,6 @@ interface UseKeyboardShortcutsOptions {
 export const useKeyboardShortcuts = ({
   onPrint,
   onNextTemplate,
-  onReset,
   onToggleShortcutsModal,
   onToggleLeftSidebar,
   onToggleRightSidebar,
@@ -31,6 +29,7 @@ export const useKeyboardShortcuts = ({
 }: UseKeyboardShortcutsOptions) => {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       // If modal is open, ESC closes modal
       if (isModalOpen && e.key === 'Escape') {
         e.preventDefault();
@@ -109,12 +108,6 @@ export const useKeyboardShortcuts = ({
         return;
       }
 
-      // Esc -> Reset Form (when not inside modal)
-      if (e.key === 'Escape') {
-        onReset();
-        return;
-      }
-
       // F1 or Shift + ? -> Toggle Shortcuts Help
       if (e.key === 'F1' || (e.shiftKey && e.key === '?')) {
         e.preventDefault();
@@ -128,7 +121,6 @@ export const useKeyboardShortcuts = ({
   }, [
     onPrint, 
     onNextTemplate, 
-    onReset, 
     onToggleShortcutsModal, 
     onToggleLeftSidebar, 
     onToggleRightSidebar, 

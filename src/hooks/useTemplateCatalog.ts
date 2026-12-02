@@ -1,5 +1,6 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { Template, CustomTemplateDefinition } from '../types/template';
+import { createDynamicRenderer } from '../utils/dynamicRenderer';
 import { ALL_TEMPLATES } from '../templates';
 import {
   loadCustomTemplates,
@@ -9,6 +10,7 @@ import {
 
 export interface UseTemplateCatalogReturn {
   templates: Template[];
+  saveError: boolean;
   customTemplates: Template[];
   selectedTemplateId: string;
   currentTemplate: Template | null;
@@ -32,6 +34,9 @@ export function useTemplateCatalog(
     loadCustomTemplates()
   );
 
+  const [saveError, setSaveError] = useState(false);
+  const currentRef = useRef<Template | null>(null);
+  const failedIds = useRef(new Set<string>());
   const templates = useMemo(() => {
     return [...ALL_TEMPLATES, ...customTemplates];
   }, [customTemplates]);
@@ -62,8 +67,12 @@ export function useTemplateCatalog(
     );
   }, [templates, selectedTemplateId]);
 
+  useEffect(() => { currentRef.current = currentTemplate; }, [currentTemplate]);
+
   const selectTemplate = useCallback(
     (id: string) => {
+      currentRef.current = templates.find((t) => t.id === id) ?? null;
+      setSaveError(failedIds.current.has(id));
       setSelectedTemplateId(id);
       try {
         localStorage.setItem('folium-last-active-template', id || '');
@@ -104,62 +113,41 @@ export function useTemplateCatalog(
     [onSelectCallback]
   );
 
-  const updateCurrentTemplateFields = useCallback(
-    (fields: CustomTemplateDefinition['fields']) => {
-      if (!currentTemplate) return;
-      const def: CustomTemplateDefinition = {
-        id: currentTemplate.id,
-        name: currentTemplate.name,
-        category: currentTemplate.category,
-        description: currentTemplate.description,
-        dimensions: currentTemplate.dimensions,
-        grid: currentTemplate.grid,
-        fields: fields,
-        backgroundSvg: currentTemplate.backgroundSvg,
-        backgroundSvgFill: currentTemplate.backgroundSvgFill,
-        backgroundSvgStroke: currentTemplate.backgroundSvgStroke,
-        backgroundSvgStrokeWidth: currentTemplate.backgroundSvgStrokeWidth,
-        backgroundSvgRotation: currentTemplate.backgroundSvgRotation,
-        backgroundSvgFlipH: currentTemplate.backgroundSvgFlipH,
-        backgroundSvgFlipV: currentTemplate.backgroundSvgFlipV,
-        backgroundSvgOpacity: currentTemplate.backgroundSvgOpacity,
-        defaultFontWeight: currentTemplate.defaultFontWeight,
-        isCustom: true,
-      };
-      saveCustomTemplate(def);
-      const updated = loadCustomTemplates();
-      setCustomTemplates(updated);
-    },
-    [currentTemplate]
-  );
-
   const updateCurrentTemplate = useCallback(
     (updates: Partial<CustomTemplateDefinition>) => {
-      if (!currentTemplate) return;
+      const current = currentRef.current;
+      if (!current) return;
+      const { render: _render, ...existing } = current;
+      const isNewCopy = !current.isCustom;
       const def: CustomTemplateDefinition = {
-        id: currentTemplate.id,
-        name: updates.name ?? currentTemplate.name,
-        category: updates.category ?? currentTemplate.category,
-        description: updates.description ?? currentTemplate.description,
-        dimensions: updates.dimensions ?? currentTemplate.dimensions,
-        grid: updates.grid !== undefined ? updates.grid : currentTemplate.grid,
-        fields: updates.fields ?? currentTemplate.fields,
-        backgroundSvg: updates.backgroundSvg !== undefined ? updates.backgroundSvg : currentTemplate.backgroundSvg,
-        backgroundSvgFill: updates.backgroundSvgFill !== undefined ? updates.backgroundSvgFill : currentTemplate.backgroundSvgFill,
-        backgroundSvgStroke: updates.backgroundSvgStroke !== undefined ? updates.backgroundSvgStroke : currentTemplate.backgroundSvgStroke,
-        backgroundSvgStrokeWidth: updates.backgroundSvgStrokeWidth !== undefined ? updates.backgroundSvgStrokeWidth : currentTemplate.backgroundSvgStrokeWidth,
-        backgroundSvgRotation: updates.backgroundSvgRotation !== undefined ? updates.backgroundSvgRotation : currentTemplate.backgroundSvgRotation,
-        backgroundSvgFlipH: updates.backgroundSvgFlipH !== undefined ? updates.backgroundSvgFlipH : currentTemplate.backgroundSvgFlipH,
-        backgroundSvgFlipV: updates.backgroundSvgFlipV !== undefined ? updates.backgroundSvgFlipV : currentTemplate.backgroundSvgFlipV,
-        backgroundSvgOpacity: updates.backgroundSvgOpacity !== undefined ? updates.backgroundSvgOpacity : currentTemplate.backgroundSvgOpacity,
-        defaultFontWeight: updates.defaultFontWeight ?? currentTemplate.defaultFontWeight,
+        ...existing,
+        ...updates,
+        id: isNewCopy ? `custom_${Date.now()}_${Math.random().toString(36).slice(2, 8)}` : current.id,
+        name: isNewCopy ? `${current.name} (Personalizado)` : (updates.name ?? current.name),
         isCustom: true,
       };
-      saveCustomTemplate(def);
-      const updated = loadCustomTemplates();
-      setCustomTemplates(updated);
+      const updatedTemplate: Template = { ...def, render: createDynamicRenderer(def) };
+      currentRef.current = updatedTemplate;
+      setCustomTemplates((previous) => [...previous.filter((t) => t.id !== def.id), updatedTemplate]);
+      if (isNewCopy) {
+        setSelectedTemplateId(def.id);
+        try { localStorage.setItem('folium-last-active-template', def.id); } catch { /* state remains available in memory */ }
+      }
+      try {
+        saveCustomTemplate(def);
+        failedIds.current.delete(def.id);
+        setSaveError(false);
+      } catch {
+        failedIds.current.add(def.id);
+        setSaveError(true);
+      }
     },
-    [currentTemplate]
+    []
+  );
+
+  const updateCurrentTemplateFields = useCallback(
+    (fields: CustomTemplateDefinition['fields']) => updateCurrentTemplate({ fields }),
+    [updateCurrentTemplate]
   );
 
   const deleteTemplate = useCallback(
@@ -176,6 +164,7 @@ export function useTemplateCatalog(
 
   return {
     templates,
+    saveError,
     customTemplates,
     selectedTemplateId,
     currentTemplate,

@@ -70,10 +70,10 @@ export const UnifiedToolbar: React.FC<UnifiedToolbarProps> = ({
   return (
     <header 
       role="banner"
-      className="h-13 min-h-[52px] border-b border-border/70 apple-glass px-3.5 flex items-center justify-between shrink-0 select-none sticky top-0 z-30 shadow-xs"
+      className="h-13 min-h-[52px] border-b border-border/70 apple-glass px-3.5 flex items-center justify-between gap-2 max-md:overflow-x-auto shrink-0 select-none sticky top-0 z-30 shadow-xs"
     >
       {/* 1. Lado Esquerdo: Identidade & Navegação Unificada */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 shrink-0">
         {isHomeOpen ? (
           <div className="flex items-center gap-2 px-1 py-1">
             <img
@@ -142,7 +142,7 @@ export const UnifiedToolbar: React.FC<UnifiedToolbarProps> = ({
       </div>
 
       {/* 2. Centro: Document Title Pill com Centralização Óptica Absoluta (Apenas no Editor) */}
-      <div className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center max-w-[30%] lg:max-w-[36%] truncate pointer-events-none z-10">
+      <div className="hidden md:flex absolute left-1/2 -translate-x-1/2 items-center justify-center max-w-[30%] lg:max-w-[36%] truncate pointer-events-none z-10">
         {!isHomeOpen && (
           currentTemplate ? (
             <div className="pointer-events-auto flex items-center gap-1.5 px-2 py-1 rounded-[7px] bg-black/[0.035] border border-black/[0.06] hover:bg-black/[0.05] transition-colors shadow-2xs truncate">
@@ -211,7 +211,7 @@ export const UnifiedToolbar: React.FC<UnifiedToolbarProps> = ({
       </div>
 
       {/* 3. Lado Direito: Modo Foco, Atalhos, Inspector Toggle & Botão Imprimir */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 shrink-0">
         {isHomeOpen ? (
           <>
             {currentTemplate && (
@@ -374,7 +374,7 @@ export const UnifiedToolbar: React.FC<UnifiedToolbarProps> = ({
               >
                 <Printer className={`w-3.5 h-3.5 transition-colors ${isPrinting ? 'animate-pulse' : ''} group-disabled:text-foreground-muted text-white`} strokeWidth={1.8} aria-hidden="true" />
                 <span className="font-medium">
-                  {isPrinting ? 'Enviando...' : 'Imprimir'}
+                  {isPrinting ? 'Abrindo...' : 'Imprimir'}
                 </span>
                 <kbd className="hidden sm:inline font-mono text-[9px] px-1.5 py-0.5 rounded-[3px] font-semibold border transition-colors group-disabled:bg-black/[0.04] group-disabled:text-foreground-muted group-disabled:border-black/[0.06] bg-white/15 text-white/90 border-white/10" aria-hidden="true">
                   {formatShortcut('P')}

@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { X, Keyboard } from 'lucide-react';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface ShortcutsModalProps {
   isOpen: boolean;
@@ -7,6 +8,9 @@ interface ShortcutsModalProps {
 }
 
 export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose }) => {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(isOpen, dialogRef);
+
   if (!isOpen) return null;
 
   const shortcuts = [
@@ -29,11 +33,13 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="shortcuts-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="bg-surface-card border border-border rounded-[8px] shadow-subtle max-w-md w-full overflow-hidden animate-modal-enter"
+        className="bg-surface-card border border-border rounded-[8px] shadow-subtle max-w-md w-full overflow-hidden animate-modal-enter outline-none"
       >
         {/* Window Chrome Minimalist Header */}
         <div className="p-3.5 border-b border-border flex items-center justify-between bg-surface-subtle/50">

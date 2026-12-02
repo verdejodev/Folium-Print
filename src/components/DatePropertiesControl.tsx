@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { Calendar, Tag } from 'lucide-react';
 import { DateFormat } from '../types/template';
 import { DATE_FORMAT_OPTIONS, formatDate } from '../utils/dateUtils';
@@ -22,6 +22,9 @@ export const DatePropertiesControl: React.FC<DatePropertiesControlProps> = ({
   isAutoDate = true,
   onChangeIsAutoDate,
 }) => {
+  const formatSelectId = useId();
+  const prefixInputId = useId();
+
   // Prévia da data atual com as configurações selecionadas
   const livePreview = React.useMemo(() => {
     return formatDate(new Date(), dateFormat, datePrefix);
@@ -56,10 +59,11 @@ export const DatePropertiesControl: React.FC<DatePropertiesControlProps> = ({
 
       {/* Seletor de Formato */}
       <div className="space-y-1">
-        <label className="text-[10.5px] font-medium text-foreground-primary block">
+        <label htmlFor={formatSelectId} className="text-[10.5px] font-medium text-foreground-primary block">
           Formato de Exibição
         </label>
         <select
+          id={formatSelectId}
           value={dateFormat}
           onChange={(e) => onChangeDateFormat(e.target.value as DateFormat)}
           className="w-full px-2 py-1.5 bg-white border border-border/80 focus:border-[#3a86ff] focus:ring-2 focus:ring-[#3a86ff]/15 rounded-[6px] text-xs font-medium text-foreground-primary outline-none transition-colors duration-instant"
@@ -75,8 +79,8 @@ export const DatePropertiesControl: React.FC<DatePropertiesControlProps> = ({
       {/* Prefixo Customizado */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <label className="text-[10.5px] font-medium text-foreground-primary flex items-center gap-1">
-            <Tag className="w-3 h-3 text-foreground-muted" />
+          <label htmlFor={prefixInputId} className="text-[10.5px] font-medium text-foreground-primary flex items-center gap-1">
+            <Tag className="w-3 h-3 text-foreground-muted" aria-hidden="true" />
             <span>Prefixo da Data (Opcional)</span>
           </label>
           {datePrefix && (
@@ -90,6 +94,7 @@ export const DatePropertiesControl: React.FC<DatePropertiesControlProps> = ({
           )}
         </div>
         <input
+          id={prefixInputId}
           type="text"
           value={datePrefix}
           onChange={(e) => onChangeDatePrefix(e.target.value)}

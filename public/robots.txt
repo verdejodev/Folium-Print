@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://folium-print.vercel.app/sitemap.xml

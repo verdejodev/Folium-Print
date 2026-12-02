@@ -24,6 +24,7 @@ interface StudioCanvasProps {
   onCreateTemplate?: () => void;
   onOpenHome?: () => void;
   onUpdateTemplateFields?: (fields: TemplateField[]) => void;
+  onCommitTemplateFields?: (fields: TemplateField[]) => void;
   // Propriedades unificadas do Modo Design
   studioMode?: 'print' | 'design';
   selectedFieldKey?: string | null;
@@ -56,6 +57,7 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
   onCreateTemplate,
   onOpenHome,
   onUpdateTemplateFields,
+  onCommitTemplateFields,
   studioMode = 'print',
   selectedFieldKey: controlledSelectedFieldKey,
   onSelectFieldKey,
@@ -187,6 +189,8 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
     initH: number;
     initFontSize: number;
   } | null>(null);
+  const gestureFields = useRef<TemplateField[] | null>(null);
+  const gestureOriginal = useRef<TemplateField[] | null>(null);
   const [activeGuides, setActiveGuides] = useState<{ x?: number; y?: number }>({});
 
   const handlePointerDownBox = (e: React.PointerEvent<HTMLDivElement>, field: TemplateField) => {
@@ -195,6 +199,9 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
     e.preventDefault();
     handleSelectField(field.key);
     if (field.locked) return; // Não arrasta caixas bloqueadas
+    if (!template || activeDraggingKey || resizing) return;
+    gestureOriginal.current = template.fields;
+    gestureFields.current = template.fields;
     setActiveDraggingKey(field.key);
     setDragOffset({
       mouseX: e.clientX,
@@ -282,6 +289,7 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
         return f;
       });
 
+      gestureFields.current = nextFields;
       onUpdateTemplateFields(nextFields);
     },
     [activeDraggingKey, dragOffset, template, onUpdateTemplateFields, effectiveScale, widthMm, heightMm]
@@ -291,6 +299,9 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
+    if (gestureFields.current && JSON.stringify(gestureFields.current) !== JSON.stringify(gestureOriginal.current)) onCommitTemplateFields?.(gestureFields.current);
+    gestureFields.current = null;
+    gestureOriginal.current = null;
     setActiveDraggingKey(null);
     setDragOffset(null);
     setActiveGuides({});
@@ -307,6 +318,9 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
     e.preventDefault();
     handleSelectField(field.key);
     if (field.locked) return; // Bloqueado
+    if (!template || activeDraggingKey || resizing) return;
+    gestureOriginal.current = template.fields;
+    gestureFields.current = template.fields;
     setResizing({
       handle,
       mouseX: e.clientX,
@@ -408,6 +422,7 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
         return f;
       });
 
+      gestureFields.current = nextFields;
       onUpdateTemplateFields(nextFields);
     },
     [resizing, selectedFieldKey, template, onUpdateTemplateFields, effectiveScale, widthMm, heightMm]
@@ -417,6 +432,9 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
+    if (gestureFields.current && JSON.stringify(gestureFields.current) !== JSON.stringify(gestureOriginal.current)) onCommitTemplateFields?.(gestureFields.current);
+    gestureFields.current = null;
+    gestureOriginal.current = null;
     setResizing(null);
   };
 
@@ -454,6 +472,18 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
     if (studioMode !== 'design') return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
+      if (e.key === 'Escape' && (activeDraggingKey || resizing)) {
+        e.preventDefault();
+        if (gestureOriginal.current && onUpdateTemplateFields) onUpdateTemplateFields(gestureOriginal.current);
+        gestureFields.current = null;
+        gestureOriginal.current = null;
+        setActiveDraggingKey(null);
+        setDragOffset(null);
+        setResizing(null);
+        setActiveGuides({});
+        return;
+      }
       // Se estiver editando inline ou com foco em input, ignorar teclas globais
       const activeTag = document.activeElement?.tagName.toLowerCase();
       const isInputFocused = activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select';
@@ -530,6 +560,7 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
         const nextFields = template.fields.map((f) =>
           f.key === selectedField.key ? { ...f, xMm: nextX, yMm: nextY } : f
         );
+        onCommitTemplateFields?.(nextFields);
         onUpdateTemplateFields(nextFields);
       }
     };
@@ -539,6 +570,8 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
   }, [
     studioMode,
     editingInlineKey,
+    activeDraggingKey,
+    resizing,
     selectedFieldKey,
     selectedField,
     canUndo,
@@ -549,6 +582,7 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
     onRemoveField,
     handleSelectField,
     onUpdateTemplateFields,
+    onCommitTemplateFields,
     template,
     widthMm,
     heightMm,
@@ -562,7 +596,7 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
     >
       {/* Barra Flutuante de Ferramentas (Floating Dock) em Modo Design */}
       {studioMode === 'design' && template && onAddField && (
-        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30 pointer-events-auto">
+        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30 pointer-events-auto max-w-full overflow-x-auto">
           <StudioFloatingDock
             onAddField={onAddField}
             canUndo={canUndo}
@@ -657,6 +691,8 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
                     title="Margem técnica de segurança de 2mm"
                   />
 
+                  {/* Os refs de gesto são acessados apenas pelos manipuladores de eventos. */}
+                  {/* eslint-disable-next-line react-hooks/refs */}
                   {template.fields.map((field) => {
                     const isSelected = selectedFieldKey === field.key;
                     const isDraggingThis = activeDraggingKey === field.key;
@@ -671,6 +707,17 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
                     return (
                       <div
                         key={field.key}
+                        role={studioMode === 'design' ? 'button' : undefined}
+                        tabIndex={studioMode === 'design' && !isEditingInline ? 0 : -1}
+                        aria-label={`Elemento ${field.label}${field.locked ? ', bloqueado' : ''}`}
+                        aria-pressed={studioMode === 'design' ? isSelected : undefined}
+                        onFocus={() => { if (studioMode === 'design') handleSelectField(field.key); }}
+                        onKeyDown={(e) => {
+                          if (studioMode === 'design' && (e.key === 'Enter' || e.key === ' ')) {
+                            e.preventDefault(); e.stopPropagation(); handleSelectField(field.key);
+                            if (e.key === 'Enter') handleDoubleClickBox(field);
+                          }
+                        }}
                         onClick={(e) => {
                           e.stopPropagation();
                           handleSelectField(field.key);
@@ -680,9 +727,9 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
                           handleDoubleClickBox(field);
                         }}
                         onPointerDown={(e) => handlePointerDownBox(e, field)}
-                        onPointerMove={handlePointerMoveBox}
-                        onPointerUp={handlePointerUpBox}
-                        onPointerCancel={handlePointerUpBox}
+                        onPointerMove={(e) => handlePointerMoveBox(e)}
+                        onPointerUp={(e) => handlePointerUpBox(e)}
+                        onPointerCancel={(e) => handlePointerUpBox(e)}
                         onPointerEnter={() => setHoveredFieldKey(field.key)}
                         onPointerLeave={() => {
                           if (!activeDraggingKey) setHoveredFieldKey(null);
@@ -737,6 +784,7 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
                                     handleCommitInlineEdit();
                                   } else if (e.key === 'Escape') {
                                     e.preventDefault();
+                                    e.stopPropagation();
                                     setEditingInlineKey(null);
                                   }
                                 }}
@@ -759,6 +807,7 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
                                     handleCommitInlineEdit();
                                   } else if (e.key === 'Escape') {
                                     e.preventDefault();
+                                    e.stopPropagation();
                                     setEditingInlineKey(null);
                                   }
                                 }}
@@ -799,9 +848,9 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
                           <div
                             key={handle}
                             onPointerDown={(e) => handleResizePointerDown(e, handle, field)}
-                            onPointerMove={handleResizePointerMove}
-                            onPointerUp={handleResizePointerUp}
-                            onPointerCancel={handleResizePointerUp}
+                            onPointerMove={(e) => handleResizePointerMove(e)}
+                            onPointerUp={(e) => handleResizePointerUp(e)}
+                            onPointerCancel={(e) => handleResizePointerUp(e)}
                             className={`absolute w-2 h-2 bg-white border-[1.5px] border-[#3a86ff] rounded-[2px] shadow-xs z-40 hover:scale-125 transition-transform duration-100 ease-out ${className}`}
                           />
                         ))}
