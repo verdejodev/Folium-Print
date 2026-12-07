@@ -164,7 +164,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                   format={field.barcodeFormat || 'CODE128'}
                   height={Math.max(12, h * 3.2)}
                   width={w > 40 ? 1.6 : 1.1}
-                  displayValue={true}
+                  displayValue={field.barcodeDisplayValue !== false}
                   fontSize={field.fontSizePt || 8}
                 />
               </div>
@@ -215,7 +215,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
           if (field.type === 'barcode') {
             return (
               <div key={field.key} style={{ display: 'flex', justifyContent: 'center', paddingTop: '0.25rem', paddingBottom: '0.25rem' }}>
-                <BarcodeSvg value={String(val || (strict ? '' : '00000'))} format={field.barcodeFormat} />
+                <BarcodeSvg value={String(val || (strict ? '' : '00000'))} format={field.barcodeFormat} displayValue={field.barcodeDisplayValue !== false} />
               </div>
             );
           }

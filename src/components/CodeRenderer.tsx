@@ -1,12 +1,14 @@
 import React, { useContext, useMemo } from 'react';
 import JsBarcode from 'jsbarcode';
 import QRCode from 'qrcode';
+import type { BarcodeFormat } from '../types/template';
+import { encodeGs1 } from '../features/workspace/identifiers';
 import { sanitizeSvg } from '../utils/sanitizeSvg';
 import { RequirePrintableArtwork } from '../features/printing/printableArtwork';
 
 interface BarcodeProps {
   value: string;
-  format?: 'CODE128' | 'EAN13';
+  format?: BarcodeFormat;
   width?: number;
   height?: number;
   displayValue?: boolean;
@@ -30,10 +32,15 @@ export const BarcodeSvg: React.FC<BarcodeProps> = ({
       return { error: 'EAN-13 requer 12 ou 13 dígitos' };
     }
 
+    const gs1 = format === 'GS1-128' ? encodeGs1(value) : null;
+    if (format === 'GS1-128' && !gs1) return { error: 'Identificadores GS1-128 inválidos' };
+
     try {
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      JsBarcode(svg, value, {
-        format,
+      const gs1Options = gs1 ? { ean128: true, text: gs1.display } : {};
+      JsBarcode(svg, gs1?.data.split('\x1d').join('\xcf') ?? value, {
+        ...gs1Options,
+        format: gs1 ? 'CODE128' : format,
         width,
         height,
         displayValue,
@@ -43,7 +50,7 @@ export const BarcodeSvg: React.FC<BarcodeProps> = ({
         textAlign: 'center',
         textPosition: 'bottom',
         textMargin: 3,
-        margin: 0,
+        margin: gs1 ? 10 * width : 0,
         background: 'transparent',
         lineColor: '#000000',
       });

@@ -1,10 +1,12 @@
 import { createContext, useContext } from 'react';
+import { workspacePaths, type WorkspacePage } from './workspacePages';
 import { isStandalonePwa, isTauriDesktop } from '../infrastructure/runtime';
 
 export type RouteMatch =
   | { name: 'landing' }
   | { name: 'models' }
   | { name: 'editor'; templateId?: string; mode?: 'print' | 'design' }
+  | { name: 'workspace'; page: Exclude<WorkspacePage, 'home' | 'editor'> }
   | { name: 'not-found' };
 
 export interface RouterContextValue {
@@ -48,6 +50,9 @@ export function parseRoute(pathname: string, search: string): RouteMatch {
       mode,
     };
   }
+
+  const entry = Object.entries(workspacePaths).find(([, path]) => path === cleanPath);
+  if (entry) return { name: 'workspace', page: entry[0] as Exclude<WorkspacePage, 'home' | 'editor'> };
 
   return { name: 'not-found' };
 }

@@ -2,6 +2,8 @@ import React, { useState, useEffect, useCallback, useMemo, lazy, Suspense } from
 import { isStandalonePwa, isTauriDesktop } from '../infrastructure/runtime';
 import { parseRoute, RouterContext, RouterContextValue } from './routerUtils';
 
+import { workspacePaths, type WorkspacePage } from './workspacePages';
+
 const LandingPage = lazy(() => import('../landing/LandingPage'));
 const EditorApp = lazy(() => import('../App'));
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage'));
@@ -30,21 +32,22 @@ function RouteLoadingFallback() {
 
 export const AppRouter: React.FC = () => {
   const [locationState, setLocationState] = useState(() => {
-    if (typeof window === 'undefined') return { pathname: '/', search: '' };
+    if (typeof window === 'undefined') return { pathname: '/', search: '', workspaceKey: 0 };
     const pathname = window.location.pathname;
     const search = window.location.search;
     if (pathname === '/' && (isTauriDesktop() || isStandalonePwa())) {
       window.history.replaceState(null, '', '/modelos');
-      return { pathname: '/modelos', search: '' };
+      return { pathname: '/modelos', search: '', workspaceKey: 0 };
     }
-    return { pathname, search };
+    return { pathname, search, workspaceKey: 0 };
   });
 
   useEffect(() => {
     const handlePopState = () => {
-      setLocationState({
-        pathname: window.location.pathname,
-        search: window.location.search,
+      const { pathname, search } = window.location;
+      setLocationState((previous) => {
+        if (previous.pathname === pathname && previous.search === search) return previous;
+        return { pathname, search, workspaceKey: previous.workspaceKey + 1 };
       });
     };
     window.addEventListener('popstate', handlePopState);
@@ -58,7 +61,11 @@ export const AppRouter: React.FC = () => {
     } else {
       window.history.pushState(null, '', url.pathname + url.search + url.hash);
     }
-    setLocationState({ pathname: url.pathname, search: url.search });
+    setLocationState((previous) => ({
+      pathname: url.pathname,
+      search: url.search,
+      workspaceKey: previous.workspaceKey + 1,
+    }));
     if (!url.hash) {
       window.scrollTo(0, 0);
     }
@@ -70,20 +77,17 @@ export const AppRouter: React.FC = () => {
   );
 
   const handleRouteSync = useCallback(
-    (view: 'home' | 'editor', templateId?: string, mode?: 'print' | 'design') => {
-      const targetPath =
-        view === 'home'
-          ? '/modelos'
-          : templateId
-          ? `/editor/${encodeURIComponent(templateId)}`
-          : '/editor';
+    (view: WorkspacePage, templateId?: string, mode?: 'print' | 'design') => {
+      const targetPath = view === 'editor' && templateId
+        ? `/editor/${encodeURIComponent(templateId)}`
+        : workspacePaths[view];
       const targetSearch = view === 'editor' && mode === 'design' ? '?mode=design' : '';
       if (
         window.location.pathname !== targetPath ||
         window.location.search !== targetSearch
       ) {
         window.history.replaceState(null, '', targetPath + targetSearch);
-        setLocationState({ pathname: targetPath, search: targetSearch });
+        setLocationState((previous) => ({ ...previous, pathname: targetPath, search: targetSearch }));
       }
     },
     []
@@ -103,14 +107,12 @@ export const AppRouter: React.FC = () => {
     <RouterContext.Provider value={contextValue}>
       <Suspense fallback={<RouteLoadingFallback />}>
         {route.name === 'landing' && <LandingPage />}
-        {route.name === 'models' && (
-          <EditorApp initialView="home" onRouteSync={handleRouteSync} />
-        )}
-        {route.name === 'editor' && (
+        {(route.name === 'models' || route.name === 'editor' || route.name === 'workspace') && (
           <EditorApp
-            initialView="editor"
-            initialTemplateId={route.templateId}
-            initialMode={route.mode}
+            key={locationState.workspaceKey}
+            initialView={route.name === 'workspace' ? route.page : route.name === 'models' ? 'home' : 'editor'}
+            initialTemplateId={route.name === 'editor' ? route.templateId : undefined}
+            initialMode={route.name === 'editor' ? route.mode : undefined}
             onRouteSync={handleRouteSync}
           />
         )}

@@ -38,7 +38,8 @@ function optionalProperties(source: RecordValue, rules: Record<string, Validator
 const fieldProperties = {
   defaultValue: (value: unknown) => isString(value) || isFiniteNumber(value),
   placeholder: isString,
-  barcodeFormat: oneOf('CODE128', 'EAN13'),
+  barcodeFormat: oneOf('CODE128', 'EAN13', 'GS1-128'),
+  barcodeDisplayValue: isBoolean,
   helperText: isString,
   min: isFiniteNumber,
   max: isFiniteNumber,

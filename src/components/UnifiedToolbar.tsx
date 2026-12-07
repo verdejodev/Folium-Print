@@ -101,7 +101,7 @@ export const UnifiedToolbar: React.FC<UnifiedToolbarProps> = ({
               <button
                 type="button"
                 onClick={onToggleLeftSidebar}
-                aria-label={isLeftSidebarOpen ? 'Ocultar barra de modelos' : 'Mostrar barra de modelos'}
+                aria-label={isLeftSidebarOpen ? 'Ocultar painel de camadas' : 'Mostrar painel de camadas'}
                 className={`btn-tactile ${styles.iconBtn}`}
               >
                 {isLeftSidebarOpen ? (

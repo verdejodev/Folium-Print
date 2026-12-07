@@ -93,6 +93,12 @@
         ],
         "createdAt": "2026-12-02T17:03:16.564Z",
         "reason": "Decisão do Codex: o HTML autônomo incorpora a fonte usada por TemplateRenderer e printService para preservar a composição de impressão."
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-07T17:32:46.717Z",
+        "reason": "Agente: o CSS fornecido pelo usuário especifica Inter Tight na Home V2 e a implementação carrega a variante Inter Tight Variable localmente."
       }
     ]
   }

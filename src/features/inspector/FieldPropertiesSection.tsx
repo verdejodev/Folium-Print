@@ -326,7 +326,7 @@ export const FieldPropertiesSection: React.FC<FieldPropertiesSectionProps> = ({
             <div className={styles.fieldRow}>
               <span style={{ fontSize: '10.5px', color: 'var(--foreground-muted)' }}>Padrão Simbólico</span>
               <div className={styles.grid2}>
-                {(['CODE128', 'EAN13'] as const).map((fmt) => {
+                {(['CODE128', 'EAN13', 'GS1-128'] as const).map((fmt) => {
                   const active = (selectedField.barcodeFormat || 'CODE128') === fmt;
                   return (
                     <button
@@ -335,12 +335,21 @@ export const FieldPropertiesSection: React.FC<FieldPropertiesSectionProps> = ({
                       onClick={() => onUpdateField(selectedField.key, { barcodeFormat: fmt })}
                       className={`btn-tactile fp-btn ${active ? 'fp-btn--accent' : 'fp-btn--secondary'}`}
                     >
-                      {fmt === 'CODE128' ? 'Code 128 (Alfa)' : 'EAN-13 (Varejo)'}
+                      {fmt === 'CODE128' ? 'Code 128 (Alfa)' : fmt === 'EAN13' ? 'EAN-13 (Varejo)' : 'GS1-128'}
                     </button>
                   );
                 })}
               </div>
             </div>
+
+            <label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <input
+                type="checkbox"
+                checked={selectedField.barcodeDisplayValue !== false}
+                onChange={(event) => onUpdateField(selectedField.key, { barcodeDisplayValue: event.target.checked })}
+              />
+              Exibir texto legível (HRI)
+            </label>
 
             <div className={styles.fieldRow}>
               <label htmlFor={barcodeDefaultId} style={{ fontSize: '10.5px', color: 'var(--foreground-muted)' }}>
