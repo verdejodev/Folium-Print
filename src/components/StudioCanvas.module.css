@@ -10,40 +10,59 @@
   user-select: none;
 }
 
-.dockWrap {
-  position: absolute;
-  top: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 30;
-  pointer-events: auto;
-  max-width: calc(100% - 24px);
-  overflow-x: auto;
-}
-
 .scrollArea {
   flex: 1;
   height: 100%;
   overflow: auto;
-  padding: 32px;
+  padding: 32px 32px 96px;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
   position: relative;
+}
+
+.gridNotice {
+  align-self: center;
+  margin-bottom: 12px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-default);
+  background: var(--surface-card);
+  color: var(--foreground-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+  box-shadow: var(--shadow-xs);
 }
 
 .scaleStage {
   flex-shrink: 0;
   position: relative;
   margin: auto;
+  overflow: visible;
+}
+
+.scaleStageAnimated {
   transition: transform 200ms var(--ease-out);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .scaleStageAnimated {
+    transition: none;
+  }
+}
+
 .paperSheet {
+  position: relative;
+  transform-origin: top left;
   background-color: #ffffff;
   box-sizing: border-box;
-  position: relative;
   overflow: visible;
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .scrollArea {
+    padding: 20px 16px 124px;
+  }
 }
 
 .renderLayer {

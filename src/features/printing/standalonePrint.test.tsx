@@ -7,6 +7,8 @@ import { getDefaultFormData } from '../../templates';
 import { createDynamicRenderer } from '../../utils/dynamicRenderer';
 import { generatePrintableHtml } from './standalonePrint';
 import { PrintableDocument } from './PrintableDocument';
+import { generateCropMarksSvg } from '../../utils/cropMarksGenerator';
+import { TemplateRenderer } from '../canvas/TemplateRenderer';
 
 function modelFor(category: 'thermal' | 'a4-sheet'): Template {
   const def = createBlankTemplateDefinition(category, 'Rótulo <Folium>');
@@ -47,7 +49,7 @@ describe('standalone print HTML', () => {
       expect(page?.querySelector('svg path')).not.toBeNull();
       expect(page?.querySelector('svg path')?.getAttribute('d')).toBe(printPage?.querySelector('svg path')?.getAttribute('d'));
       expect(page?.querySelector('[style*="rotate(90deg)"]')).not.toBeNull();
-      expect(page?.querySelectorAll('[style*="0.2mm dashed"]').length).toBe(category === 'thermal' ? 0 : 10);
+      expect(page?.querySelectorAll('[style*="0.2mm dashed"]').length).toBe(0);
       expect(page?.querySelector('[style*="left:107mm"]') !== null).toBe(category === 'a4-sheet');
       expect(exported.title).toBe('Rótulo <Folium> - Folium Print');
       expect(html).toContain('Padrão &lt;Folium&gt;');
@@ -59,6 +61,19 @@ describe('standalone print HTML', () => {
     }
   });
 
+  it('renders the optional QR label inside its existing print box', () => {
+    const template = modelFor('thermal');
+    template.fields[2] = { ...template.fields[2], label: 'Leia o código', showLabel: true, fontSizePt: 11 };
+    const exported = new DOMParser().parseFromString(generatePrintableHtml(template), 'text/html');
+    const field = exported.querySelector('.print-page [style*="left:55mm"]');
+    const caption = field?.querySelector('span');
+
+    expect(field?.getAttribute('style')).toContain('height:20mm');
+    expect(field?.querySelector('svg path')).not.toBeNull();
+    expect(caption?.textContent).toBe('Leia o código');
+    expect(caption?.style.fontSize).toBe('11pt');
+  });
+
   it.each([
     { index: 1, defaultValue: 'inválido', barcodeFormat: 'EAN13' as const, message: 'Código de barras' },
     { index: 2, defaultValue: 'a'.repeat(5000), message: 'Erro ao gerar QR Code' },
@@ -67,5 +82,59 @@ describe('standalone print HTML', () => {
     const { render: _render, ...template } = modelFor('thermal');
     template.fields[index] = { ...template.fields[index], ...update };
     expect(() => generatePrintableHtml(template)).toThrow(message);
+  });
+
+  it('keeps grid guides in preview only, omits empty codes in non-preview print, and keeps crop marks inside printable bounds when bleed=0', () => {
+    const a4Template = modelFor('a4-sheet');
+    const previewContainer = document.createElement('div');
+    const previewRoot = createRoot(previewContainer);
+    act(() =>
+      previewRoot.render(
+        <TemplateRenderer
+          template={a4Template}
+          data={getDefaultFormData(a4Template)}
+          isPreview={true}
+        />
+      )
+    );
+    expect(previewContainer.querySelectorAll('[style*="0.2mm dashed"]').length).toBe(10);
+    act(() => previewRoot.unmount());
+
+    const emptyThermal = modelFor('thermal');
+    emptyThermal.fields[1] = { ...emptyThermal.fields[1], defaultValue: '' };
+    emptyThermal.fields[2] = { ...emptyThermal.fields[2], defaultValue: '' };
+    const printContainer = document.createElement('div');
+    const printRoot = createRoot(printContainer);
+    act(() =>
+      printRoot.render(
+        <TemplateRenderer
+          template={emptyThermal}
+          data={{}}
+          isPreview={false}
+        />
+      )
+    );
+    expect(printContainer.textContent).not.toContain('00000');
+    expect(printContainer.textContent).not.toContain('000000');
+    act(() => printRoot.unmount());
+
+    const marksSvg = generateCropMarksSvg({
+      widthMm: 100,
+      heightMm: 50,
+      settings: { enabled: true, bleedMm: 0, showRegistrationMarks: false, showGridMarks: false, markLengthMm: 4 },
+    });
+    const parsedMarks = new DOMParser().parseFromString(marksSvg, 'image/svg+xml');
+    const lines = [...parsedMarks.querySelectorAll('line')];
+    expect(lines.length).toBe(8);
+    lines.forEach((line) => {
+      const x1 = Number(line.getAttribute('x1'));
+      const y1 = Number(line.getAttribute('y1'));
+      const x2 = Number(line.getAttribute('x2'));
+      const y2 = Number(line.getAttribute('y2'));
+      expect(x1).toBeGreaterThanOrEqual(0);
+      expect(x2).toBeLessThanOrEqual(100);
+      expect(y1).toBeGreaterThanOrEqual(0);
+      expect(y2).toBeLessThanOrEqual(50);
+    });
   });
 });

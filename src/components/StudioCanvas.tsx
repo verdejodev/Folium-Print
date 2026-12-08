@@ -2,7 +2,6 @@ import React, { useRef, useState, useEffect, useMemo, useCallback } from 'react'
 import {
   Template,
   TemplateField,
-  FieldType,
   CalibrationOffset,
   TemplateFormData,
   ColorAdjustments,
@@ -12,7 +11,6 @@ import { generateCropMarksSvg } from '../utils/cropMarksGenerator';
 import { sanitizeSvg } from '../utils/sanitizeSvg';
 import { buildColorFilterCss } from '../domain/printing/colorFilter';
 import { Layers, Plus, Home } from 'lucide-react';
-import { StudioFloatingDock } from './StudioFloatingDock';
 import { useCanvasZoom } from '../features/canvas/useCanvasZoom';
 import { useFieldManipulation } from '../features/canvas/useFieldManipulation';
 import { useDesignCanvasShortcuts } from '../features/canvas/useDesignCanvasShortcuts';
@@ -30,13 +28,12 @@ interface StudioCanvasProps {
   onOpenHome?: () => void;
   onUpdateTemplateFields?: (fields: TemplateField[]) => void;
   onCommitTemplateFields?: (fields: TemplateField[]) => void;
+  coveredByPanel?: boolean;
   studioMode?: 'print' | 'design';
   selectedFieldKey?: string | null;
   onSelectFieldKey?: (key: string | null) => void;
-  onAddField?: (type: FieldType, extra?: Partial<TemplateField>) => void;
   onRemoveField?: (key: string) => void;
   onDuplicateField?: (field: TemplateField) => void;
-  onToggleLockField?: (key: string) => void;
   canUndo?: boolean;
   canRedo?: boolean;
   onUndo?: () => void;
@@ -56,13 +53,12 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
   onOpenHome,
   onUpdateTemplateFields,
   onCommitTemplateFields,
+  coveredByPanel = false,
   studioMode = 'print',
   selectedFieldKey: controlledSelectedFieldKey,
   onSelectFieldKey,
-  onAddField,
   onRemoveField,
   onDuplicateField,
-  onToggleLockField,
   canUndo = false,
   canRedo = false,
   onUndo,
@@ -116,7 +112,7 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
   const widthMm = template?.dimensions.widthMm ?? 100;
   const heightMm = template?.dimensions.heightMm ?? 50;
 
-  const { zoomMode, setZoomMode, effectiveScale } = useCanvasZoom(
+  const { zoomMode, setZoomMode, effectiveScale, isZoomTransitioning } = useCanvasZoom(
     scrollContainerRef,
     widthMm,
     heightMm,
@@ -140,8 +136,11 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
     );
   }, [template, cropMarks]);
 
+  const canManipulateCanvas = studioMode === 'design' && Boolean(onUpdateTemplateFields) && !template?.grid;
+
   const manipulation = useFieldManipulation({
     template,
+    enabled: canManipulateCanvas,
     effectiveScale,
     widthMm,
     heightMm,
@@ -188,7 +187,6 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
     template,
     widthMm,
     heightMm,
-    selectedFieldKey,
     selectedField,
     editingInlineKey,
     isGestureActive: Boolean(manipulation.activeDraggingKey || manipulation.isResizing),
@@ -205,36 +203,17 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
     onCommitTemplateFields,
   });
 
+  const setCanvasRegion = useCallback((element: HTMLDivElement | null) => {
+    if (element) element.inert = coveredByPanel;
+  }, [coveredByPanel]);
+
   return (
     <div
+      ref={setCanvasRegion}
       role="region"
       aria-label="Área de visualização da folha de impressão"
       className={`${styles.region} studio-canvas-bg`}
     >
-      {studioMode === 'design' && template && onAddField && (
-        <div className={styles.dockWrap}>
-          <StudioFloatingDock
-            onAddField={onAddField}
-            canUndo={canUndo}
-            canRedo={canRedo}
-            onUndo={onUndo || (() => {})}
-            onRedo={onRedo || (() => {})}
-            selectedField={selectedField}
-            onDuplicateSelected={
-              selectedField && onDuplicateField ? () => onDuplicateField(selectedField) : undefined
-            }
-            onDeleteSelected={
-              selectedField && onRemoveField ? () => onRemoveField(selectedField.key) : undefined
-            }
-            onToggleLockSelected={
-              selectedField && onToggleLockField
-                ? () => onToggleLockField(selectedField.key)
-                : undefined
-            }
-          />
-        </div>
-      )}
-
       <div
         ref={scrollContainerRef}
         onClick={(e) => {
@@ -245,8 +224,16 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
         }}
         className={styles.scrollArea}
       >
+        {template && studioMode === 'design' && Boolean(template.grid) && (
+          <p className={styles.gridNotice} role="status">
+            Folha em grade: ajuste dimensões e campos pelo painel de Propriedades.
+          </p>
+        )}
         {template ? (
-          <div style={{ transform: `scale(${effectiveScale})`, transformOrigin: 'center center' }} className={styles.scaleStage}>
+          <div
+            style={{ width: `${widthMm * effectiveScale}mm`, height: `${heightMm * effectiveScale}mm` }}
+            className={styles.scaleStage}
+          >
             <div
               onClick={(e) => {
                 if (e.target === e.currentTarget) {
@@ -257,11 +244,11 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
               style={{
                 width: `${widthMm}mm`,
                 height: `${heightMm}mm`,
-                filter: colorFilter,
+                transform: `scale(${effectiveScale})`,
               }}
-              className={`${styles.paperSheet} paper-shadow`}
+              className={`${styles.paperSheet} paper-shadow${isZoomTransitioning ? ` ${styles.scaleStageAnimated}` : ''}`}
             >
-              <div className={styles.renderLayer}>
+              <div className={styles.renderLayer} style={{ filter: colorFilter }}>
                 {template.render({
                   data: formData,
                   offset,
@@ -272,7 +259,7 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
                 })}
               </div>
 
-              {onUpdateTemplateFields && !template.grid && (
+              {canManipulateCanvas && (
                 <CanvasFieldOverlay
                   template={template}
                   studioMode={studioMode}
@@ -296,6 +283,7 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
                   onPointerDownBox={manipulation.handlePointerDownBox}
                   onPointerMoveBox={manipulation.handlePointerMoveBox}
                   onPointerUpBox={manipulation.handlePointerUpBox}
+                  onPointerCancel={manipulation.handlePointerCancel}
                   onHoverField={manipulation.setHoveredFieldKey}
                   onResizePointerDown={manipulation.handleResizePointerDown}
                   onResizePointerMove={manipulation.handleResizePointerMove}
@@ -317,9 +305,9 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
               <Layers size={20} aria-hidden="true" />
             </div>
             <div>
-              <h3 className={styles.emptyTitle}>Nenhum modelo selecionado</h3>
+              <h2 className={styles.emptyTitle}>Nenhum modelo selecionado</h2>
               <p className={styles.emptyDesc}>
-                Selecione um modelo na barra lateral à esquerda ou crie uma etiqueta personalizada para começar.
+                Abra um modelo salvo ou crie uma etiqueta personalizada para começar.
               </p>
             </div>
             <div className={styles.emptyActions}>

@@ -45,10 +45,10 @@ export const FontWeightControl: React.FC<FontWeightControlProps> = ({
             onClick={() => onChange(preset.id)}
             style={{
               fontWeight: preset.numericWeight,
-              height: isSmall ? '20px' : '28px',
-              minWidth: isSmall ? '22px' : '28px',
-              padding: isSmall ? '0 6px' : '0 10px',
-              fontSize: isSmall ? '10px' : '12px',
+              height: isSmall ? '24px' : '28px',
+              minWidth: isSmall ? '24px' : '28px',
+              padding: isSmall ? '0 7px' : '0 10px',
+              fontSize: isSmall ? '11px' : '12px',
             }}
             className={`btn-tactile ${styles.segBtn} ${isSelected ? styles.segBtnActive : ''}`}
           >

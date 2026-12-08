@@ -23,6 +23,7 @@ interface CanvasFieldOverlayProps {
   onPointerDownBox: (e: React.PointerEvent<HTMLDivElement>, field: TemplateField) => void;
   onPointerMoveBox: (e: React.PointerEvent<HTMLDivElement>) => void;
   onPointerUpBox: (e: React.PointerEvent<HTMLDivElement>) => void;
+  onPointerCancel?: (e: React.PointerEvent<HTMLDivElement>) => void;
   onHoverField: (key: string | null) => void;
   onResizePointerDown: (
     e: React.PointerEvent<HTMLDivElement>,
@@ -33,15 +34,15 @@ interface CanvasFieldOverlayProps {
   onResizePointerUp: (e: React.PointerEvent<HTMLDivElement>) => void;
 }
 
-const RESIZE_HANDLES: { handle: ResizeHandle; label: string; className: string }[] = [
-  { handle: 'nw', label: 'Redimensionar canto superior esquerdo', className: styles.handleNw },
-  { handle: 'n', label: 'Redimensionar borda superior', className: styles.handleN },
-  { handle: 'ne', label: 'Redimensionar canto superior direito', className: styles.handleNe },
-  { handle: 'e', label: 'Redimensionar borda direita', className: styles.handleE },
-  { handle: 'se', label: 'Redimensionar canto inferior direito', className: styles.handleSe },
-  { handle: 's', label: 'Redimensionar borda inferior', className: styles.handleS },
-  { handle: 'sw', label: 'Redimensionar canto inferior esquerdo', className: styles.handleSw },
-  { handle: 'w', label: 'Redimensionar borda esquerda', className: styles.handleW },
+const RESIZE_HANDLES: { handle: ResizeHandle; className: string }[] = [
+  { handle: 'nw', className: styles.handleNw },
+  { handle: 'n', className: styles.handleN },
+  { handle: 'ne', className: styles.handleNe },
+  { handle: 'e', className: styles.handleE },
+  { handle: 'se', className: styles.handleSe },
+  { handle: 's', className: styles.handleS },
+  { handle: 'sw', className: styles.handleSw },
+  { handle: 'w', className: styles.handleW },
 ];
 
 export const CanvasFieldOverlay: React.FC<CanvasFieldOverlayProps> = ({
@@ -63,6 +64,7 @@ export const CanvasFieldOverlay: React.FC<CanvasFieldOverlayProps> = ({
   onPointerDownBox,
   onPointerMoveBox,
   onPointerUpBox,
+  onPointerCancel,
   onHoverField,
   onResizePointerDown,
   onResizePointerMove,
@@ -102,6 +104,7 @@ export const CanvasFieldOverlay: React.FC<CanvasFieldOverlayProps> = ({
           return (
             <div
               key={field.key}
+              data-editor-field-key={studioMode === 'design' ? field.key : undefined}
               role={studioMode === 'design' ? 'button' : undefined}
               tabIndex={studioMode === 'design' && !isEditingInline ? 0 : -1}
               aria-label={`Elemento ${field.label}${field.locked ? ', bloqueado' : ''}`}
@@ -110,7 +113,7 @@ export const CanvasFieldOverlay: React.FC<CanvasFieldOverlayProps> = ({
                 if (studioMode === 'design') onSelectField(field.key);
               }}
               onKeyDown={(e) => {
-                if (studioMode === 'design' && (e.key === 'Enter' || e.key === ' ')) {
+                if (studioMode === 'design' && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'Enter' || e.key === ' ')) {
                   e.preventDefault();
                   e.stopPropagation();
                   onSelectField(field.key);
@@ -128,7 +131,8 @@ export const CanvasFieldOverlay: React.FC<CanvasFieldOverlayProps> = ({
               onPointerDown={(e) => onPointerDownBox(e, field)}
               onPointerMove={onPointerMoveBox}
               onPointerUp={onPointerUpBox}
-              onPointerCancel={onPointerUpBox}
+              onPointerCancel={onPointerCancel ?? onPointerUpBox}
+              onLostPointerCapture={onPointerCancel}
               onPointerEnter={() => onHoverField(field.key)}
               onPointerLeave={() => {
                 if (!activeDraggingKey) onHoverField(null);
@@ -226,17 +230,15 @@ export const CanvasFieldOverlay: React.FC<CanvasFieldOverlayProps> = ({
               {isSelected &&
                 !field.locked &&
                 !isEditingInline &&
-                RESIZE_HANDLES.map(({ handle, label, className }) => (
+                RESIZE_HANDLES.map(({ handle, className }) => (
                   <div
                     key={handle}
-                    role="slider"
-                    aria-label={label}
-                    aria-valuetext={`${fw.toFixed(1)} por ${fh.toFixed(1)} mm`}
-                    tabIndex={-1}
+                    aria-hidden="true"
                     onPointerDown={(e) => onResizePointerDown(e, handle, field)}
                     onPointerMove={onResizePointerMove}
                     onPointerUp={onResizePointerUp}
-                    onPointerCancel={onResizePointerUp}
+                    onPointerCancel={onPointerCancel ?? onResizePointerUp}
+                    onLostPointerCapture={onPointerCancel}
                     className={`${styles.handle} ${className}`}
                   />
                 ))}

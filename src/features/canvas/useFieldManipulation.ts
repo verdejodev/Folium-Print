@@ -6,6 +6,7 @@ export type ResizeHandle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
 
 interface UseFieldManipulationOptions {
   template: Template | null;
+  enabled?: boolean;
   effectiveScale: number;
   widthMm: number;
   heightMm: number;
@@ -17,6 +18,7 @@ interface UseFieldManipulationOptions {
 
 export function useFieldManipulation({
   template,
+  enabled = true,
   effectiveScale,
   widthMm,
   heightMm,
@@ -46,6 +48,7 @@ export function useFieldManipulation({
 
   const gestureFields = useRef<TemplateField[] | null>(null);
   const gestureOriginal = useRef<TemplateField[] | null>(null);
+  const activePointerIdRef = useRef<number | null>(null);
   const [activeGuides, setActiveGuides] = useState<{ x?: number; y?: number }>({});
 
   const cancelActiveGesture = useCallback(() => {
@@ -54,18 +57,42 @@ export function useFieldManipulation({
     }
     gestureFields.current = null;
     gestureOriginal.current = null;
+    activePointerIdRef.current = null;
     setActiveDraggingKey(null);
     setDragOffset(null);
     setResizing(null);
     setActiveGuides({});
   }, [onUpdateTemplateFields]);
 
+  const handlePointerCancel = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (activePointerIdRef.current !== null && e.pointerId !== activePointerIdRef.current) {
+        return;
+      }
+      if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+      cancelActiveGesture();
+    },
+    [cancelActiveGesture]
+  );
+
   const handlePointerDownBox = (e: React.PointerEvent<HTMLDivElement>, field: TemplateField) => {
-    if (!onUpdateTemplateFields) return;
+    if (!enabled || !onUpdateTemplateFields) return;
     e.stopPropagation();
     e.preventDefault();
+    e.currentTarget.focus?.({ preventScroll: true });
     onSelectField(field.key);
-    if (field.locked || !template || activeDraggingKey || resizing) return;
+    if (
+      field.locked ||
+      !template ||
+      activeDraggingKey ||
+      resizing ||
+      activePointerIdRef.current !== null
+    ) {
+      return;
+    }
+    activePointerIdRef.current = e.pointerId;
     gestureOriginal.current = template.fields;
     gestureFields.current = template.fields;
     setActiveDraggingKey(field.key);
@@ -75,12 +102,20 @@ export function useFieldManipulation({
       initX: field.xMm ?? 0,
       initY: field.yMm ?? 0,
     });
-    e.currentTarget.setPointerCapture(e.pointerId);
+    e.currentTarget.setPointerCapture?.(e.pointerId);
   };
 
   const handlePointerMoveBox = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
-      if (!activeDraggingKey || !dragOffset || !template || !onUpdateTemplateFields) return;
+      if (
+        !activeDraggingKey ||
+        !dragOffset ||
+        !template ||
+        !onUpdateTemplateFields ||
+        activePointerIdRef.current !== e.pointerId
+      ) {
+        return;
+      }
 
       const deltaMmX = (e.clientX - dragOffset.mouseX) / (MM_TO_PX * effectiveScale);
       const deltaMmY = (e.clientY - dragOffset.mouseY) / (MM_TO_PX * effectiveScale);
@@ -139,7 +174,10 @@ export function useFieldManipulation({
   );
 
   const handlePointerUpBox = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+    if (activePointerIdRef.current !== null && e.pointerId !== activePointerIdRef.current) {
+      return;
+    }
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
     if (
@@ -150,6 +188,7 @@ export function useFieldManipulation({
     }
     gestureFields.current = null;
     gestureOriginal.current = null;
+    activePointerIdRef.current = null;
     setActiveDraggingKey(null);
     setDragOffset(null);
     setActiveGuides({});
@@ -160,11 +199,20 @@ export function useFieldManipulation({
     handle: ResizeHandle,
     field: TemplateField
   ) => {
-    if (!onUpdateTemplateFields) return;
+    if (!enabled || !onUpdateTemplateFields) return;
     e.stopPropagation();
     e.preventDefault();
     onSelectField(field.key);
-    if (field.locked || !template || activeDraggingKey || resizing) return;
+    if (
+      field.locked ||
+      !template ||
+      activeDraggingKey ||
+      resizing ||
+      activePointerIdRef.current !== null
+    ) {
+      return;
+    }
+    activePointerIdRef.current = e.pointerId;
     gestureOriginal.current = template.fields;
     gestureFields.current = template.fields;
     setResizing({
@@ -177,12 +225,20 @@ export function useFieldManipulation({
       initH: field.heightMm ?? 8,
       initFontSize: field.fontSizePt ?? 8.5,
     });
-    e.currentTarget.setPointerCapture(e.pointerId);
+    e.currentTarget.setPointerCapture?.(e.pointerId);
   };
 
   const handleResizePointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
-      if (!resizing || !selectedFieldKey || !template || !onUpdateTemplateFields) return;
+      if (
+        !resizing ||
+        !selectedFieldKey ||
+        !template ||
+        !onUpdateTemplateFields ||
+        activePointerIdRef.current !== e.pointerId
+      ) {
+        return;
+      }
 
       const deltaMmX = (e.clientX - resizing.mouseX) / (MM_TO_PX * effectiveScale);
       const deltaMmY = (e.clientY - resizing.mouseY) / (MM_TO_PX * effectiveScale);
@@ -265,7 +321,10 @@ export function useFieldManipulation({
   );
 
   const handleResizePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+    if (activePointerIdRef.current !== null && e.pointerId !== activePointerIdRef.current) {
+      return;
+    }
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
     if (
@@ -276,6 +335,7 @@ export function useFieldManipulation({
     }
     gestureFields.current = null;
     gestureOriginal.current = null;
+    activePointerIdRef.current = null;
     setResizing(null);
   };
 
@@ -286,6 +346,7 @@ export function useFieldManipulation({
     isResizing: resizing !== null,
     activeGuides,
     cancelActiveGesture,
+    handlePointerCancel,
     handlePointerDownBox,
     handlePointerMoveBox,
     handlePointerUpBox,

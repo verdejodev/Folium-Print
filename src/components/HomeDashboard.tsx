@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { AlertDialog } from 'radix-ui';
-import { motion } from 'motion/react';
 import { Plus, Upload, ArrowRight, Trash2, Copy } from 'lucide-react';
 import type { Template } from '../types/template';
 import { LabelMiniature } from './LabelMiniature';
@@ -9,6 +8,7 @@ import styles from './HomeDashboard.module.css';
 interface HomeDashboardProps {
   currentTemplate: Template | null;
   templates: Template[];
+  purpose?: 'edit' | 'print';
   onCreateTemplate: () => void;
   onSelectTemplate: (templateId: string) => void;
   onImportFile: () => void;
@@ -19,6 +19,7 @@ interface HomeDashboardProps {
 export function HomeDashboard({
   currentTemplate,
   templates,
+  purpose = 'edit',
   onCreateTemplate,
   onSelectTemplate,
   onImportFile,
@@ -26,65 +27,72 @@ export function HomeDashboard({
   onDuplicateTemplate,
 }: HomeDashboardProps) {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
   const templateToDelete = templates.find((template) => template.id === confirmDeleteId);
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const visibleTemplates = templates.filter((template) => {
+    if (!normalizedQuery) return true;
+    const dims = `${template.dimensions?.widthMm ?? ''}x${template.dimensions?.heightMm ?? ''}`;
+    return template.name.toLowerCase().includes(normalizedQuery) || dims.includes(normalizedQuery);
+  });
 
   return (
     <>
       <AlertDialog.Root open={!!confirmDeleteId} onOpenChange={(open) => { if (!open) setConfirmDeleteId(null); }}>
         <AlertDialog.Portal>
           <AlertDialog.Overlay className="fp-dialog-overlay" />
-          <div className="fp-dialog-positioner">
-            <AlertDialog.Content asChild>
-              <motion.div
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
-                className={`fp-dialog-content ${styles.alertContent}`}
-              >
-                <AlertDialog.Title className={styles.alertTitle}>Excluir modelo?</AlertDialog.Title>
-                <AlertDialog.Description className={styles.alertDesc}>
-                  Excluir “{templateToDelete?.name}” do armazenamento local? Esta ação não pode ser desfeita.
-                </AlertDialog.Description>
-                <div className={styles.alertActions}>
-                  <AlertDialog.Cancel asChild>
-                    <button type="button" className="btn-tactile fp-btn fp-btn--secondary">
-                      Cancelar
-                    </button>
-                  </AlertDialog.Cancel>
-                  <AlertDialog.Action asChild>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (confirmDeleteId) onDeleteCustomTemplate(confirmDeleteId);
-                        setConfirmDeleteId(null);
-                      }}
-                      className="btn-tactile fp-btn fp-btn--danger"
-                    >
-                      Excluir
-                    </button>
-                  </AlertDialog.Action>
-                </div>
-              </motion.div>
-            </AlertDialog.Content>
-          </div>
+          <AlertDialog.Content className={`fp-dialog-content ${styles.alertContent}`}>
+              <AlertDialog.Title className={styles.alertTitle}>Excluir modelo?</AlertDialog.Title>
+              <AlertDialog.Description className={styles.alertDesc}>
+                Excluir “{templateToDelete?.name}” do armazenamento local? Esta ação não pode ser desfeita.
+              </AlertDialog.Description>
+              <div className={styles.alertActions}>
+                <AlertDialog.Cancel asChild>
+                  <button type="button" className="btn-tactile fp-btn fp-btn--secondary">
+                    Cancelar
+                  </button>
+                </AlertDialog.Cancel>
+                <AlertDialog.Action asChild>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (confirmDeleteId) onDeleteCustomTemplate(confirmDeleteId);
+                      setConfirmDeleteId(null);
+                    }}
+                    className="btn-tactile fp-btn fp-btn--danger"
+                  >
+                    Excluir
+                  </button>
+                </AlertDialog.Action>
+              </div>
+          </AlertDialog.Content>
         </AlertDialog.Portal>
       </AlertDialog.Root>
 
       <div className={styles.listHeader}>
-        {templates.length === 0 && (
-          <button type="button" className="btn-tactile fp-btn fp-btn--primary" onClick={onCreateTemplate}>
-            <Plus size={14} aria-hidden="true" />
-            Criar etiqueta
-          </button>
-        )}
+        <button type="button" className="btn-tactile fp-btn fp-btn--primary" onClick={onCreateTemplate}>
+          <Plus size={14} aria-hidden="true" />
+          {purpose === 'print' ? 'Criar etiqueta no editor' : 'Criar etiqueta'}
+        </button>
         <button type="button" className="btn-tactile fp-btn fp-btn--secondary" onClick={onImportFile}>
           <Upload size={14} aria-hidden="true" />
           Importar arquivo
         </button>
+        {templates.length > 0 && (
+          <input
+            type="search"
+            aria-label="Filtrar modelos de etiquetas"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Buscar modelo..."
+            className="fp-input"
+            style={{ width: '200px', marginLeft: 'auto' }}
+          />
+        )}
       </div>
 
       <div className={styles.cardsGrid}>
-        {templates.map((template) => {
+        {visibleTemplates.map((template) => {
           const isCurrent = currentTemplate?.id === template.id;
           const fieldCount = template.fields?.length || 0;
           const widthMm = template.dimensions?.widthMm ?? 80;
@@ -105,7 +113,7 @@ export function HomeDashboard({
                   <div className={styles.cardMeta}>
                     <div className={styles.cardTitleRow}>
                       <h3 className={styles.cardName}>{template.name}</h3>
-                      {isCurrent && <span className="fp-badge fp-badge--accent">Em edição</span>}
+                      {isCurrent && <span className="fp-badge fp-badge--accent">{purpose === 'print' ? 'Na tiragem' : 'Selecionado'}</span>}
                     </div>
                     <span className={styles.cardDim}>
                       {widthMm} × {heightMm} mm
@@ -118,7 +126,7 @@ export function HomeDashboard({
                     {fieldCount} {fieldCount === 1 ? 'campo' : 'campos'}
                   </span>
                   <span className={`${styles.openIndicator} ${isCurrent ? styles.openIndicatorActive : ''}`}>
-                    <span>{isCurrent ? 'Continuar editando' : 'Abrir'}</span>
+                    <span>{purpose === 'print' ? 'Usar na tiragem' : 'Abrir no editor'}</span>
                     <ArrowRight size={12} aria-hidden="true" />
                   </span>
                 </div>
@@ -149,6 +157,9 @@ export function HomeDashboard({
             </article>
           );
         })}
+        {templates.length > 0 && visibleTemplates.length === 0 && (
+          <p className={styles.emptySearch}>Nenhum modelo corresponde a &ldquo;{searchQuery}&rdquo;.</p>
+        )}
       </div>
     </>
   );

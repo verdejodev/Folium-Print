@@ -1,4 +1,5 @@
 import React, { useState, useId } from 'react';
+import { useReducedMotion } from 'motion/react';
 import { CalibrationOffset } from '../types/template';
 import { Sliders, ChevronDown, RotateCcw, HelpCircle, Printer, X } from 'lucide-react';
 import styles from '../styles/inspector.module.css';
@@ -26,13 +27,22 @@ export const CalibrationPanel: React.FC<CalibrationPanelProps> = ({
   printerName = '',
   onChangePrinterName,
 }) => {
+  const reduceMotion = useReducedMotion();
   const [isOpen, setIsOpen] = useState(true);
+  const bodyId = useId();
   const offsetXId = useId();
   const offsetYId = useId();
   const printerNameId = useId();
 
   const handleReset = () => onChangeOffset({ offsetX: 0, offsetY: 0 });
   const hasOffset = offset.offsetX !== 0 || offset.offsetY !== 0;
+  const nudgeOffset = (axis: 'offsetX' | 'offsetY', delta: number) => {
+    const next = Math.max(-15, Math.min(15, Math.round((offset[axis] + delta) * 2) / 2));
+    onChangeOffset({ ...offset, [axis]: next });
+  };
+  const setCollapsibleRef = React.useCallback((el: HTMLDivElement | null) => {
+    if (el) el.inert = !isOpen;
+  }, [isOpen]);
 
   return (
     <div style={{ border: '1px solid var(--border-default)', borderRadius: '8px', background: 'var(--surface-card)', overflow: 'hidden' }}>
@@ -40,6 +50,7 @@ export const CalibrationPanel: React.FC<CalibrationPanelProps> = ({
         <button
           type="button"
           aria-expanded={isOpen}
+          aria-controls={bodyId}
           onClick={() => setIsOpen(!isOpen)}
           style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', textAlign: 'left', gap: '8px' }}
         >
@@ -60,7 +71,7 @@ export const CalibrationPanel: React.FC<CalibrationPanelProps> = ({
             style={{
               color: 'var(--foreground-muted)',
               transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
-              transition: 'transform 160ms var(--ease-out)',
+              transition: reduceMotion ? 'none' : 'transform 160ms var(--ease-out)',
             }}
             aria-hidden="true"
           />
@@ -80,8 +91,9 @@ export const CalibrationPanel: React.FC<CalibrationPanelProps> = ({
         )}
       </div>
 
-      {isOpen && (
-        <div style={{ padding: '12px', borderTop: '1px solid var(--border-default)', background: 'var(--surface-elevated)', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+      <div ref={setCollapsibleRef} id={bodyId} className={styles.collapsible} data-open={isOpen} aria-hidden={!isOpen}>
+        <div className={styles.collapsibleInner}>
+          <div style={{ padding: '12px', borderTop: '1px solid var(--border-default)', background: 'var(--surface-elevated)', display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <p className={styles.helperText} style={{ display: 'flex', alignItems: 'flex-start', gap: '6px' }}>
             <HelpCircle size={14} strokeWidth={1.8} style={{ flexShrink: 0, marginTop: '2px' }} aria-hidden="true" />
             <span>
@@ -109,9 +121,10 @@ export const CalibrationPanel: React.FC<CalibrationPanelProps> = ({
                 onChange={(e) => onChangeOffset({ ...offset, offsetX: parseFloat(e.target.value) })}
                 style={{ width: '100%', accentColor: 'var(--color-primary)', cursor: 'pointer' }}
               />
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '9px', fontFamily: 'var(--font-mono)', color: 'var(--foreground-muted)' }}>
-                <span>-15 mm</span>
-                <span>+15 mm</span>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px', fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--foreground-muted)' }}>
+                <button type="button" onClick={() => nudgeOffset('offsetX', -0.5)} className="fp-btn fp-btn--secondary" style={{ minHeight: '24px', padding: '2px 6px', fontSize: '11px' }} aria-label="Diminuir Offset X em 0,5 mm">-0.5</button>
+                <span>-15..+15</span>
+                <button type="button" onClick={() => nudgeOffset('offsetX', 0.5)} className="fp-btn fp-btn--secondary" style={{ minHeight: '24px', padding: '2px 6px', fontSize: '11px' }} aria-label="Aumentar Offset X em 0,5 mm">+0.5</button>
               </div>
             </div>
 
@@ -134,9 +147,10 @@ export const CalibrationPanel: React.FC<CalibrationPanelProps> = ({
                 onChange={(e) => onChangeOffset({ ...offset, offsetY: parseFloat(e.target.value) })}
                 style={{ width: '100%', accentColor: 'var(--color-primary)', cursor: 'pointer' }}
               />
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '9px', fontFamily: 'var(--font-mono)', color: 'var(--foreground-muted)' }}>
-                <span>-15 mm</span>
-                <span>+15 mm</span>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px', fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--foreground-muted)' }}>
+                <button type="button" onClick={() => nudgeOffset('offsetY', -0.5)} className="fp-btn fp-btn--secondary" style={{ minHeight: '24px', padding: '2px 6px', fontSize: '11px' }} aria-label="Diminuir Offset Y em 0,5 mm">-0.5</button>
+                <span>-15..+15</span>
+                <button type="button" onClick={() => nudgeOffset('offsetY', 0.5)} className="fp-btn fp-btn--secondary" style={{ minHeight: '24px', padding: '2px 6px', fontSize: '11px' }} aria-label="Aumentar Offset Y em 0,5 mm">+0.5</button>
               </div>
             </div>
           </div>
@@ -152,7 +166,7 @@ export const CalibrationPanel: React.FC<CalibrationPanelProps> = ({
                   type="button"
                   onClick={() => onChangePrinterName?.('')}
                   className="btn-tactile fp-btn fp-btn--ghost"
-                  style={{ padding: '2px 6px', fontSize: '10px' }}
+                  style={{ padding: '4px 8px', fontSize: '11px' }}
                   title="Restaurar nome padrão"
                 >
                   <X size={11} aria-hidden="true" />
@@ -171,17 +185,18 @@ export const CalibrationPanel: React.FC<CalibrationPanelProps> = ({
             />
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <span style={{ fontSize: '10px', color: 'var(--foreground-muted)' }}>Sugestões de marcas:</span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '11px', color: 'var(--foreground-muted)' }}>Sugestões de marcas:</span>
+              <div role="group" aria-label="Sugestões de marcas de impressora" style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
                 {COMMON_PRINTER_MODELS.map((model) => {
                   const isSelected = printerName.toLowerCase() === model.toLowerCase();
                   return (
                     <button
                       key={model}
                       type="button"
+                      aria-pressed={isSelected}
                       onClick={() => onChangePrinterName?.(model)}
                       className={`btn-tactile fp-btn ${isSelected ? 'fp-btn--accent' : 'fp-btn--secondary'}`}
-                      style={{ padding: '3px 8px', fontSize: '10px' }}
+                      style={{ padding: '4px 8px', fontSize: '11px' }}
                     >
                       {model}
                     </button>
@@ -194,8 +209,9 @@ export const CalibrationPanel: React.FC<CalibrationPanelProps> = ({
               Nome salvo localmente para referência do perfil da impressora.
             </p>
           </div>
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 };

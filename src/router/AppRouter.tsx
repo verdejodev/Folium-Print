@@ -47,7 +47,16 @@ export const AppRouter: React.FC = () => {
       const { pathname, search } = window.location;
       setLocationState((previous) => {
         if (previous.pathname === pathname && previous.search === search) return previous;
-        return { pathname, search, workspaceKey: previous.workspaceKey + 1 };
+        const prevRoute = parseRoute(previous.pathname, previous.search);
+        const nextRoute = parseRoute(pathname, search);
+        const bothWorkspace =
+          (prevRoute.name === 'models' || prevRoute.name === 'editor' || prevRoute.name === 'workspace') &&
+          (nextRoute.name === 'models' || nextRoute.name === 'editor' || nextRoute.name === 'workspace');
+        return {
+          pathname,
+          search,
+          workspaceKey: bothWorkspace ? previous.workspaceKey : previous.workspaceKey + 1,
+        };
       });
     };
     window.addEventListener('popstate', handlePopState);
@@ -61,11 +70,18 @@ export const AppRouter: React.FC = () => {
     } else {
       window.history.pushState(null, '', url.pathname + url.search + url.hash);
     }
-    setLocationState((previous) => ({
-      pathname: url.pathname,
-      search: url.search,
-      workspaceKey: previous.workspaceKey + 1,
-    }));
+    setLocationState((previous) => {
+      const prevRoute = parseRoute(previous.pathname, previous.search);
+      const nextRoute = parseRoute(url.pathname, url.search);
+      const bothWorkspace =
+        (prevRoute.name === 'models' || prevRoute.name === 'editor' || prevRoute.name === 'workspace') &&
+        (nextRoute.name === 'models' || nextRoute.name === 'editor' || nextRoute.name === 'workspace');
+      return {
+        pathname: url.pathname,
+        search: url.search,
+        workspaceKey: bothWorkspace ? previous.workspaceKey : previous.workspaceKey + 1,
+      };
+    });
     if (!url.hash) {
       window.scrollTo(0, 0);
     }
@@ -86,7 +102,11 @@ export const AppRouter: React.FC = () => {
         window.location.pathname !== targetPath ||
         window.location.search !== targetSearch
       ) {
-        window.history.replaceState(null, '', targetPath + targetSearch);
+        if (window.location.pathname !== targetPath) {
+          window.history.pushState(null, '', targetPath + targetSearch);
+        } else {
+          window.history.replaceState(null, '', targetPath + targetSearch);
+        }
         setLocationState((previous) => ({ ...previous, pathname: targetPath, search: targetSearch }));
       }
     },

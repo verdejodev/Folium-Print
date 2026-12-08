@@ -14,7 +14,8 @@ export const LabelMiniature: React.FC<LabelMiniatureProps> = ({
   template,
   variant = 'card',
 }) => {
-  const { widthMm, heightMm } = template.dimensions;
+  const widthMm = Math.max(1, template.dimensions.widthMm || 80);
+  const heightMm = Math.max(1, template.dimensions.heightMm || 50);
   const maxWidth = variant === 'sidebar' ? 28 : 48;
   const maxHeight = variant === 'sidebar' ? 24 : 38;
   const ratio = Math.min(maxWidth / widthMm, maxHeight / heightMm);
@@ -22,18 +23,22 @@ export const LabelMiniature: React.FC<LabelMiniatureProps> = ({
   const h = Math.max(variant === 'sidebar' ? 10 : 14, Math.round(heightMm * ratio));
 
   if (variant === 'sidebar') {
+    const gridCols = template.grid ? Math.min(Math.max(1, template.grid.cols), 4) : 1;
+    const gridRows = template.grid ? Math.min(Math.max(1, template.grid.rows), 4) : 1;
+    const cellCount = gridCols * gridRows;
+
     return (
-      <div className={styles.wrap} style={{ width: `${maxWidth}px`, height: `${maxHeight}px` }}>
+      <div aria-hidden="true" className={styles.wrap} style={{ width: `${maxWidth}px`, height: `${maxHeight}px` }}>
         <div className={`${styles.paper} ${styles.paperSidebar}`} style={{ width: `${w}px`, height: `${h}px` }}>
           {template.grid ? (
             <div
               className={styles.grid}
               style={{
-                gridTemplateColumns: `repeat(${Math.min(template.grid.cols, 4)}, 1fr)`,
-                gridTemplateRows: `repeat(${Math.min(template.grid.rows, 4)}, 1fr)`,
+                gridTemplateColumns: `repeat(${gridCols}, 1fr)`,
+                gridTemplateRows: `repeat(${gridRows}, 1fr)`,
               }}
             >
-              {Array.from({ length: Math.min(template.grid.rows * template.grid.cols, 16) }).map((_, i) => (
+              {Array.from({ length: cellCount }).map((_, i) => (
                 <div key={i} className={styles.cellSidebar} />
               ))}
             </div>
@@ -48,18 +53,23 @@ export const LabelMiniature: React.FC<LabelMiniatureProps> = ({
     );
   }
 
+  const gridCols = template.grid ? Math.min(Math.max(1, template.grid.cols), 4) : 1;
+  const gridRows = template.grid ? Math.min(Math.max(1, template.grid.rows), 5) : 1;
+  const cellCount = gridCols * gridRows;
+  const showFooterStubs = h >= 22;
+
   return (
-    <div className={styles.wrap} style={{ width: '56px', height: '46px' }}>
+    <div aria-hidden="true" className={styles.wrap} style={{ width: '56px', height: '46px' }}>
       <div className={`${styles.paper} ${styles.paperCard}`} style={{ width: `${w}px`, height: `${h}px` }}>
         {template.grid ? (
           <div
             className={styles.grid}
             style={{
-              gridTemplateColumns: `repeat(${Math.min(template.grid.cols, 4)}, 1fr)`,
-              gridTemplateRows: `repeat(${Math.min(template.grid.rows, 5)}, 1fr)`,
+              gridTemplateColumns: `repeat(${gridCols}, 1fr)`,
+              gridTemplateRows: `repeat(${gridRows}, 1fr)`,
             }}
           >
-            {Array.from({ length: Math.min(template.grid.rows * template.grid.cols, 20) }).map((_, i) => (
+            {Array.from({ length: cellCount }).map((_, i) => (
               <div key={i} className={styles.cellCard} />
             ))}
           </div>
@@ -69,16 +79,18 @@ export const LabelMiniature: React.FC<LabelMiniatureProps> = ({
               <div className={styles.lineStrong} />
               <div className={styles.lineMuted} />
             </div>
-            <div className={styles.cardBottom}>
-              <div className={styles.bars}>
-                <div className={styles.barFull} />
-                <div className={styles.barMid} />
-                <div className={styles.barFull} />
-                <div className={styles.barWide} />
-                <div className={styles.barMid} />
+            {showFooterStubs && (
+              <div className={styles.cardBottom}>
+                <div className={styles.bars}>
+                  <div className={styles.barFull} />
+                  <div className={styles.barMid} />
+                  <div className={styles.barFull} />
+                  <div className={styles.barWide} />
+                  <div className={styles.barMid} />
+                </div>
+                <div className={styles.qrStub} />
               </div>
-              <div className={styles.qrStub} />
-            </div>
+            )}
           </>
         )}
       </div>

@@ -6,7 +6,6 @@ interface UseDesignCanvasShortcutsOptions {
   template: Template | null;
   widthMm: number;
   heightMm: number;
-  selectedFieldKey: string | null;
   selectedField: TemplateField | null;
   editingInlineKey: string | null;
   isGestureActive: boolean;
@@ -28,7 +27,6 @@ export function useDesignCanvasShortcuts({
   template,
   widthMm,
   heightMm,
-  selectedFieldKey,
   selectedField,
   editingInlineKey,
   isGestureActive,
@@ -48,7 +46,8 @@ export function useDesignCanvasShortcuts({
     if (studioMode !== 'design') return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return;
+      const focus = e.target instanceof Element ? e.target : document.activeElement;
+      if (e.defaultPrevented || focus?.closest('[role="dialog"], [role="alertdialog"], [role="menu"]')) return;
       if (e.key === 'Escape' && isGestureActive) {
         e.preventDefault();
         onCancelGesture();
@@ -90,10 +89,12 @@ export function useDesignCanvasShortcuts({
         return;
       }
 
+      const focusedFieldKey = focus?.closest('[data-editor-field-key]')?.getAttribute('data-editor-field-key');
+      const focusedField = focusedFieldKey ? template?.fields.find((field) => field.key === focusedFieldKey) : undefined;
       if (e.key === 'Delete' || e.key === 'Backspace') {
-        if (selectedFieldKey && onRemoveField) {
+        if (focusedField && onRemoveField) {
           e.preventDefault();
-          onRemoveField(selectedFieldKey);
+          onRemoveField(focusedField.key);
         }
         return;
       }
@@ -106,11 +107,11 @@ export function useDesignCanvasShortcuts({
 
       if (
         ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key) &&
-        selectedField &&
+        focusedField &&
         onUpdateTemplateFields &&
         template
       ) {
-        if (selectedField.locked) return;
+        if (focusedField.locked) return;
         e.preventDefault();
         const step = e.shiftKey ? 0.2 : e.altKey ? 5.0 : 1.0;
         let deltaX = 0;
@@ -120,16 +121,16 @@ export function useDesignCanvasShortcuts({
         if (e.key === 'ArrowUp') deltaY = -step;
         if (e.key === 'ArrowDown') deltaY = step;
 
-        const curX = selectedField.xMm ?? 0;
-        const curY = selectedField.yMm ?? 0;
-        const curW = selectedField.widthMm ?? 30;
-        const curH = selectedField.heightMm ?? 8;
+        const curX = focusedField.xMm ?? 0;
+        const curY = focusedField.yMm ?? 0;
+        const curW = focusedField.widthMm ?? 30;
+        const curH = focusedField.heightMm ?? 8;
 
         const nextX = Math.max(0, Math.min(widthMm - curW, Math.round((curX + deltaX) * 10) / 10));
         const nextY = Math.max(0, Math.min(heightMm - curH, Math.round((curY + deltaY) * 10) / 10));
 
         const nextFields = template.fields.map((f) =>
-          f.key === selectedField.key ? { ...f, xMm: nextX, yMm: nextY } : f
+          f.key === focusedField.key ? { ...f, xMm: nextX, yMm: nextY } : f
         );
         onCommitTemplateFields?.(nextFields);
         onUpdateTemplateFields(nextFields);
@@ -142,7 +143,6 @@ export function useDesignCanvasShortcuts({
     studioMode,
     editingInlineKey,
     isGestureActive,
-    selectedFieldKey,
     selectedField,
     canUndo,
     canRedo,

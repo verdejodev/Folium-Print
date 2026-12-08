@@ -1,10 +1,10 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { Dialog, Tabs } from 'radix-ui';
-import { motion } from 'motion/react';
 import {
   X,
   ShieldCheck,
   Download,
+  Upload,
   Trash2,
   Sparkles,
   AlertTriangle,
@@ -15,6 +15,7 @@ import {
 import {
   auditLocalStorage,
   exportFoliumBackup,
+  importFoliumBackup,
   purgeAllFoliumData,
   sanitizeTemplateDefinition,
   LocalStorageAuditReport,
@@ -44,6 +45,19 @@ export const PrivacySettingsModal: React.FC<PrivacySettingsModalProps> = ({
     return isOpen ? auditLocalStorage() : { items: [], totalBytes: 0 };
   }, [isOpen, reportTick]);
   const [confirmPurge, setConfirmPurge] = useState(false);
+  const backupInputRef = useRef<HTMLInputElement>(null);
+
+  const handleImportBackup = async (file: File) => {
+    try {
+      const text = await file.text();
+      const restored = importFoliumBackup(text);
+      setReportTick((t) => t + 1);
+      showToast(`Backup restaurado (${restored} registros). Recarregando...`);
+      setTimeout(() => window.location.reload(), 600);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Arquivo de backup inválido.');
+    }
+  };
 
   const handleExportBackup = () => {
     try {
@@ -103,17 +117,21 @@ export const PrivacySettingsModal: React.FC<PrivacySettingsModalProps> = ({
   };
 
   return (
-    <Dialog.Root open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+    <Dialog.Root
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) {
+          setConfirmPurge(false);
+          onClose();
+        }
+      }}
+    >
       <Dialog.Portal>
         <Dialog.Overlay className="fp-dialog-overlay" />
-        <div className="fp-dialog-positioner">
-          <Dialog.Content asChild>
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
-              className={`fp-dialog-content ${styles.privacyContent}`}
-            >
+        <Dialog.Content className={`fp-dialog-content ${styles.privacyContent}`}>
+              <Dialog.Description className="sr-only">
+                Auditoria de dados locais salvos no navegador e ferramentas de portabilidade e eliminação sob a LGPD.
+              </Dialog.Description>
               <div className={styles.header}>
                 <div className={styles.titleGroup}>
                   <div className={styles.iconBox}>
@@ -139,10 +157,10 @@ export const PrivacySettingsModal: React.FC<PrivacySettingsModalProps> = ({
                 <div className={styles.tabsBar}>
                   <Tabs.List aria-label="Seções de privacidade" className={styles.tabsList}>
                     <Tabs.Trigger value="storage" className={styles.tabTrigger}>
-                      Armazenamento no Host ({formatSize(report.totalBytes)})
+                      Armazenamento local ({formatSize(report.totalBytes)})
                     </Tabs.Trigger>
                     <Tabs.Trigger value="compliance" className={styles.tabTrigger}>
-                      Declaração Privacy by Design
+                      Conformidade e privacidade
                     </Tabs.Trigger>
                   </Tabs.List>
 
@@ -197,17 +215,41 @@ export const PrivacySettingsModal: React.FC<PrivacySettingsModalProps> = ({
                       title="Exportar todos os modelos e dados para backup (Portabilidade - Art. 18, V)"
                     >
                       <Download size={14} aria-hidden="true" />
-                      <span>Exportar Dados (Art. 18, V)</span>
+                      <span>Exportar backup (.json)</span>
                     </button>
+
+                    <button
+                      type="button"
+                      onClick={() => backupInputRef.current?.click()}
+                      className="btn-tactile fp-btn fp-btn--secondary"
+                      title="Restaurar um arquivo de backup exportado pelo Folium Print"
+                    >
+                      <Upload size={14} aria-hidden="true" />
+                      <span>Importar backup (.json)</span>
+                    </button>
+
+                    <input
+                      ref={backupInputRef}
+                      type="file"
+                      accept=".json,application/json"
+                      hidden
+                      aria-label="Selecionar arquivo de backup JSON"
+                      onChange={(e) => {
+                        const file = e.currentTarget.files?.[0];
+                        e.currentTarget.value = '';
+                        if (file) void handleImportBackup(file);
+                      }}
+                    />
 
                     <button
                       type="button"
                       onClick={handleSanitizeCustomTemplates}
                       className="btn-tactile fp-btn fp-btn--secondary"
+                      style={{ gridColumn: '1 / -1' }}
                       title="Varre e anonimiza CPFs, telefones e emails salvos em modelos de teste"
                     >
                       <Sparkles size={14} style={{ color: 'var(--feedback-warning)' }} aria-hidden="true" />
-                      <span>Sanitizar PII de Modelos</span>
+                      <span>Anonimizar dados sensíveis nos modelos</span>
                     </button>
                   </div>
 
@@ -267,13 +309,11 @@ export const PrivacySettingsModal: React.FC<PrivacySettingsModalProps> = ({
                       </li>
                       <li>
                         <strong>Não Compartilhamento (Art. 6º, VI):</strong> Nenhum dado preenchido nos formulários,
-                        etiquetas ou modelos é enviado a servidores externos. Na versão web em produção, apenas métricas
-                        agregadas e anônimas de acesso (sem cookies de rastreamento) são coletadas via Vercel Analytics;
-                        na versão desktop, não há telemetria.
+                        etiquetas ou modelos é enviado a servidores externos, nem no navegador nem no aplicativo desktop.
                       </li>
                       <li>
-                        <strong>Isolamento de Rede (CSP Estrito):</strong> Todas as fontes, vetores e scripts operam
-                        localmente (Zero External Requests).
+                        <strong>Isolamento de Rede:</strong> Todas as fontes, vetores e cálculos rodam
+                        localmente no dispositivo, sem requisições externas.
                       </li>
                       <li>
                         <strong>Papel do Operador:</strong> O usuário/empresa que opera a máquina é classificado
@@ -296,16 +336,14 @@ export const PrivacySettingsModal: React.FC<PrivacySettingsModalProps> = ({
               </Tabs.Root>
 
               <div className={styles.footer}>
-                <span className={styles.footerBrand}>Folium Print · LGPD Compliance &amp; Privacy by Design</span>
+                <span className={styles.footerBrand}>Folium Print · Dados locais e conformidade LGPD</span>
                 <Dialog.Close asChild>
                   <button type="button" className="btn-tactile fp-btn fp-btn--secondary">
                     Fechar
                   </button>
                 </Dialog.Close>
               </div>
-            </motion.div>
           </Dialog.Content>
-        </div>
       </Dialog.Portal>
     </Dialog.Root>
   );

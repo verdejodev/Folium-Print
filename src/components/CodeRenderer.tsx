@@ -45,7 +45,7 @@ export const BarcodeSvg: React.FC<BarcodeProps> = ({
         height,
         displayValue,
         fontSize,
-        font: 'JetBrains Mono, monospace',
+        font: 'Geist Mono, monospace',
         fontOptions: 'bold',
         textAlign: 'center',
         textPosition: 'bottom',

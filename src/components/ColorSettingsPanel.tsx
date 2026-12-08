@@ -33,6 +33,12 @@ export const ColorSettingsPanel: React.FC<ColorSettingsPanelProps> = ({
     onChangeAdjustments({ ...adjustments, ...preset });
   };
 
+  const isDefault =
+    adjustments.mode === 'rgb' &&
+    adjustments.brightness === 0 &&
+    adjustments.contrast === 0 &&
+    adjustments.saturation === 0;
+
   return (
     <div className={styles.section}>
       <div className={styles.sectionHead}>
@@ -43,8 +49,9 @@ export const ColorSettingsPanel: React.FC<ColorSettingsPanelProps> = ({
         <button
           type="button"
           onClick={handleReset}
+          disabled={isDefault}
           className="btn-tactile fp-btn fp-btn--ghost"
-          style={{ padding: '3px 6px', fontSize: '11px' }}
+          style={{ padding: '4px 8px', fontSize: '11px' }}
           title="Restaurar valores padrão de cor"
         >
           <RotateCcw size={12} aria-hidden="true" />
@@ -59,21 +66,25 @@ export const ColorSettingsPanel: React.FC<ColorSettingsPanelProps> = ({
         <div role="group" aria-labelledby={modeLabelId} className={styles.segmented} style={{ width: '100%', display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
           <button
             type="button"
+            aria-pressed={adjustments.mode === 'rgb'}
             onClick={() => handleModeChange('rgb')}
             className={`btn-tactile ${styles.segBtn} ${adjustments.mode === 'rgb' ? styles.segBtnActive : ''}`}
-            style={{ flexDirection: 'column', padding: '6px 8px', gap: '1px' }}
+            style={{ flexDirection: 'column', padding: '6px 8px', gap: '2px' }}
           >
             <span style={{ fontWeight: 600 }}>RGB Padrão</span>
-            <span style={{ fontSize: '9.5px', opacity: 0.75 }}>Telas e Digital</span>
+            <span style={{ fontSize: '11px', color: 'var(--foreground-secondary)' }}>Telas e Digital</span>
           </button>
           <button
             type="button"
+            aria-pressed={adjustments.mode === 'cmyk-simulated'}
             onClick={() => handleModeChange('cmyk-simulated')}
             className={`btn-tactile ${styles.segBtn} ${adjustments.mode === 'cmyk-simulated' ? styles.segBtnAccent : ''}`}
-            style={{ flexDirection: 'column', padding: '6px 8px', gap: '1px' }}
+            style={{ flexDirection: 'column', padding: '6px 8px', gap: '2px' }}
           >
             <span style={{ fontWeight: 600 }}>CMYK Simulado</span>
-            <span style={{ fontSize: '9.5px', opacity: 0.8 }}>Gamut FOGRA39 / Offset</span>
+            <span style={{ fontSize: '11px', color: adjustments.mode === 'cmyk-simulated' ? 'var(--accent-text)' : 'var(--foreground-secondary)' }}>
+              Impressão gráfica (Offset)
+            </span>
           </button>
         </div>
 
@@ -84,7 +95,7 @@ export const ColorSettingsPanel: React.FC<ColorSettingsPanelProps> = ({
               background: 'var(--accent-soft-bg)',
               border: '1px solid var(--accent-soft-border)',
               borderRadius: '6px',
-              fontSize: '10.5px',
+              fontSize: '11px',
               color: 'var(--foreground-primary)',
               lineHeight: 1.4,
             }}
@@ -161,32 +172,35 @@ export const ColorSettingsPanel: React.FC<ColorSettingsPanelProps> = ({
       </div>
 
       <div className={styles.fieldRow}>
-        <div className={styles.sectionTitle} style={{ fontSize: '10px' }}>
+        <div className={styles.sectionTitle} style={{ fontSize: '11px' }}>
           <Sparkles size={12} aria-hidden="true" />
           <span>Presets Rápidos de Impressão</span>
         </div>
         <div className={styles.grid3}>
           <button
             type="button"
-            onClick={() => applyPreset({ brightness: -5, contrast: 20, saturation: 0 })}
+            aria-pressed={adjustments.mode === 'rgb' && adjustments.brightness === -5 && adjustments.contrast === 20 && adjustments.saturation === 0}
+            onClick={() => applyPreset({ mode: 'rgb', brightness: -5, contrast: 20, saturation: 0 })}
             className="btn-tactile fp-btn fp-btn--secondary"
-            style={{ fontSize: '10px', padding: '5px 6px' }}
+            style={{ fontSize: '11px', padding: '6px 8px' }}
           >
             Preto Nítido
           </button>
           <button
             type="button"
-            onClick={() => applyPreset({ brightness: 15, contrast: -10, saturation: -25 })}
+            aria-pressed={adjustments.mode === 'rgb' && adjustments.brightness === 15 && adjustments.contrast === -10 && adjustments.saturation === -25}
+            onClick={() => applyPreset({ mode: 'rgb', brightness: 15, contrast: -10, saturation: -25 })}
             className="btn-tactile fp-btn fp-btn--secondary"
-            style={{ fontSize: '10px', padding: '5px 6px' }}
+            style={{ fontSize: '11px', padding: '6px 8px' }}
           >
             Econômico
           </button>
           <button
             type="button"
+            aria-pressed={adjustments.mode === 'cmyk-simulated' && adjustments.brightness === 0 && adjustments.contrast === 12 && adjustments.saturation === 25}
             onClick={() => applyPreset({ brightness: 0, contrast: 12, saturation: 25, mode: 'cmyk-simulated' })}
             className="btn-tactile fp-btn fp-btn--secondary"
-            style={{ fontSize: '10px', padding: '5px 6px' }}
+            style={{ fontSize: '11px', padding: '6px 8px' }}
           >
             Gráfica Viva
           </button>

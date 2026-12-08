@@ -114,6 +114,14 @@ const FOLIUM_STORAGE_METADATA: Record<string, { label: string; description: stri
     label: 'Impressora Padrão (Legado)',
     description: 'Identificador legado da impressora selecionada localmente.',
   },
+  'folium-workspace-scripts': {
+    label: 'Scripts da Área de Trabalho',
+    description: 'Rascunhos de automação salvos localmente para as sessões.',
+  },
+  'folium-print-history': {
+    label: 'Histórico de Impressões',
+    description: 'Trabalhos recentes enviados para o diálogo de impressão.',
+  },
 };
 
 const isFoliumStorageKey = (key: string): boolean => {
@@ -190,6 +198,30 @@ export const exportFoliumBackup = (): string => {
 
   backup.data = data;
   return JSON.stringify(backup, null, 2);
+};
+
+/**
+ * Restaura um backup exportado no formato folium-print-backup-v1 para o localStorage.
+ */
+export const importFoliumBackup = (rawJson: string): number => {
+  const parsed: unknown = JSON.parse(rawJson);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('Arquivo de backup inválido.');
+  }
+  const record = parsed as Record<string, unknown>;
+  if (record._schema !== 'folium-print-backup-v1' || !record.data || typeof record.data !== 'object' || Array.isArray(record.data)) {
+    throw new Error('Formato de backup não reconhecido (esperado folium-print-backup-v1).');
+  }
+  const data = record.data as Record<string, unknown>;
+  let restoredCount = 0;
+  for (const [key, value] of Object.entries(data)) {
+    if (!isFoliumStorageKey(key)) continue;
+    const serialized = typeof value === 'string' ? value : JSON.stringify(value);
+    if (serialized === null || serialized === undefined) continue;
+    localStorage.setItem(key, serialized);
+    restoredCount++;
+  }
+  return restoredCount;
 };
 
 /**

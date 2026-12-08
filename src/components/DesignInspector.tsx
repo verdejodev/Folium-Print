@@ -4,7 +4,6 @@ import { ExportFormat } from '../utils/templateFileIO';
 import { useTemplateImport } from '../hooks/useTemplateImport';
 import { FieldPropertiesSection } from '../features/inspector/FieldPropertiesSection';
 import { TemplatePropertiesSection } from '../features/inspector/TemplatePropertiesSection';
-import { TemplatePersistenceFooter } from '../features/inspector/TemplatePersistenceFooter';
 
 interface DesignInspectorProps {
   currentTemplate: Template;
@@ -13,9 +12,6 @@ interface DesignInspectorProps {
   onRemoveField: (key: string) => void;
   onDuplicateField: (field: TemplateField) => void;
   onUpdateTemplateProps: (updates: Partial<Template>) => void;
-  onSaveTemplate: () => void;
-  hasUnsavedChanges: boolean;
-  isCustom: boolean;
   onExportTemplate?: (format: ExportFormat) => void;
   onImportTemplate?: (templateDef: CustomTemplateDefinition) => void;
   showToast?: (message: string) => void;
@@ -28,9 +24,6 @@ export const DesignInspector: React.FC<DesignInspectorProps> = ({
   onRemoveField,
   onDuplicateField,
   onUpdateTemplateProps,
-  onSaveTemplate,
-  hasUnsavedChanges,
-  isCustom,
   onExportTemplate,
   onImportTemplate,
   showToast,
@@ -41,7 +34,7 @@ export const DesignInspector: React.FC<DesignInspectorProps> = ({
   });
 
   return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', userSelect: 'none', background: 'var(--surface-card)' }}>
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', background: 'var(--surface-card)' }}>
       <div style={{ flex: 1, overflowY: 'auto', padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
         {selectedField ? (
           <FieldPropertiesSection
@@ -59,12 +52,6 @@ export const DesignInspector: React.FC<DesignInspectorProps> = ({
           />
         )}
       </div>
-
-      <TemplatePersistenceFooter
-        hasUnsavedChanges={hasUnsavedChanges}
-        isCustom={isCustom}
-        onSaveTemplate={onSaveTemplate}
-      />
     </div>
   );
 };

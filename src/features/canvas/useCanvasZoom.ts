@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, RefObject } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback, RefObject } from 'react';
 import { MM_TO_PX } from '../../utils/units';
 
 export type ZoomMode = 'fit' | '100' | '150' | '200';
@@ -11,6 +11,23 @@ export function useCanvasZoom(
 ) {
   const [zoomMode, setZoomMode] = useState<ZoomMode>('fit');
   const [fitScale, setFitScale] = useState<number>(1);
+  const [isZoomTransitioning, setIsZoomTransitioning] = useState(false);
+  const zoomTransitionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleChangeZoomMode = useCallback((nextMode: ZoomMode) => {
+    setZoomMode(nextMode);
+    setIsZoomTransitioning(true);
+    if (zoomTransitionTimerRef.current) clearTimeout(zoomTransitionTimerRef.current);
+    zoomTransitionTimerRef.current = setTimeout(() => {
+      setIsZoomTransitioning(false);
+    }, 220);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (zoomTransitionTimerRef.current) clearTimeout(zoomTransitionTimerRef.current);
+    };
+  }, []);
 
   const targetWidthPx = widthMm * MM_TO_PX;
   const targetHeightPx = heightMm * MM_TO_PX;
@@ -56,5 +73,5 @@ export function useCanvasZoom(
     }
   }, [zoomMode, fitScale]);
 
-  return { zoomMode, setZoomMode, effectiveScale };
+  return { zoomMode, setZoomMode: handleChangeZoomMode, effectiveScale, isZoomTransitioning };
 }

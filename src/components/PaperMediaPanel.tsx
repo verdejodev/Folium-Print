@@ -9,6 +9,7 @@ interface PaperMediaPanelProps {
   selection: PaperSelection;
   onChangeSelection: (selection: PaperSelection) => void;
   documentDimensions: { widthMm: number; heightMm: number };
+  isThermal?: boolean;
 }
 
 const PAPER_TYPES: { id: PaperType; name: string; desc: string }[] = [
@@ -27,6 +28,7 @@ export const PaperMediaPanel: React.FC<PaperMediaPanelProps> = ({
   selection,
   onChangeSelection,
   documentDimensions,
+  isThermal = false,
 }) => {
   const handleTypeChange = (paperType: PaperType) => {
     onChangeSelection({ ...selection, paperType });
@@ -54,17 +56,17 @@ export const PaperMediaPanel: React.FC<PaperMediaPanelProps> = ({
 
   return (
     <div className={styles.section}>
-      <h3 className={styles.sectionTitle}>
+      <h2 className={styles.sectionTitle}>
         <FileText size={14} strokeWidth={2} aria-hidden="true" />
         <span>Papel, Mídia &amp; Substrato</span>
-      </h3>
+      </h2>
 
       <div
         className={styles.cardSubtle}
         style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px' }}
       >
         <div>
-          <span style={{ fontSize: '10px', color: 'var(--foreground-muted)', display: 'block' }}>
+          <span style={{ fontSize: '11px', color: 'var(--foreground-muted)', display: 'block' }}>
             Tamanho do Gabarito Atual
           </span>
           <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--foreground-primary)' }}>
@@ -84,15 +86,23 @@ export const PaperMediaPanel: React.FC<PaperMediaPanelProps> = ({
 
       <div className={styles.fieldRow}>
         <span style={{ fontSize: '11px', fontWeight: 500, color: 'var(--foreground-secondary)' }}>
-          Tipo de Substrato / Papel
+          Tipo de Substrato / Papel (Guia para Driver)
         </span>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '196px', overflowY: 'auto', paddingRight: '2px' }}>
+        {isThermal && (
+          <p className={styles.helperText} role="status">
+            Modelo térmico: o substrato permanece definido como Térmico Direto para compatibilidade com bobinas.
+          </p>
+        )}
+        <div role="group" aria-label="Tipo de Substrato" style={{ display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '196px', overflowY: 'auto', paddingRight: '2px' }}>
           {PAPER_TYPES.map((type) => {
             const isSelected = selection.paperType === type.id;
+            const isDisabled = isThermal && type.id !== 'termico';
             return (
               <button
                 key={type.id}
                 type="button"
+                aria-pressed={isSelected}
+                disabled={isDisabled}
                 onClick={() => handleTypeChange(type.id)}
                 className="btn-tactile"
                 style={{
@@ -105,13 +115,14 @@ export const PaperMediaPanel: React.FC<PaperMediaPanelProps> = ({
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '2px',
+                  opacity: isDisabled ? 0.45 : 1,
                 }}
               >
                 <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--foreground-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <span>{type.name}</span>
                   {isSelected && <Check size={13} style={{ color: 'var(--accent-primary)' }} aria-hidden="true" />}
                 </div>
-                <div style={{ fontSize: '10px', color: 'var(--foreground-muted)', lineHeight: 1.35 }}>
+                <div style={{ fontSize: '11px', color: 'var(--foreground-muted)', lineHeight: 1.35 }}>
                   {type.desc}
                 </div>
               </button>
@@ -130,11 +141,12 @@ export const PaperMediaPanel: React.FC<PaperMediaPanelProps> = ({
             {selection.weightGsm} g/m²
           </span>
         </div>
-        <div className={styles.grid4}>
+        <div role="group" aria-label="Gramatura do papel" className={styles.grid4}>
           {WEIGHT_OPTIONS.map((weight) => (
             <button
               key={weight}
               type="button"
+              aria-pressed={selection.weightGsm === weight}
               onClick={() => handleWeightChange(weight)}
               className={`btn-tactile fp-btn ${selection.weightGsm === weight ? 'fp-btn--primary' : 'fp-btn--secondary'}`}
               style={{ fontSize: '11px', padding: '5px 4px' }}
@@ -151,7 +163,7 @@ export const PaperMediaPanel: React.FC<PaperMediaPanelProps> = ({
       >
         <Info size={15} style={{ color: 'var(--accent-primary)', flexShrink: 0, marginTop: '1px' }} aria-hidden="true" />
         <div className={styles.helperText} style={{ color: 'var(--foreground-secondary)' }}>
-          {getOperationalHint()}
+          Configure o mesmo material no driver do sistema operacional. {getOperationalHint()}
         </div>
       </div>
     </div>

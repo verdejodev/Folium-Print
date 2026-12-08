@@ -14,50 +14,98 @@ export function Scripts({ scripts, onChange }: { scripts: WorkspaceScript[]; onC
   const [selected, setSelected] = useState(scripts[0]?.id ?? '');
   const [testBase, setTestBase] = useState('');
   const [output, setOutput] = useState('');
-  const script = scripts.find((item) => item.id === selected);
+  const [copied, setCopied] = useState(false);
+  const script = scripts.find((item) => item.id === selected) ?? scripts[0];
 
   function addScript() {
     const id = createSafeId('script');
-    onChange([...scripts, { id, name: 'novo-script.js', code: '' }]);
+    onChange([...scripts, { id, name: 'novo-rascunho.js', code: '' }]);
     setSelected(id);
   }
 
   function updateScript(patch: Partial<WorkspaceScript>) {
-    onChange(scripts.map((item) => item.id === selected ? { ...item, ...patch } : item));
+    if (!script) return;
+    onChange(scripts.map((item) => (item.id === script.id ? { ...item, ...patch } : item)));
+  }
+
+  function removeSelectedScript() {
+    if (!script) return;
+    const remaining = scripts.filter((item) => item.id !== script.id);
+    onChange(remaining);
+    setSelected(remaining[0]?.id ?? '');
+  }
+
+  function copyOutput() {
+    if (!output || !navigator.clipboard?.writeText) return;
+    void navigator.clipboard.writeText(output).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    }, () => {});
   }
 
   return (
     <>
-      <PageHeader title="Scripts e Automação" description="Edite rascunhos locais e teste o cálculo de dígito verificador SSCC.">
-        <button type="button" className={styles.primary} onClick={addScript}>+ Novo script</button>
+      <PageHeader title="Rascunhos e Utilitário SSCC" description="Salve anotações de script localmente no dispositivo e calcule o dígito verificador SSCC.">
+        <button type="button" className={styles.primary} onClick={addScript}>+ Novo rascunho</button>
       </PageHeader>
       <div className={styles.scriptsLayout}>
-        <aside className={styles.card} aria-label="Scripts do projeto">
-          <h2>Scripts do projeto ({scripts.length})</h2>
-          <div className={styles.tabs}>
-            {scripts.map((item) => <button type="button" key={item.id} aria-current={selected === item.id} onClick={() => setSelected(item.id)}>{item.name || 'Sem nome'}</button>)}
+        <aside className={styles.card} aria-label="Rascunhos salvos">
+          <h2>Rascunhos ({scripts.length})</h2>
+          <div className={styles.tabs} role="tablist" aria-label="Selecionar rascunho" aria-orientation="vertical">
+            {scripts.map((item) => (
+              <button
+                type="button"
+                role="tab"
+                key={item.id}
+                aria-selected={script?.id === item.id}
+                onClick={() => setSelected(item.id)}
+              >
+                {item.name || 'Sem nome'}
+              </button>
+            ))}
           </div>
-          {!scripts.length && <small>Nenhum rascunho nesta sessão.</small>}
+          {!scripts.length && <small>Nenhum rascunho salvo localmente.</small>}
         </aside>
         <div className={styles.stack}>
-          <section className={styles.codeCard} aria-label="Editor de código">
-            <header>
-              {script ? <input aria-label="Nome do script" value={script.name}
-                onChange={(event) => updateScript({ name: event.target.value })} /> : 'Editor de código'}
+          <section className={styles.codeCard} aria-label="Editor de rascunho">
+            <header className={styles.row}>
+              {script ? (
+                <>
+                  <input
+                    aria-label="Nome do rascunho"
+                    value={script.name}
+                    onChange={(event) => updateScript({ name: event.target.value })}
+                  />
+                  <button type="button" className={styles.button} onClick={removeSelectedScript}>
+                    Excluir
+                  </button>
+                </>
+              ) : (
+                <span>Editor de rascunho</span>
+              )}
             </header>
-            <textarea aria-label="Código do script" spellCheck={false} value={script?.code ?? ''} disabled={!script}
-              placeholder={script ? '// Escreva seu script' : 'Crie um script para começar.'}
-              onChange={(event) => updateScript({ code: event.target.value })} />
+            <textarea
+              aria-label="Conteúdo do rascunho"
+              spellCheck={false}
+              value={script?.code ?? ''}
+              disabled={!script}
+              placeholder={script ? '// Anote suas fórmulas ou regras aqui' : 'Crie um rascunho para começar.'}
+              onChange={(event) => updateScript({ code: event.target.value })}
+            />
           </section>
           <section className={styles.card}>
-            <h2>Console de saída</h2>
-            <p className={styles.muted}>O teste usa o cálculo SSCC integrado. Os rascunhos de código não são executados pelo aplicativo.</p>
+            <h2>Dígito verificador SSCC</h2>
+            <p className={styles.muted}>Informe os 17 primeiros dígitos para calcular o verificador Módulo 10 integrado ao Folium Print.</p>
             <form className={styles.actions} onSubmit={(event) => {
               event.preventDefault();
-              setOutput(/^\d{17}$/.test(testBase) ? `(00)${testBase}${modulo10(testBase)}` : 'Informe os 17 dígitos antes do verificador.');
+              setCopied(false);
+              setOutput(/^\d{17}$/.test(testBase) ? `(00)${testBase}${modulo10(testBase)}` : 'Informe os 17 dígitos numéricos antes do verificador.');
             }}>
               <Field label="Base SSCC (17 dígitos)" value={testBase} inputMode="numeric" maxLength={17} onChange={(event) => setTestBase(event.target.value)} />
-              <button type="submit">Executar teste</button>
+              <button type="submit">Calcular dígito SSCC</button>
+              {output && /^\(00\)/.test(output) && (
+                <button type="button" onClick={copyOutput}>{copied ? 'Copiado!' : 'Copiar'}</button>
+              )}
             </form>
             {output && <output className={styles.output}>{output}</output>}
           </section>

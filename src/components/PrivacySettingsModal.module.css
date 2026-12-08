@@ -40,14 +40,28 @@
 }
 
 .closeBtn {
-  padding: 4px;
+  min-width: 32px;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
   border-radius: var(--radius-xs);
   color: var(--foreground-muted);
 }
 
-.closeBtn:hover {
-  color: var(--foreground-primary);
-  background: var(--surface-subtle);
+@media (max-width: 767px), (pointer: coarse) {
+  .closeBtn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .closeBtn:hover {
+    color: var(--foreground-primary);
+    background: var(--surface-subtle);
+  }
 }
 
 .tabsBar {
@@ -77,8 +91,10 @@
   transition: color var(--duration-instant) var(--ease-out), background-color var(--duration-instant) var(--ease-out);
 }
 
-.tabTrigger:hover {
-  color: var(--foreground-primary);
+@media (hover: hover) and (pointer: fine) {
+  .tabTrigger:hover {
+    color: var(--foreground-primary);
+  }
 }
 
 .tabTrigger[data-state="active"] {
@@ -167,8 +183,10 @@
   border-top: 0;
 }
 
-.tableRow:hover {
-  background: var(--surface-elevated);
+@media (hover: hover) and (pointer: fine) {
+  .tableRow:hover {
+    background: var(--surface-elevated);
+  }
 }
 
 .rowMeta {

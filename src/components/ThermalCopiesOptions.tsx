@@ -15,9 +15,10 @@ export const ThermalCopiesOptions: React.FC<ThermalCopiesOptionsProps> = ({
   onChangeCopies,
   onChangeHideSingleCopy,
 }) => {
+  const [draft, setDraft] = React.useState<string | null>(null);
   const copiesInputId = useId();
   return (
-    <div className={styles.card} style={{ userSelect: 'none' }}>
+    <div className={styles.card}>
       <div className={styles.sectionHead}>
         <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--foreground-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
           <Copy size={14} strokeWidth={1.8} style={{ color: 'var(--accent-primary)' }} aria-hidden="true" />
@@ -48,7 +49,6 @@ export const ThermalCopiesOptions: React.FC<ThermalCopiesOptionsProps> = ({
               type="button"
               onClick={() => onChangeCopies(Math.max(1, copies - 1))}
               disabled={copies <= 1}
-              className="btn-tactile"
               style={{
                 height: '100%',
                 width: '32px',
@@ -70,8 +70,21 @@ export const ThermalCopiesOptions: React.FC<ThermalCopiesOptionsProps> = ({
               type="number"
               min={1}
               max={999}
-              value={copies}
-              onChange={(e) => onChangeCopies(Math.max(1, Math.min(999, Number(e.target.value) || 1)))}
+              value={draft !== null ? draft : String(copies)}
+              onFocus={() => setDraft(String(copies))}
+              onChange={(e) => {
+                const raw = e.target.value;
+                setDraft(raw);
+                const parsed = Number(raw);
+                if (Number.isFinite(parsed) && parsed >= 1) {
+                  onChangeCopies(Math.min(999, Math.round(parsed)));
+                }
+              }}
+              onBlur={(e) => {
+                const parsed = Number(e.target.value);
+                onChangeCopies(Number.isFinite(parsed) && parsed >= 1 ? Math.min(999, Math.round(parsed)) : 1);
+                setDraft(null);
+              }}
               className="clean-number-input"
               style={{
                 flex: 1,
@@ -82,13 +95,11 @@ export const ThermalCopiesOptions: React.FC<ThermalCopiesOptionsProps> = ({
                 fontWeight: 600,
                 background: 'transparent',
                 border: 0,
-                outline: 'none',
               }}
             />
             <button
               type="button"
               onClick={() => onChangeCopies(Math.min(999, copies + 1))}
-              className="btn-tactile"
               style={{
                 height: '100%',
                 width: '32px',
@@ -107,15 +118,17 @@ export const ThermalCopiesOptions: React.FC<ThermalCopiesOptionsProps> = ({
           </div>
         </div>
 
-        <div className={styles.segmented} style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))' }}>
+        <div role="group" aria-label="Atalhos de quantidade de cópias" className={styles.segmented} style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))' }}>
           {[1, 2, 3, 5, 10, 20].map((qty) => {
             const isSelected = copies === qty;
             return (
               <button
                 key={qty}
                 type="button"
+                aria-pressed={isSelected}
+                aria-label={`Definir ${qty} ${qty === 1 ? 'cópia' : 'cópias'}`}
                 onClick={() => onChangeCopies(qty)}
-                style={{ fontFamily: 'var(--font-mono)', fontSize: '10.5px', height: '24px' }}
+                style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', height: '26px' }}
                 className={`btn-tactile ${styles.segBtn} ${isSelected ? styles.segBtnActive : ''}`}
               >
                 {qty}

@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
+import { DURATION, SPRING_INDICATOR } from '../../styles/motionTokens';
 import { jobStatus, type PrintJob } from './printJobs';
 import { PageHeader } from './WorkspaceUi';
 import styles from './Workspace.module.css';
@@ -10,7 +12,7 @@ const filters = {
   errors: { label: 'Com erro', matches: (job: PrintJob) => job.status === 'error' },
 };
 
-export function FilaDeImpressao({ jobs, paused, onPause, onClear, onCancel, onPrioritize, onRetry }: {
+export function FilaDeImpressao({ jobs, paused, onPause, onClear, onCancel, onPrioritize, onRetry, onPreparePrint }: {
   jobs: PrintJob[];
   paused: boolean;
   onPause: () => void;
@@ -18,7 +20,10 @@ export function FilaDeImpressao({ jobs, paused, onPause, onClear, onCancel, onPr
   onCancel: (id: string) => void;
   onPrioritize: (id: string) => void;
   onRetry: (job: PrintJob) => void;
+  onPreparePrint: () => void;
 }) {
+  const reduceMotion = useReducedMotion();
+  const allFilter = useRef<HTMLButtonElement>(null);
   const [filter, setFilter] = useState<keyof typeof filters>('all');
   const opening = jobs.find((job) => job.status === 'opening');
   const shown = jobs.filter(filters[filter].matches).slice().reverse();
@@ -37,14 +42,29 @@ export function FilaDeImpressao({ jobs, paused, onPause, onClear, onCancel, onPr
           <progress aria-label="Preparando diálogo de impressão" />
         </section>}
         {paused && <p role="status" className={styles.muted}>Fila pausada. Trabalhos pendentes aguardam a retomada.</p>}
-        <div className={styles.filters} aria-label="Filtrar trabalhos">
-          {(Object.keys(filters) as Array<keyof typeof filters>).map((key) => (
-            <button type="button" key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>
-              {filters[key].label} ({jobs.filter(filters[key].matches).length})
-            </button>
-          ))}
-        </div>
-        <section className={styles.tableCard}>
+        {jobs.length > 0 && (
+          <LayoutGroup id="queue-filters">
+            <div className={styles.filters} role="group" aria-label="Filtrar trabalhos">
+              {(Object.keys(filters) as Array<keyof typeof filters>).map((key) => {
+                const isPressed = filter === key;
+                return (
+                  <button type="button" key={key} ref={key === 'all' ? allFilter : undefined} aria-pressed={isPressed} onClick={() => setFilter(key)}>
+                    {isPressed && (
+                      <motion.span
+                        layoutId={reduceMotion ? undefined : 'queue-filter-active'}
+                        className={styles.filterActivePill}
+                        aria-hidden="true"
+                        transition={reduceMotion ? { duration: DURATION.instant } : SPRING_INDICATOR}
+                      />
+                    )}
+                    {filters[key].label} ({jobs.filter(filters[key].matches).length})
+                  </button>
+                );
+              })}
+            </div>
+          </LayoutGroup>
+        )}
+        {shown.length > 0 ? <section className={styles.tableCard}>
           <div className={styles.tableScroll} role="region" aria-label="Trabalhos de impressão" tabIndex={0}>
             <table className={styles.table}>
               <thead><tr>{['Trabalho / Modelo', 'Impressora configurada', 'Qtd.', 'Horário', 'Status', 'Ação'].map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
@@ -70,8 +90,15 @@ export function FilaDeImpressao({ jobs, paused, onPause, onClear, onCancel, onPr
               </tbody>
             </table>
           </div>
-          {!shown.length && <p className={styles.empty}>Nenhum trabalho para exibir.</p>}
-        </section>
+        </section> : (
+          <section className={styles.card}>
+            <h2>{jobs.length ? 'Nenhum trabalho neste filtro' : 'Nenhum trabalho nesta sessão'}</h2>
+            <div className={styles.actions}>
+              {jobs.length ? <button type="button" onClick={() => { setFilter('all'); allFilter.current?.focus(); }}>Ver todos</button>
+                : <button type="button" className={styles.primary} onClick={onPreparePrint}>Preparar impressão</button>}
+            </div>
+          </section>
+        )}
         <p className={styles.muted}>A fila registra a abertura do diálogo. A impressão física é confirmada pelo sistema ou pela impressora.</p>
       </div>
     </>

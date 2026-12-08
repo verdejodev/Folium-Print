@@ -20,6 +20,8 @@ export const TemplatePropertiesSection: React.FC<TemplatePropertiesSectionProps>
   onImportFile,
 }) => {
   const [exportFormat, setExportFormat] = useState<ExportFormat>('json');
+  const [widthDraft, setWidthDraft] = useState<string | null>(null);
+  const [heightDraft, setHeightDraft] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const tplNameId = useId();
   const tplDescId = useId();
@@ -35,7 +37,7 @@ export const TemplatePropertiesSection: React.FC<TemplatePropertiesSectionProps>
         </span>
         <div className={styles.cardSubtle}>
           <div className={styles.fieldRow}>
-            <label htmlFor={tplNameId} style={{ fontSize: '10px', color: 'var(--foreground-muted)' }}>
+            <label htmlFor={tplNameId} style={{ fontSize: '11px', color: 'var(--foreground-muted)' }}>
               Nome de Exibição
             </label>
             <input
@@ -49,7 +51,7 @@ export const TemplatePropertiesSection: React.FC<TemplatePropertiesSectionProps>
           </div>
 
           <div className={styles.fieldRow}>
-            <label htmlFor={tplDescId} style={{ fontSize: '10px', color: 'var(--foreground-muted)' }}>
+            <label htmlFor={tplDescId} style={{ fontSize: '11px', color: 'var(--foreground-muted)' }}>
               Descrição Breve
             </label>
             <input
@@ -68,7 +70,7 @@ export const TemplatePropertiesSection: React.FC<TemplatePropertiesSectionProps>
         <span className={styles.sectionTitle}>Dimensões da Etiqueta (mm)</span>
         <div className={`${styles.cardSubtle} ${styles.grid2}`}>
           <div className={styles.fieldRow}>
-            <label htmlFor={tplWidthId} style={{ fontSize: '10px', color: 'var(--foreground-muted)' }}>
+            <label htmlFor={tplWidthId} style={{ fontSize: '11px', color: 'var(--foreground-muted)' }}>
               Largura
             </label>
             <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
@@ -78,26 +80,39 @@ export const TemplatePropertiesSection: React.FC<TemplatePropertiesSectionProps>
                 step="1"
                 min="20"
                 max="300"
-                value={currentTemplate.dimensions.widthMm}
-                onChange={(e) =>
+                value={widthDraft !== null ? widthDraft : String(currentTemplate.dimensions.widthMm)}
+                onFocus={() => setWidthDraft(String(currentTemplate.dimensions.widthMm))}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  setWidthDraft(raw);
+                  const parsed = parseFloat(raw);
+                  if (Number.isFinite(parsed) && parsed >= 20 && parsed <= 300) {
+                    onUpdateTemplateProps({
+                      dimensions: { ...currentTemplate.dimensions, widthMm: parsed },
+                    });
+                  }
+                }}
+                onBlur={(e) => {
+                  const parsed = parseFloat(e.target.value);
+                  const clamped = Number.isFinite(parsed)
+                    ? Math.max(20, Math.min(300, parsed))
+                    : currentTemplate.dimensions.widthMm;
                   onUpdateTemplateProps({
-                    dimensions: {
-                      ...currentTemplate.dimensions,
-                      widthMm: Math.max(20, parseFloat(e.target.value) || 20),
-                    },
-                  })
-                }
+                    dimensions: { ...currentTemplate.dimensions, widthMm: clamped },
+                  });
+                  setWidthDraft(null);
+                }}
                 className="fp-input clean-number-input"
                 style={{ fontFamily: 'var(--font-mono)', paddingRight: '28px' }}
               />
-              <span style={{ position: 'absolute', right: '8px', fontSize: '10px', fontFamily: 'var(--font-mono)', color: 'var(--foreground-muted)', pointerEvents: 'none' }}>
+              <span style={{ position: 'absolute', right: '8px', fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--foreground-muted)', pointerEvents: 'none' }}>
                 mm
               </span>
             </div>
           </div>
 
           <div className={styles.fieldRow}>
-            <label htmlFor={tplHeightId} style={{ fontSize: '10px', color: 'var(--foreground-muted)' }}>
+            <label htmlFor={tplHeightId} style={{ fontSize: '11px', color: 'var(--foreground-muted)' }}>
               Altura
             </label>
             <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
@@ -107,19 +122,32 @@ export const TemplatePropertiesSection: React.FC<TemplatePropertiesSectionProps>
                 step="1"
                 min="15"
                 max="300"
-                value={currentTemplate.dimensions.heightMm}
-                onChange={(e) =>
+                value={heightDraft !== null ? heightDraft : String(currentTemplate.dimensions.heightMm)}
+                onFocus={() => setHeightDraft(String(currentTemplate.dimensions.heightMm))}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  setHeightDraft(raw);
+                  const parsed = parseFloat(raw);
+                  if (Number.isFinite(parsed) && parsed >= 15 && parsed <= 300) {
+                    onUpdateTemplateProps({
+                      dimensions: { ...currentTemplate.dimensions, heightMm: parsed },
+                    });
+                  }
+                }}
+                onBlur={(e) => {
+                  const parsed = parseFloat(e.target.value);
+                  const clamped = Number.isFinite(parsed)
+                    ? Math.max(15, Math.min(300, parsed))
+                    : currentTemplate.dimensions.heightMm;
                   onUpdateTemplateProps({
-                    dimensions: {
-                      ...currentTemplate.dimensions,
-                      heightMm: Math.max(15, parseFloat(e.target.value) || 15),
-                    },
-                  })
-                }
+                    dimensions: { ...currentTemplate.dimensions, heightMm: clamped },
+                  });
+                  setHeightDraft(null);
+                }}
                 className="fp-input clean-number-input"
                 style={{ fontFamily: 'var(--font-mono)', paddingRight: '28px' }}
               />
-              <span style={{ position: 'absolute', right: '8px', fontSize: '10px', fontFamily: 'var(--font-mono)', color: 'var(--foreground-muted)', pointerEvents: 'none' }}>
+              <span style={{ position: 'absolute', right: '8px', fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--foreground-muted)', pointerEvents: 'none' }}>
                 mm
               </span>
             </div>

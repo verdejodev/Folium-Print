@@ -10,6 +10,7 @@ interface Props {
 interface State {
   hasError: boolean;
   error: Error | null;
+  confirmReset: boolean;
 }
 
 /**
@@ -19,10 +20,11 @@ export class ErrorBoundary extends Component<Props, State> {
   public state: State = {
     hasError: false,
     error: null,
+    confirmReset: false,
   };
 
   public static getDerivedStateFromError(error: Error): State {
-    return { hasError: true, error };
+    return { hasError: true, error, confirmReset: false };
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
@@ -73,14 +75,33 @@ export class ErrorBoundary extends Component<Props, State> {
                 <RefreshCw size={14} aria-hidden="true" />
                 <span>Recarregar Aplicação</span>
               </button>
-              <button
-                type="button"
-                onClick={this.handleResetData}
-                className="btn-tactile fp-btn fp-btn--secondary"
-                title="Restaura os modelos padrão se houver corrupção local"
-              >
-                <span>Restaurar Padrões</span>
-              </button>
+              {this.state.confirmReset ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={this.handleResetData}
+                    className="btn-tactile fp-btn fp-btn--danger"
+                  >
+                    <span>Confirmar exclusão total</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => this.setState({ confirmReset: false })}
+                    className="btn-tactile fp-btn fp-btn--secondary"
+                  >
+                    <span>Cancelar</span>
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => this.setState({ confirmReset: true })}
+                  className="btn-tactile fp-btn fp-btn--secondary"
+                  title="Apaga todos os dados salvos localmente se houver corrupção"
+                >
+                  <span>Apagar dados locais</span>
+                </button>
+              )}
             </div>
           </div>
         </main>

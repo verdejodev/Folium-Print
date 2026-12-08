@@ -30,10 +30,10 @@ export const CropMarksPanel: React.FC<CropMarksPanelProps> = ({
   return (
     <div className={styles.section}>
       <div className={styles.sectionHead}>
-        <h3 className={styles.sectionTitle}>
+        <h2 className={styles.sectionTitle}>
           <Scissors size={14} strokeWidth={2} aria-hidden="true" />
           <span>Marcas de Corte</span>
-        </h3>
+        </h2>
         <Switch.Root
           checked={settings.enabled}
           onCheckedChange={handleToggleEnabled}
@@ -55,14 +55,15 @@ export const CropMarksPanel: React.FC<CropMarksPanelProps> = ({
                 {settings.bleedMm} mm
               </span>
             </div>
-            <div className={styles.grid4}>
+            <div role="group" aria-label="Sangria (Bleed)" className={styles.grid4}>
               {[0, 1.5, 2, 3].map((val) => (
                 <button
                   key={val}
                   type="button"
+                  aria-pressed={settings.bleedMm === val}
                   onClick={() => handleUpdate({ bleedMm: val })}
                   className={`btn-tactile fp-btn ${settings.bleedMm === val ? 'fp-btn--primary' : 'fp-btn--secondary'}`}
-                  style={{ fontSize: '10.5px', padding: '5px 4px' }}
+                  style={{ fontSize: '11px', padding: '5px 4px' }}
                 >
                   {val === 0 ? 'Sem sangria' : `${val} mm`}
                 </button>
@@ -83,7 +84,7 @@ export const CropMarksPanel: React.FC<CropMarksPanelProps> = ({
                 <div style={{ fontSize: '11.5px', fontWeight: 500, color: 'var(--foreground-primary)' }}>
                   Alvos de Registro
                 </div>
-                <div style={{ fontSize: '10px', color: 'var(--foreground-muted)' }}>
+                <div style={{ fontSize: '11px', color: 'var(--foreground-muted)' }}>
                   Cruzetas nos eixos centrais
                 </div>
               </div>
@@ -108,7 +109,7 @@ export const CropMarksPanel: React.FC<CropMarksPanelProps> = ({
                   <div style={{ fontSize: '11.5px', fontWeight: 500, color: 'var(--foreground-primary)' }}>
                     Marcas na Grade Interna
                   </div>
-                  <div style={{ fontSize: '10px', color: 'var(--foreground-muted)' }}>
+                  <div style={{ fontSize: '11px', color: 'var(--foreground-muted)' }}>
                     Traços entre cada etiqueta/cartão
                   </div>
                 </div>

@@ -1,43 +1,62 @@
-.dock {
-  padding: 4px 8px;
+.dock, .inlineTools {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 2px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border-default);
-  box-shadow: var(--shadow-md);
-  user-select: none;
+  gap: 4px;
+}
+
+.addMenu {
+  display: none;
 }
 
 .dockBtn {
-  padding: 6px 10px;
+  min-height: 34px;
+  padding: 6px 8px;
   border-radius: var(--radius-pill);
   color: var(--foreground-secondary);
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
 }
 
-.dockBtn:hover {
-  color: var(--foreground-primary);
-  background: rgba(20, 20, 19, 0.055);
+.selectionGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lockIconWrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dockBtn:hover {
+    color: var(--foreground-primary);
+    background: rgba(20, 20, 19, 0.055);
+  }
 }
 
 .dockIconBtn {
+  min-width: 34px;
+  min-height: 34px;
   padding: 6px;
-  border-radius: var(--radius-pill);
+  border-radius: 8px;
   color: var(--foreground-secondary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
-.dockIconBtn:hover:not(:disabled) {
-  color: var(--foreground-primary);
-  background: rgba(20, 20, 19, 0.055);
+@media (hover: hover) and (pointer: fine) {
+  .dockIconBtn:hover:not(:disabled) {
+    color: var(--foreground-primary);
+    background: rgba(20, 20, 19, 0.055);
+  }
 }
 
 .dockIconBtn:disabled {
@@ -54,9 +73,11 @@
   color: var(--feedback-error);
 }
 
-.dockIconBtnDanger:hover {
-  background: var(--feedback-error-bg);
-  color: var(--feedback-error);
+@media (hover: hover) and (pointer: fine) {
+  .dockIconBtnDanger:hover {
+    background: var(--feedback-error-bg);
+    color: var(--feedback-error);
+  }
 }
 
 .divider {
@@ -67,8 +88,103 @@
   flex-shrink: 0;
 }
 
-@media (max-width: 639px) {
-  .label {
+.menu {
+  z-index: 65;
+  min-width: 172px;
+  padding: 4px;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  background: var(--surface-card);
+  color: var(--foreground-primary);
+  box-shadow: var(--shadow-md);
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+}
+
+.menu[data-state="open"] {
+  animation: fpMenuIn var(--duration-snappy) var(--ease-out) forwards;
+}
+
+.menu[data-state="closed"] {
+  animation: fpMenuOut var(--duration-instant) var(--ease-out) forwards;
+}
+
+@keyframes fpMenuIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes fpMenuOut {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu[data-state="open"] {
+    animation: fpMenuFadeIn var(--duration-instant) ease forwards;
+  }
+
+  .menu[data-state="closed"] {
+    animation: fpMenuFadeOut 100ms ease forwards;
+  }
+}
+
+@keyframes fpMenuFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fpMenuFadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 14px;
+  outline: none;
+  user-select: none;
+  cursor: default;
+}
+
+.menuItem[data-highlighted] {
+  background: var(--surface-elevated);
+  outline: 1px solid var(--border-strong);
+  outline-offset: -1px;
+}
+
+.menuItem[data-disabled] {
+  opacity: 0.5;
+}
+
+@media (max-width: 1199px) {
+  .inlineTools {
     display: none;
+  }
+
+  .addMenu {
+    display: block;
+  }
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .menuItem {
+    min-height: 44px;
   }
 }

@@ -168,14 +168,20 @@ export function useTemplateDesigner({
 
   const handleUpdateField = useCallback(
     (key: string, updates: Partial<TemplateField>) => {
-      if (!currentTemplate) return;
-      const nextFields = currentTemplate.fields.map((f) =>
-        f.key === key ? { ...f, ...updates } : f
+      const field = currentTemplate?.fields.find((field) => field.key === key);
+      if (!currentTemplate || !field) return;
+      const nextFields = currentTemplate.fields.map((field) =>
+        field.key === key ? { ...field, ...updates } : field
       );
+      const usesPreviousDefault = formData[key] === (field.defaultValue ?? '');
+      const nextFormData = updates.defaultValue !== undefined && usesPreviousDefault
+        ? { ...formData, [key]: updates.defaultValue }
+        : formData;
       updateCurrentTemplateFields(nextFields);
-      pushSnapshot(nextFields);
+      if (nextFormData !== formData) setFormData(nextFormData);
+      pushSnapshot(nextFields, {}, nextFormData);
     },
-    [currentTemplate, updateCurrentTemplateFields, pushSnapshot]
+    [currentTemplate, formData, setFormData, updateCurrentTemplateFields, pushSnapshot]
   );
 
   const handleUpdateTemplateProps = useCallback(

@@ -1,13 +1,14 @@
 import React, { useState, useRef, useEffect, useCallback, Suspense, lazy } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { DURATION, EASE_OUT } from './styles/motionTokens';
 import { Tooltip } from 'radix-ui';
 import styles from './App.module.css';
 import shellStyles from './components/HomeV2.module.css';
 import workspaceStyles from './features/workspace/Workspace.module.css';
 import type { WorkspacePage } from './router/workspacePages';
 import { WorkspaceSidebar } from './components/WorkspaceSidebar';
-import { EditorDeEtiquetas } from './features/workspace/EditorDeEtiquetas';
-import { Imprimir } from './features/workspace/Imprimir';
+import { EditorDeEtiquetas, type EditorPanel } from './features/workspace/EditorDeEtiquetas';
+import { Imprimir, type PrintAdjustment } from './features/workspace/Imprimir';
 import { FonteDeDados } from './features/workspace/FonteDeDados';
 import { Impressoras } from './features/workspace/Impressoras';
 import { FilaDeImpressao } from './features/workspace/FilaDeImpressao';
@@ -22,7 +23,12 @@ import { countCopies, type PrintJob } from './features/workspace/printJobs';
 import { encodeGs1 } from './features/workspace/identifiers';
 import { getDefaultFormData } from './templates';
 import { Template, TemplateFormData, CustomTemplateDefinition } from './types/template';
-import { UnifiedToolbar } from './components/UnifiedToolbar';
+import { StudioFloatingDock } from './components/StudioFloatingDock';
+import { PaperMediaPanel } from './components/PaperMediaPanel';
+import { ColorSettingsPanel } from './components/ColorSettingsPanel';
+import { CropMarksPanel } from './components/CropMarksPanel';
+import { CalibrationPanel } from './components/CalibrationPanel';
+import { SheetGridOptions } from './components/SheetGridOptions';
 import { StudioCanvas } from './components/StudioCanvas';
 import { InspectorPanel, InspectorTab } from './components/InspectorPanel';
 import { HomeV2 } from './components/HomeV2';
@@ -35,6 +41,7 @@ import { usePrintSettings } from './hooks/usePrintSettings';
 import { useTemplateDesigner } from './hooks/useTemplateDesigner';
 import { useToast } from './hooks/useToast';
 import { readStoredTemplates } from './utils/customTemplatesStorage';
+import { createDynamicRenderer } from './utils/dynamicRenderer';
 import { triggerBlobDownload } from './infrastructure/web/webFileAdapter';
 import { webSettingsStore } from './infrastructure/web/settingsStore';
 import {
@@ -43,6 +50,50 @@ import {
   createSafeId,
   duplicateTemplateDefinition,
 } from './domain/template/templateFactory';
+
+const SCRIPTS_STORAGE_KEY = 'folium-workspace-scripts';
+const PRINT_HISTORY_KEY = 'folium-print-history';
+
+function loadStoredScripts(): WorkspaceScript[] {
+  try {
+    const raw = localStorage.getItem(SCRIPTS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is WorkspaceScript =>
+          Boolean(item && typeof item === 'object' && typeof (item as WorkspaceScript).id === 'string' && typeof (item as WorkspaceScript).name === 'string')
+        )
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+type PersistedPrintJob = Omit<PrintJob, 'template'> & { template: CustomTemplateDefinition };
+
+function loadPrintHistory(): PrintJob[] {
+  try {
+    const raw = localStorage.getItem(PRINT_HISTORY_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.slice(-20).flatMap((item): PrintJob[] => {
+      if (!item || typeof item !== 'object') return [];
+      const job = item as PersistedPrintJob;
+      if (!job.id || !job.template?.dimensions || !Array.isArray(job.records)) return [];
+      return [{
+        ...job,
+        status: job.status === 'queued' || job.status === 'opening' ? 'cancelled' : job.status,
+        template: {
+          ...job.template,
+          render: createDynamicRenderer(job.template),
+        },
+      }];
+    });
+  } catch {
+    return [];
+  }
+}
 
 const ShortcutsModal = lazy(() =>
   import('./components/ShortcutsModal').then((m) => ({ default: m.ShortcutsModal }))
@@ -74,7 +125,7 @@ export const App: React.FC<AppProps> = ({
     }
   }, []);
 
-  const { toastState, showToast } = useToast();
+  const { toastState, showToast, pauseToast, resumeToast } = useToast();
   const firstInputRef = useRef<HTMLInputElement>(null);
   const printOffscreenRef = useRef<HTMLDivElement>(null);
 
@@ -150,20 +201,46 @@ export const App: React.FC<AppProps> = ({
     });
   }, [initialMode, initialTemplateId, selectedTemplateId, selectTemplate, currentTemplate, designer]);
 
-  const [isLeftSidebarOpen, setIsLeftSidebarOpen] = useState<boolean>(() => window.innerWidth >= 768);
-  const [isRightSidebarOpen, setIsRightSidebarOpen] = useState<boolean>(() => window.innerWidth >= 768);
-  const [isFocusMode, setIsFocusMode] = useState<boolean>(false);
+  const [editorPanels, setEditorPanels] = useState<EditorPanel[]>([]);
+  const [wideEditor, setWideEditor] = useState(() => window.innerWidth >= 1200);
+  const [animatedPanel, setAnimatedPanel] = useState<EditorPanel | null>(null);
+  const [isFocusMode, setIsFocusMode] = useState(false);
+  const [printAdjustment, setPrintAdjustment] = useState<PrintAdjustment | null>(null);
+
+  useEffect(() => {
+    const wide = window.matchMedia('(min-width: 1200px)');
+    const syncPanels = (event: MediaQueryListEvent) => {
+      setWideEditor(event.matches);
+      if (!event.matches) setEditorPanels((panels) => panels.slice(-1));
+    };
+    wide.addEventListener('change', syncPanels);
+    return () => wide.removeEventListener('change', syncPanels);
+  }, []);
+
   const [activeInspectorTab, setActiveInspectorTab] = useState<InspectorTab>('data');
-  const [printJobs, setPrintJobs] = useState<PrintJob[]>([]);
+  const [printJobs, setPrintJobs] = useState<PrintJob[]>(loadPrintHistory);
   const [queuePaused, setQueuePaused] = useState(false);
   const [csvSource, setCsvSource] = useState<CsvSource | null>(null);
   const [columnMappings, setColumnMappings] = useState<Record<string, Record<string, string>>>({});
   const [useCsv, setUseCsv] = useState(false);
-  const [scripts, setScripts] = useState<WorkspaceScript[]>([]);
+  const [scripts, setScripts] = useState<WorkspaceScript[]>(loadStoredScripts);
   const [catalogOpen, setCatalogOpen] = useState(false);
   const catalogInput = useRef<HTMLInputElement>(null);
+  const printSubmitForm = useRef<HTMLFormElement>(null);
   const [isShortcutsModalOpen, setIsShortcutsModalOpen] = useState<boolean>(false);
+  const [hasOpenedShortcuts, setHasOpenedShortcuts] = useState<boolean>(false);
   const [isPrivacyModalOpen, setIsPrivacyModalOpen] = useState<boolean>(false);
+  const [hasOpenedPrivacy, setHasOpenedPrivacy] = useState<boolean>(false);
+
+  const openShortcutsModal = () => {
+    setHasOpenedShortcuts(true);
+    setIsShortcutsModalOpen(true);
+  };
+
+  const openPrivacyModal = () => {
+    setHasOpenedPrivacy(true);
+    setIsPrivacyModalOpen(true);
+  };
 
   const [printerName, setPrinterName] = useState<string>(() => webSettingsStore.getPrinterName());
   const handleUpdatePrinterName = (name: string) => {
@@ -173,6 +250,51 @@ export const App: React.FC<AppProps> = ({
 
   const [page, setPage] = useState<WorkspacePage>(() => initialView ?? (currentTemplate ? 'editor' : 'home'));
   const previousPage = useRef(page);
+  const prevInitialViewRef = useRef(initialView);
+  const prevInitialTemplateIdRef = useRef(initialTemplateId);
+  const prevInitialModeRef = useRef(initialMode);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SCRIPTS_STORAGE_KEY, JSON.stringify(scripts));
+    } catch {
+      // Ignora erro de quota para não interromper a sessão.
+    }
+  }, [scripts]);
+
+  useEffect(() => {
+    try {
+      const settled = printJobs
+        .filter((job) => job.status === 'opened' || job.status === 'error' || job.status === 'cancelled')
+        .slice(-20)
+        .map(({ template: tpl, ...rest }) => {
+          const { render: _render, ...templateDef } = tpl;
+          return { ...rest, template: templateDef };
+        });
+      localStorage.setItem(PRINT_HISTORY_KEY, JSON.stringify(settled));
+    } catch {
+      // Ignora erro de quota para não interromper a sessão.
+    }
+  }, [printJobs]);
+
+  useEffect(() => {
+    const viewChanged = initialView !== prevInitialViewRef.current;
+    const templateChanged = initialTemplateId !== prevInitialTemplateIdRef.current;
+    const modeChanged = initialMode !== prevInitialModeRef.current;
+    prevInitialViewRef.current = initialView;
+    prevInitialTemplateIdRef.current = initialTemplateId;
+    prevInitialModeRef.current = initialMode;
+    if (!viewChanged && !templateChanged && !modeChanged) return;
+    queueMicrotask(() => {
+      if (viewChanged && initialView) setPage(initialView);
+      if (templateChanged && initialTemplateId && initialTemplateId !== selectedTemplateId) {
+        selectTemplate(initialTemplateId);
+      }
+      if (modeChanged && initialMode) {
+        designer.setStudioMode(initialMode);
+      }
+    });
+  }, [initialView, initialTemplateId, initialMode, selectedTemplateId, selectTemplate, designer]);
 
   useEffect(() => {
     if (previousPage.current !== page) {
@@ -182,27 +304,53 @@ export const App: React.FC<AppProps> = ({
     onRouteSync?.(page, selectedTemplateId || undefined, designer.studioMode);
   }, [page, selectedTemplateId, designer.studioMode, onRouteSync]);
 
+  const enterEditor = useCallback((hasModel = Boolean(currentTemplate)) => {
+    if (page !== 'editor') {
+      setEditorPanels(wideEditor && hasModel ? ['properties'] : []);
+      setAnimatedPanel(null);
+      setIsFocusMode(false);
+    }
+    setPage('editor');
+  }, [page, wideEditor, currentTemplate]);
+
   const handleSelectTemplate = useCallback(
     (id: string) => {
       if (id !== selectedTemplateId) selectTemplate(id);
-      setPage('editor');
+      if (page !== 'editor') designer.setStudioMode('design');
+      enterEditor(true);
     },
-    [selectTemplate, selectedTemplateId]
+    [designer, enterEditor, page, selectTemplate, selectedTemplateId]
   );
 
+  function openPrint(adjustment: PrintAdjustment | null = null) {
+    setPrintAdjustment(adjustment);
+    setPage('print');
+  }
+
   const handleNavigate = (destination: WorkspacePage) => {
-    if (destination === 'editor' && page !== 'editor') {
+    if (destination === page) return;
+    if (destination === 'editor') {
       designer.setStudioMode('design');
-    }
-    setPage(destination);
+      enterEditor();
+    } else if (destination === 'print') openPrint();
+    else setPage(destination);
   };
 
-  function openPrintInspector(tab: InspectorTab) {
-    designer.setStudioMode('print');
-    setActiveInspectorTab(tab);
-    setIsRightSidebarOpen(true);
-    if (window.innerWidth < 768) setIsLeftSidebarOpen(false);
-    setPage('editor');
+  function toggleEditorPanel(panel: EditorPanel, pointer = false) {
+    const closing = editorPanels.includes(panel);
+    const overlay = !wideEditor;
+    setAnimatedPanel(!closing && pointer && overlay ? panel : null);
+    setEditorPanels((panels) => {
+      if (panels.includes(panel)) return panels.filter((openPanel) => openPanel !== panel);
+      return overlay ? [panel] : [...panels, panel];
+    });
+    if (!closing) setIsFocusMode(false);
+    if (closing || overlay) {
+      requestAnimationFrame(() => {
+        const destination = closing ? 'trigger' : 'panel';
+        document.getElementById(`editor-${panel}-${destination}`)?.focus({ preventScroll: true });
+      });
+    }
   }
 
   const handleDuplicateTemplate = useCallback(
@@ -214,19 +362,11 @@ export const App: React.FC<AppProps> = ({
     [saveTemplate, showToast]
   );
 
-  const handleToggleFocusMode = useCallback(() => {
-    setIsFocusMode((prev) => {
-      const next = !prev;
-      if (next) {
-        setIsLeftSidebarOpen(false);
-        setIsRightSidebarOpen(false);
-      } else {
-        setIsLeftSidebarOpen(window.innerWidth >= 768);
-        setIsRightSidebarOpen(window.innerWidth >= 768);
-      }
-      return next;
-    });
-  }, []);
+  const handleToggleFocusMode = () => {
+    if (!isFocusMode) setEditorPanels([]);
+    setAnimatedPanel(null);
+    setIsFocusMode(!isFocusMode);
+  };
 
   const handleChangeField = useCallback((key: string, value: string | number | boolean) => {
     setFormData((prev) => ({ ...prev, [key]: value }));
@@ -242,9 +382,9 @@ export const App: React.FC<AppProps> = ({
     const newDef = createBlankTemplateDefinition('thermal');
     saveTemplate(newDef);
     designer.setStudioMode('design');
-    setPage('editor');
+    enterEditor(true);
     showToast('Nova etiqueta criada! Pronto para edição de design.');
-  }, [saveTemplate, designer, showToast]);
+  }, [saveTemplate, designer, enterEditor, showToast]);
 
   const handleExportTemplate = useCallback(
     async (format: ExportFormat) => {
@@ -277,10 +417,10 @@ export const App: React.FC<AppProps> = ({
     (def: CustomTemplateDefinition) => {
       const saved = saveTemplate(def);
       designer.setStudioMode('design');
-      setPage('editor');
+      enterEditor(true);
       showToast(`Modelo "${saved.name}" importado com sucesso!`);
     },
-    [saveTemplate, designer, showToast]
+    [saveTemplate, designer, enterEditor, showToast]
   );
 
   const handleDeleteCustomTemplate = useCallback(
@@ -294,7 +434,13 @@ export const App: React.FC<AppProps> = ({
 
   const importCatalogFile = useTemplateImport({ onImportSuccess: (definition) => {
     setCatalogOpen(false);
-    handleImportTemplate(definition);
+    if (page === 'print') {
+      const saved = saveTemplate(definition);
+      setPrintAdjustment(null);
+      showToast(`Modelo "${saved.name}" importado com sucesso!`);
+    } else {
+      handleImportTemplate(definition);
+    }
   }, showToast });
 
   const productionCount = currentTemplate ? countCopies(currentTemplate, formData) : 0;
@@ -302,7 +448,8 @@ export const App: React.FC<AppProps> = ({
   const nextJobId = printJobs.find((job) => job.status === 'queued')?.id;
   const isPrinting = Boolean(openingJob || (!queuePaused && nextJobId));
   const columns = columnMappings[selectedTemplateId] ?? {};
-  const usingCsv = Boolean(useCsv && csvSource && currentTemplate?.fields.some((field) => columns[field.key]));
+  const canUseCsv = Boolean(csvSource && currentTemplate?.fields.some((field) => columns[field.key]));
+  const usingCsv = useCsv && canUseCsv;
 
   function getRecord(index: number): TemplateFormData {
     const row = usingCsv ? csvSource?.rows[index] : undefined;
@@ -417,9 +564,7 @@ export const App: React.FC<AppProps> = ({
       designer.setSelectedFieldKey(created.key);
     }
     designer.setStudioMode('design');
-    setIsRightSidebarOpen(true);
-    if (window.innerWidth < 768) setIsLeftSidebarOpen(false);
-    setPage('editor');
+    enterEditor();
   }
 
   const handleCloseFile = useCallback(() => {
@@ -430,23 +575,22 @@ export const App: React.FC<AppProps> = ({
 
   useKeyboardShortcuts({
     onPrint: () => {
-      if (currentTemplate && !isPrinting) enqueuePrint();
+      if (page === 'print') printSubmitForm.current?.requestSubmit();
+      else openPrint();
     },
     onNextTemplate: nextTemplate,
     onCloseFile: handleCloseFile,
-    onToggleHome: () => setPage((previous) => previous === 'home' ? 'editor' : 'home'),
-    onToggleStudioMode: () =>
-      designer.setStudioMode((prev) => (prev === 'print' ? 'design' : 'print')),
-    onToggleShortcutsModal: () => setIsShortcutsModalOpen((prev) => !prev),
-    onToggleLeftSidebar: () => {
-      setIsLeftSidebarOpen((prev) => !prev);
-      if (window.innerWidth < 768) setIsRightSidebarOpen(false);
+    onToggleHome: () => handleNavigate(page === 'home' ? 'editor' : 'home'),
+    onToggleStudioMode: page === 'editor'
+      ? () => designer.setStudioMode((prev) => (prev === 'print' ? 'design' : 'print'))
+      : undefined,
+    onToggleShortcutsModal: () => {
+      setHasOpenedShortcuts(true);
+      setIsShortcutsModalOpen((prev) => !prev);
     },
-    onToggleRightSidebar: () => {
-      setIsRightSidebarOpen((prev) => !prev);
-      if (window.innerWidth < 768) setIsLeftSidebarOpen(false);
-    },
-    onToggleFocusMode: handleToggleFocusMode,
+    onToggleLeftSidebar: page === 'editor' ? () => toggleEditorPanel('layers') : undefined,
+    onToggleRightSidebar: page === 'editor' ? () => toggleEditorPanel('properties') : undefined,
+    onToggleFocusMode: page === 'editor' ? handleToggleFocusMode : undefined,
     isModalOpen: isShortcutsModalOpen || isPrivacyModalOpen || catalogOpen,
     onCloseModal: () => {
       setIsShortcutsModalOpen(false);
@@ -454,6 +598,8 @@ export const App: React.FC<AppProps> = ({
       setCatalogOpen(false);
     },
   });
+
+  const selectedField = currentTemplate?.fields.find((field) => field.key === designer.selectedFieldKey) ?? null;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -468,14 +614,16 @@ export const App: React.FC<AppProps> = ({
               <p role="alert">
                 {storageError?.message ?? 'Não foi possível salvar o modelo.'} Alterações sem gravação ficam disponíveis nesta sessão.
               </p>
-              <button type="button" className={styles.recoveryButton} onClick={handleExportStoredTemplates}>
-                Baixar dados armazenados para recuperação
-              </button>
+              {page !== 'editor' && (
+                <button type="button" className={styles.recoveryButton} onClick={handleExportStoredTemplates}>
+                  Baixar dados armazenados para recuperação
+                </button>
+              )}
             </div>
           )}
 
           <div className={shellStyles.home}>
-            <WorkspaceSidebar page={page} printerName={printerName} onNavigate={handleNavigate} />
+            <WorkspaceSidebar page={page} printerName={printerName} onNavigate={handleNavigate} focusMode={page === 'editor' && isFocusMode} />
             {page === 'home' ? (
               <HomeV2
                 currentTemplate={currentTemplate}
@@ -496,46 +644,74 @@ export const App: React.FC<AppProps> = ({
                     template={currentTemplate}
                     selectedFieldKey={designer.selectedFieldKey}
                     mode={designer.studioMode}
-                    showLayers={isLeftSidebarOpen}
-                    showInspector={isRightSidebarOpen}
-                    isPrinting={isPrinting}
+                    openPanels={editorPanels}
+                    animatedPanel={animatedPanel}
+                    isFocusMode={isFocusMode}
+                    saveFailed={Boolean(saveError || storageError)}
                     onMode={designer.setStudioMode}
                     onField={designer.setSelectedFieldKey}
-                    onAdd={designer.handleAddField}
-                    onToggleLayers={() => setIsLeftSidebarOpen((open) => !open)}
-                    onToggleInspector={() => setIsRightSidebarOpen((open) => !open)}
+                    onTogglePanel={toggleEditorPanel}
                     onOpenModels={() => setCatalogOpen(true)}
-                    onSave={() => currentTemplate && updateCurrentTemplate({})}
-                    onPrint={() => setPage('print')}
-                    advanced={<UnifiedToolbar
+                    onSave={() => {
+                      if (!currentTemplate) return;
+                      updateCurrentTemplate({});
+                      showToast('Modelo salvo localmente.');
+                    }}
+                    onRecover={handleExportStoredTemplates}
+                    onPreparePrint={() => openPrint()}
+                    onCloseTemplate={handleCloseFile}
+                    onToggleFocus={handleToggleFocusMode}
+                    onOpenShortcuts={openShortcutsModal}
+                    tools={currentTemplate && designer.studioMode === 'design' && (
+                      <StudioFloatingDock
+                        onAddField={designer.handleAddField}
+                        canUndo={designer.canUndo}
+                        canRedo={designer.canRedo}
+                        onUndo={designer.handleUndo}
+                        onRedo={designer.handleRedo}
+                        selectedField={selectedField}
+                        onDeleteSelected={selectedField ? () => designer.handleRemoveField(selectedField.key) : undefined}
+                        onDuplicateSelected={selectedField ? () => designer.handleDuplicateField(selectedField) : undefined}
+                        onToggleLockSelected={selectedField ? () => designer.handleToggleLockField(selectedField.key) : undefined}
+                      />
+                    )}
+                    inspector={(
+                      <InspectorPanel
                         currentTemplate={currentTemplate}
-                        isLeftSidebarOpen={isLeftSidebarOpen}
-                        isRightSidebarOpen={isRightSidebarOpen}
-                        onToggleLeftSidebar={() => {
-                          setIsLeftSidebarOpen((prev) => !prev);
-                          if (window.innerWidth < 768) setIsRightSidebarOpen(false);
-                        }}
-                        onToggleRightSidebar={() => {
-                          setIsRightSidebarOpen((prev) => !prev);
-                          if (window.innerWidth < 768) setIsLeftSidebarOpen(false);
-                        }}
-                        onOpenShortcutsModal={() => setIsShortcutsModalOpen(true)}
-                        onOpenPrivacyModal={() => setIsPrivacyModalOpen(true)}
-                        onPrint={() => enqueuePrint()}
-                        onCloseTemplate={handleCloseFile}
-                        isPrinting={isPrinting}
+                        activeTab={activeInspectorTab}
+                        onChangeTab={setActiveInspectorTab}
+                        formData={formData}
+                        offset={offset}
                         colorAdjustments={colorAdjustments}
                         cropMarks={cropMarks}
-                        isFocusMode={isFocusMode}
-                        onToggleFocusMode={handleToggleFocusMode}
-                        productionCount={productionCount}
-                        isHomeOpen={false}
-                        onToggleHome={() => setPage((previous) => previous === 'home' ? 'editor' : 'home')}
+                        paperSelection={paperSelection}
+                        firstInputRef={firstInputRef}
+                        onChangeField={handleChangeField}
+                        onChangeFieldWeight={designer.handleChangeFieldWeight}
+                        onChangeCopies={(copies) => handleChangeField('_gridCopies', copies)}
+                        onChangeStartPosition={(pos) => handleChangeField('_gridStartPosition', pos)}
+                        onChangeOffset={setOffset}
+                        onChangeColorAdjustments={setColorAdjustments}
+                        onChangeCropMarks={setCropMarks}
+                        onChangePaperSelection={setPaperSelection}
+                        onResetForm={handleResetForm}
+                        onExportPdf={() => enqueuePrint()}
+                        printerName={printerName}
+                        onChangePrinterName={handleUpdatePrinterName}
                         studioMode={designer.studioMode}
-                        onToggleStudioMode={designer.setStudioMode}
-                      />}
+                        selectedFieldKey={designer.selectedFieldKey}
+                        onUpdateField={designer.handleUpdateField}
+                        onRemoveField={designer.handleRemoveField}
+                        onDuplicateField={designer.handleDuplicateField}
+                        onUpdateTemplateProps={designer.handleUpdateTemplateProps}
+                        onExportTemplate={handleExportTemplate}
+                        onImportTemplate={handleImportTemplate}
+                        showToast={showToast}
+                      />
+                    )}
                   >
                     <StudioCanvas
+                      coveredByPanel={!wideEditor && editorPanels.length > 0}
                       template={currentTemplate}
                       formData={formData}
                       offset={offset}
@@ -547,52 +723,19 @@ export const App: React.FC<AppProps> = ({
                       onOpenHome={() => setPage('home')}
                       studioMode={designer.studioMode}
                       selectedFieldKey={designer.selectedFieldKey}
-                      onSelectFieldKey={designer.setSelectedFieldKey}
-                      onAddField={designer.handleAddField}
+                      onSelectFieldKey={(key) => {
+                        designer.setSelectedFieldKey(key);
+                        if (key && wideEditor && !editorPanels.includes('properties')) {
+                          setEditorPanels((panels) => [...panels, 'properties']);
+                        }
+                      }}
                       onRemoveField={designer.handleRemoveField}
                       onDuplicateField={designer.handleDuplicateField}
-                      onToggleLockField={designer.handleToggleLockField}
                       canUndo={designer.canUndo}
                       canRedo={designer.canRedo}
                       onUndo={designer.handleUndo}
                       onRedo={designer.handleRedo}
                       onInlineEditCommit={designer.handleInlineEditCommit}
-                    />
-
-                    <InspectorPanel
-                      currentTemplate={currentTemplate}
-                      isOpen={isRightSidebarOpen}
-                      activeTab={activeInspectorTab}
-                      onChangeTab={setActiveInspectorTab}
-                      formData={formData}
-                      offset={offset}
-                      colorAdjustments={colorAdjustments}
-                      cropMarks={cropMarks}
-                      paperSelection={paperSelection}
-                      firstInputRef={firstInputRef}
-                      onChangeField={handleChangeField}
-                      onChangeFieldWeight={designer.handleChangeFieldWeight}
-                      onChangeCopies={(copies) => handleChangeField('_gridCopies', copies)}
-                      onChangeStartPosition={(pos) => handleChangeField('_gridStartPosition', pos)}
-                      onChangeOffset={setOffset}
-                      onChangeColorAdjustments={setColorAdjustments}
-                      onChangeCropMarks={setCropMarks}
-                      onChangePaperSelection={setPaperSelection}
-                      onResetForm={handleResetForm}
-                      onExportPdf={() => enqueuePrint()}
-                      printerName={printerName}
-                      onChangePrinterName={handleUpdatePrinterName}
-                      studioMode={designer.studioMode}
-                      selectedFieldKey={designer.selectedFieldKey}
-                      onUpdateField={designer.handleUpdateField}
-                      onRemoveField={designer.handleRemoveField}
-                      onDuplicateField={designer.handleDuplicateField}
-                      onUpdateTemplateProps={designer.handleUpdateTemplateProps}
-                      onSaveTemplate={() => currentTemplate && updateCurrentTemplate({})}
-                      hasUnsavedChanges={saveError}
-                      onExportTemplate={handleExportTemplate}
-                      onImportTemplate={handleImportTemplate}
-                      showToast={showToast}
                     />
                   </EditorDeEtiquetas>
                 )}
@@ -606,18 +749,41 @@ export const App: React.FC<AppProps> = ({
                     copies={Number(formData[currentTemplate?.grid ? '_gridCopies' : '_thermalCopies'] ?? 1)}
                     count={productionCount}
                     disabled={isPrinting}
-                    onUseSource={(value) => {
-                      if (value && !currentTemplate?.fields.some((field) => columns[field.key])) {
-                        showToast('Mapeie as colunas para a etiqueta antes de usar o CSV.');
-                        setPage('data');
-                      }
-                      setUseCsv(value);
-                    }}
+                    canUseSource={canUseCsv}
+                    submitFormRef={printSubmitForm}
+                    onUseSource={setUseCsv}
                     onCopies={(copies) => handleChangeField(currentTemplate?.grid ? '_gridCopies' : '_thermalCopies', copies)}
                     onChooseModel={() => setCatalogOpen(true)}
                     onPrinters={() => setPage('printers')}
                     onData={() => setPage('data')}
-                    onAdjustMedia={() => openPrintInspector('media')}
+                    adjustment={printAdjustment}
+                    onAdjustment={setPrintAdjustment}
+                    mediaSettings={currentTemplate && (
+                      <>
+                        <PaperMediaPanel selection={paperSelection} onChangeSelection={setPaperSelection}
+                          documentDimensions={currentTemplate.dimensions}
+                          isThermal={currentTemplate.category === 'thermal'} />
+                        {currentTemplate.grid && !usingCsv && (
+                          <SheetGridOptions grid={currentTemplate.grid} showCopies={false}
+                            copies={Number(formData._gridCopies ?? currentTemplate.grid.rows * currentTemplate.grid.cols)}
+                            startPosition={Number(formData._gridStartPosition ?? 0)}
+                            hideSingleCopy={formData._hideSingleCopy !== false}
+                            onChangeCopies={(copies) => handleChangeField('_gridCopies', copies)}
+                            onChangeStartPosition={(position) => handleChangeField('_gridStartPosition', position)}
+                            onChangeHideSingleCopy={(hide) => handleChangeField('_hideSingleCopy', hide)} />
+                        )}
+                      </>
+                    )}
+                    calibrationSettings={currentTemplate && (
+                      <CalibrationPanel offset={offset} onChangeOffset={setOffset} templateName={currentTemplate.name}
+                        printerName={printerName} onChangePrinterName={handleUpdatePrinterName} />
+                    )}
+                    colorSettings={currentTemplate && (
+                      <ColorSettingsPanel adjustments={colorAdjustments} onChangeAdjustments={setColorAdjustments} />
+                    )}
+                    cropMarksSettings={currentTemplate && (
+                      <CropMarksPanel settings={cropMarks} onChangeSettings={setCropMarks} hasGrid={Boolean(currentTemplate.grid)} />
+                    )}
                     onPrint={requestTiragem}
                     renderPreview={(index) => (
                       <StudioCanvas template={currentTemplate} formData={index === null ? formData : getRecord(index)}
@@ -627,20 +793,22 @@ export const App: React.FC<AppProps> = ({
                   />
                 )}
                 {page === 'data' && <FonteDeDados source={csvSource} template={currentTemplate} mapping={columns}
+                  onChooseModel={() => setCatalogOpen(true)}
                   onSource={(source) => { setCsvSource(source); setColumnMappings({}); setUseCsv(false); }}
                   onMap={(mapping) => setColumnMappings((previous) => ({ ...previous, [selectedTemplateId]: mapping }))}
                   onApply={(values) => {
                     setFormData((previous) => ({ ...previous, ...values }));
                     setUseCsv(false);
-                    setPage('print');
+                    showToast('Registro aplicado aos dados da etiqueta.');
+                    openPrint();
                   }}
                 />}
                 {page === 'printers' && <Impressoras printerName={printerName} hasTemplate={Boolean(currentTemplate)}
                   onSave={(name) => { handleUpdatePrinterName(name); showToast('Impressora de referência salva.'); }}
-                  onCalibrate={() => openPrintInspector('calibration')}
+                  onCalibrate={() => openPrint('calibration')}
                   onTest={() => requestTiragem({ copies: 1, start: 1, end: 1, test: true })}
                 />}
-                {page === 'queue' && <FilaDeImpressao jobs={printJobs} paused={queuePaused}
+                {page === 'queue' && <FilaDeImpressao jobs={printJobs} paused={queuePaused} onPreparePrint={() => openPrint()}
                   onPause={() => setQueuePaused((previous) => !previous)}
                   onClear={() => setPrintJobs((previous) => previous.filter((job) => job.status !== 'opened' && job.status !== 'cancelled'))}
                   onCancel={(id) => setPrintJobs((previous) => previous.map((job) =>
@@ -649,10 +817,10 @@ export const App: React.FC<AppProps> = ({
                   onRetry={(job) => setPrintJobs((previous) => [...previous, { ...job, id: createSafeId('print'), time: Date.now(), status: 'queued' }])}
                 />}
                 {page === 'scripts' && <Scripts scripts={scripts} onChange={setScripts} />}
-                {page === 'gs1' && <AssistenteGS1128 onInsert={(value) => insertAssistantField('gs1', value)} />}
-                {page === 'rfid' && <AssistenteRFID onInsert={(value) => insertAssistantField('rfid', value)} />}
-                {page === 'settings' && <Configuracoes onPrivacy={() => setIsPrivacyModalOpen(true)}
-                  onPrinters={() => setPage('printers')} onShortcuts={() => setIsShortcutsModalOpen(true)} />}
+                {page === 'gs1' && <AssistenteGS1128 hasTemplate={Boolean(currentTemplate)} onInsert={(value) => insertAssistantField('gs1', value)} />}
+                {page === 'rfid' && <AssistenteRFID hasTemplate={Boolean(currentTemplate)} onInsert={(value) => insertAssistantField('rfid', value)} />}
+                {page === 'settings' && <Configuracoes onPrivacy={openPrivacyModal}
+                  onPrinters={() => setPage('printers')} onShortcuts={openShortcutsModal} />}
               </main>
             )}
           </div>
@@ -667,9 +835,13 @@ export const App: React.FC<AppProps> = ({
           <WorkspaceDialog title="Modelos de etiquetas" description="Escolha ou importe um modelo."
             open={catalogOpen} onOpenChange={setCatalogOpen}>
             <HomeDashboard currentTemplate={currentTemplate} templates={templates}
+              purpose={page === 'print' ? 'print' : 'edit'}
               onCreateTemplate={() => { setCatalogOpen(false); handleCreateNewBlankTemplate(); }}
               onSelectTemplate={(id) => {
-                if (id !== selectedTemplateId) selectTemplate(id);
+                if (id !== selectedTemplateId) {
+                  selectTemplate(id);
+                  if (page === 'print') setPrintAdjustment(null);
+                }
                 setCatalogOpen(false);
               }}
               onImportFile={() => catalogInput.current?.click()}
@@ -701,14 +873,14 @@ export const App: React.FC<AppProps> = ({
           )}
 
           <Suspense fallback={null}>
-            {isShortcutsModalOpen && (
+            {hasOpenedShortcuts && (
               <ShortcutsModal
                 isOpen={isShortcutsModalOpen}
                 onClose={() => setIsShortcutsModalOpen(false)}
               />
             )}
 
-            {isPrivacyModalOpen && (
+            {hasOpenedPrivacy && (
               <PrivacySettingsModal
                 isOpen={isPrivacyModalOpen}
                 onClose={() => setIsPrivacyModalOpen(false)}
@@ -731,17 +903,28 @@ export const App: React.FC<AppProps> = ({
             )}
           </Suspense>
 
-          <AnimatePresence>
-            {toastState && !toastState.isExiting && (
+          <AnimatePresence mode="wait">
+            {toastState && (
               <motion.div
-                key={toastState.message}
+                key={toastState.id}
                 role="status"
                 aria-live="polite"
                 aria-atomic="true"
-                initial={{ opacity: 0, y: 10, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 8, scale: 0.97 }}
-                transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+                initial={{ opacity: 0, y: '100%', scale: 0.96 }}
+                animate={{
+                  opacity: 1,
+                  y: 0,
+                  scale: 1,
+                  transition: { duration: DURATION.normal, ease: EASE_OUT },
+                }}
+                exit={{
+                  opacity: 0,
+                  y: '60%',
+                  scale: 0.97,
+                  transition: { duration: DURATION.snappy, ease: EASE_OUT },
+                }}
+                onPointerEnter={pauseToast}
+                onPointerLeave={resumeToast}
                 className={styles.toast}
               >
                 <span className={styles.toastDot} aria-hidden="true" />

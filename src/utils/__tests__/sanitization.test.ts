@@ -5,6 +5,7 @@ import {
   sanitizeTemplateDefinition,
   auditLocalStorage,
   exportFoliumBackup,
+  importFoliumBackup,
   purgeAllFoliumData,
 } from '../sanitization';
 import { CustomTemplateDefinition } from '../../types/template';
@@ -67,5 +68,24 @@ describe('sanitization & LGPD utilities', () => {
     expect(localStorage.getItem('folium-printer-name')).toBeNull();
     expect(localStorage.getItem('folium_printer_name')).toBeNull();
     expect(localStorage.getItem('other-app-key')).toBe('keep-me');
+  });
+
+  it('imports valid folium-print-backup-v1 payloads while ignoring non-folium keys and rejecting invalid schemas', () => {
+    const validBackup = JSON.stringify({
+      _schema: 'folium-print-backup-v1',
+      exportedAt: '2026-12-08T00:00:00.000Z',
+      data: {
+        'folium-printer-name': 'Elgin L42 Pro',
+        'folium-workspace-scripts': [{ id: 's1', name: 'teste.js', code: '1+1' }],
+        'malicious-other-key': 'should-be-ignored',
+      },
+    });
+
+    expect(importFoliumBackup(validBackup)).toBe(2);
+    expect(localStorage.getItem('folium-printer-name')).toBe('Elgin L42 Pro');
+    expect(JSON.parse(localStorage.getItem('folium-workspace-scripts') || '[]')).toHaveLength(1);
+    expect(localStorage.getItem('malicious-other-key')).toBeNull();
+
+    expect(() => importFoliumBackup('{"_schema":"unknown","data":{}}')).toThrow('não reconhecido');
   });
 });

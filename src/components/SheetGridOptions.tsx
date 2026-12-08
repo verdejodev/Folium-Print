@@ -8,6 +8,7 @@ interface SheetGridOptionsProps {
   copies: number;
   startPosition: number;
   hideSingleCopy?: boolean;
+  showCopies?: boolean;
   onChangeCopies: (copies: number) => void;
   onChangeStartPosition: (start: number) => void;
   onChangeHideSingleCopy?: (hide: boolean) => void;
@@ -18,6 +19,7 @@ export const SheetGridOptions: React.FC<SheetGridOptionsProps> = ({
   copies,
   startPosition,
   hideSingleCopy = true,
+  showCopies = true,
   onChangeCopies,
   onChangeStartPosition,
   onChangeHideSingleCopy,
@@ -26,13 +28,14 @@ export const SheetGridOptions: React.FC<SheetGridOptionsProps> = ({
   const startPosId = useId();
   const totalSlots = grid.rows * grid.cols;
   const endPosition = Math.min(totalSlots, startPosition + copies);
+  const overflowSlots = Math.max(0, startPosition + copies - totalSlots);
 
   return (
     <div className={styles.card}>
       <div className={styles.sectionHead}>
         <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--foreground-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
           <LayoutGrid size={14} strokeWidth={1.8} style={{ color: 'var(--foreground-muted)' }} aria-hidden="true" />
-          <span>Configuração da Folha A4 ({totalSlots} etiquetas)</span>
+          <span>Configuração da Folha ({totalSlots} etiquetas)</span>
         </span>
         <button
           type="button"
@@ -41,7 +44,7 @@ export const SheetGridOptions: React.FC<SheetGridOptionsProps> = ({
             onChangeCopies(totalSlots);
           }}
           className="btn-tactile fp-btn fp-btn--ghost"
-          style={{ padding: '2px 6px', fontSize: '10px' }}
+          style={{ padding: '4px 8px', fontSize: '11px' }}
           title="Resetar para folha cheia"
         >
           <RotateCcw size={11} strokeWidth={1.8} aria-hidden="true" />
@@ -49,22 +52,31 @@ export const SheetGridOptions: React.FC<SheetGridOptionsProps> = ({
         </button>
       </div>
 
-      <div className={styles.grid2}>
-        <div className={styles.fieldRow}>
-          <label htmlFor={copiesId} style={{ fontSize: '11px', color: 'var(--foreground-secondary)' }}>
-            Qtd. de Cópias: <strong style={{ fontFamily: 'var(--font-mono)', color: 'var(--foreground-primary)' }}>{copies}</strong>
-          </label>
-          <input
-            id={copiesId}
-            type="number"
-            min={1}
-            max={totalSlots}
-            value={copies}
-            onChange={(e) => onChangeCopies(Math.max(1, Math.min(totalSlots, Number(e.target.value) || 1)))}
-            className="fp-input"
-          />
-        </div>
-
+      <div className={showCopies ? styles.grid2 : styles.fieldRow}>
+        {showCopies && (
+          <div className={styles.fieldRow}>
+            <label htmlFor={copiesId} style={{ fontSize: '11px', color: 'var(--foreground-secondary)' }}>
+              Qtd. de Cópias: <strong style={{ fontFamily: 'var(--font-mono)', color: 'var(--foreground-primary)' }}>{copies}</strong>
+            </label>
+            <input
+              id={copiesId}
+              type="number"
+              min={1}
+              max={totalSlots}
+              value={copies}
+              onChange={(e) => {
+                if (e.target.value === '') return;
+                const parsed = Number(e.target.value);
+                if (Number.isFinite(parsed)) onChangeCopies(Math.max(1, Math.min(totalSlots, Math.round(parsed))));
+              }}
+              onBlur={(e) => {
+                const parsed = Number(e.target.value);
+                onChangeCopies(Number.isFinite(parsed) && parsed >= 1 ? Math.min(totalSlots, Math.round(parsed)) : 1);
+              }}
+              className="fp-input"
+            />
+          </div>
+        )}
         <div className={styles.fieldRow}>
           <label htmlFor={startPosId} style={{ fontSize: '11px', color: 'var(--foreground-secondary)' }}>
             Posição Inicial: <strong style={{ fontFamily: 'var(--font-mono)', color: 'var(--foreground-primary)' }}>#{startPosition + 1}</strong>
@@ -76,7 +88,15 @@ export const SheetGridOptions: React.FC<SheetGridOptionsProps> = ({
             max={totalSlots}
             value={startPosition + 1}
             onChange={(e) => {
-              const pos = Math.max(0, Math.min(totalSlots - 1, (Number(e.target.value) || 1) - 1));
+              if (e.target.value === '') return;
+              const parsed = Number(e.target.value);
+              if (Number.isFinite(parsed)) {
+                onChangeStartPosition(Math.max(0, Math.min(totalSlots - 1, Math.round(parsed) - 1)));
+              }
+            }}
+            onBlur={(e) => {
+              const parsed = Number(e.target.value);
+              const pos = Number.isFinite(parsed) && parsed >= 1 ? Math.min(totalSlots - 1, Math.round(parsed) - 1) : 0;
               onChangeStartPosition(pos);
             }}
             className="fp-input"
@@ -85,7 +105,7 @@ export const SheetGridOptions: React.FC<SheetGridOptionsProps> = ({
       </div>
 
       <div>
-        <div style={{ fontSize: '10px', color: 'var(--foreground-muted)', marginBottom: '6px', display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--font-mono)' }}>
+        <div style={{ fontSize: '11px', color: 'var(--foreground-muted)', marginBottom: '6px', display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--font-mono)' }}>
           <span>Mapa da folha (selecione o início):</span>
           <span>
             {Math.min(copies, totalSlots - startPosition)} de {totalSlots}
@@ -94,7 +114,7 @@ export const SheetGridOptions: React.FC<SheetGridOptionsProps> = ({
         <div
           style={{
             display: 'grid',
-            gap: '2px',
+            gap: '3px',
             padding: '4px',
             background: 'var(--surface-subtle)',
             borderRadius: '6px',
@@ -115,9 +135,8 @@ export const SheetGridOptions: React.FC<SheetGridOptionsProps> = ({
                 aria-label={`Selecionar etiqueta #${i + 1} como posição inicial`}
                 aria-pressed={isFirst}
                 title={`Etiqueta #${i + 1} ${isFilled ? '(Será impressa)' : '(Em branco/usada)'}`}
+                className={styles.sheetMapBtn}
                 style={{
-                  height: '10px',
-                  borderRadius: '2px',
                   background: isFirst
                     ? 'var(--color-primary)'
                     : isFilled
@@ -133,6 +152,11 @@ export const SheetGridOptions: React.FC<SheetGridOptionsProps> = ({
             );
           })}
         </div>
+        {overflowSlots > 0 && (
+          <p className={styles.helperText} style={{ marginTop: '6px', color: 'var(--feedback-warning)' }} role="status">
+            A folha comporta apenas {totalSlots - startPosition} etiqueta(s) a partir da posição #{startPosition + 1}; {overflowSlots} cópia(s) ficarão de fora.
+          </p>
+        )}
       </div>
 
       {onChangeHideSingleCopy && (

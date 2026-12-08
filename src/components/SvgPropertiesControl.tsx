@@ -54,8 +54,18 @@ export const SvgPropertiesControl: React.FC<SvgPropertiesControlProps> = ({
   showPreview = true,
 }) => {
   const [showCode, setShowCode] = React.useState(false);
+  const [confirmRemove, setConfirmRemove] = React.useState(false);
+  const uploadInput = React.useRef<HTMLInputElement>(null);
   const strokeId = useId();
   const strokeWidthId = useId();
+  const strokeTrimmed = stroke.trim();
+  const invalidStroke = Boolean(strokeTrimmed) && !/^(none|#[0-9a-fA-F]{3,8}|currentColor)$/i.test(strokeTrimmed);
+
+  React.useEffect(() => {
+    if (!confirmRemove) return;
+    const timer = setTimeout(() => setConfirmRemove(false), 3000);
+    return () => clearTimeout(timer);
+  }, [confirmRemove]);
 
   const previewSvg = React.useMemo(() => {
     return applySvgAdjustments(
@@ -82,33 +92,46 @@ export const SvgPropertiesControl: React.FC<SvgPropertiesControlProps> = ({
           <span>{label}</span>
         </span>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <label
+          <button
+            type="button"
+            onClick={() => uploadInput.current?.click()}
             className="btn-tactile fp-btn fp-btn--secondary"
             style={{
-              padding: '3px 8px',
-              fontSize: '10.5px',
-              color: 'var(--accent-primary)',
+              padding: '4px 8px',
+              fontSize: '11px',
+              color: 'var(--accent-text)',
               borderColor: 'var(--accent-soft-border)',
             }}
           >
             <Upload size={12} aria-hidden="true" />
-            <span>Subir .svg</span>
-            <input type="file" accept=".svg" style={{ display: 'none' }} onChange={onFileUpload} />
-          </label>
+            <span>Importar SVG</span>
+          </button>
+          <input ref={uploadInput} type="file" accept=".svg,image/svg+xml" aria-label="Importar arquivo SVG" hidden onChange={(event) => {
+            onFileUpload(event);
+            event.currentTarget.value = '';
+          }} />
           {onRemove && (
             <button
               type="button"
-              onClick={onRemove}
-              className="btn-tactile fp-btn fp-btn--secondary"
-              style={{
-                padding: '3px 6px',
+              onClick={() => {
+                if (!confirmRemove) {
+                  setConfirmRemove(true);
+                  return;
+                }
+                setConfirmRemove(false);
+                onRemove();
+              }}
+              className={`btn-tactile fp-btn ${confirmRemove ? 'fp-btn--danger' : 'fp-btn--secondary'}`}
+              style={confirmRemove ? { padding: '4px 8px', fontSize: '11px' } : {
+                padding: '4px 8px',
                 color: 'var(--feedback-error)',
                 borderColor: 'var(--feedback-error-border)',
               }}
-              title="Remover SVG"
-              aria-label="Remover SVG"
+              title={confirmRemove ? 'Clique novamente para confirmar a remoção' : 'Remover SVG'}
+              aria-label={confirmRemove ? 'Confirmar remoção do SVG' : 'Remover SVG'}
             >
               <Trash2 size={12} aria-hidden="true" />
+              {confirmRemove && <span>Confirmar</span>}
             </button>
           )}
         </div>
@@ -149,13 +172,13 @@ export const SvgPropertiesControl: React.FC<SvgPropertiesControlProps> = ({
           </div>
 
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <span style={{ fontSize: '10px', color: 'var(--foreground-muted)' }}>Transformações Rápidas</span>
+            <span style={{ fontSize: '11px', color: 'var(--foreground-muted)' }}>Transformações Rápidas</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
               <button
                 type="button"
                 onClick={handleRotate}
                 className="btn-tactile fp-btn fp-btn--secondary"
-                style={{ padding: '4px 8px', fontSize: '10.5px' }}
+                style={{ padding: '4px 8px', fontSize: '11px' }}
                 title="Girar 90 graus no sentido horário"
               >
                 <RotateCw size={12} style={{ color: 'var(--foreground-muted)' }} aria-hidden="true" />
@@ -164,9 +187,10 @@ export const SvgPropertiesControl: React.FC<SvgPropertiesControlProps> = ({
 
               <button
                 type="button"
+                aria-pressed={flipH}
                 onClick={() => onChangeFlipH(!flipH)}
                 className={`btn-tactile fp-btn ${flipH ? 'fp-btn--accent' : 'fp-btn--secondary'}`}
-                style={{ padding: '4px 8px', fontSize: '10.5px' }}
+                style={{ padding: '4px 8px', fontSize: '11px' }}
                 title="Espelhar Horizontalmente"
               >
                 <FlipHorizontal size={12} aria-hidden="true" />
@@ -175,9 +199,10 @@ export const SvgPropertiesControl: React.FC<SvgPropertiesControlProps> = ({
 
               <button
                 type="button"
+                aria-pressed={flipV}
                 onClick={() => onChangeFlipV(!flipV)}
                 className={`btn-tactile fp-btn ${flipV ? 'fp-btn--accent' : 'fp-btn--secondary'}`}
-                style={{ padding: '4px 8px', fontSize: '10.5px' }}
+                style={{ padding: '4px 8px', fontSize: '11px' }}
                 title="Espelhar Verticalmente"
               >
                 <FlipVertical size={12} aria-hidden="true" />
@@ -189,16 +214,17 @@ export const SvgPropertiesControl: React.FC<SvgPropertiesControlProps> = ({
       )}
 
       <div className={styles.fieldRow}>
-        <span style={{ fontSize: '10px', fontWeight: 500, color: 'var(--foreground-secondary)' }}>
+        <span style={{ fontSize: '11px', fontWeight: 500, color: 'var(--foreground-secondary)' }}>
           Cor de Preenchimento (Fill)
         </span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+        <div role="group" aria-label="Cores de preenchimento" style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
           {SVG_PRESET_COLORS.map((c) => {
             const isSelected = fill === c.value || (!fill && c.value === '#000000');
             return (
               <button
                 key={c.value}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => onChangeFill(c.value)}
                 className="btn-tactile"
                 style={{
@@ -233,23 +259,29 @@ export const SvgPropertiesControl: React.FC<SvgPropertiesControlProps> = ({
 
       <div className={styles.grid2} style={{ paddingTop: '6px', borderTop: '1px solid var(--border-default)' }}>
         <div className={styles.fieldRow}>
-          <label htmlFor={strokeId} style={{ fontSize: '10px', fontWeight: 500, color: 'var(--foreground-secondary)' }}>
+          <label htmlFor={strokeId} style={{ fontSize: '11px', fontWeight: 500, color: 'var(--foreground-secondary)' }}>
             Contorno (Stroke)
           </label>
           <input
             id={strokeId}
             type="text"
             value={stroke}
+            aria-invalid={invalidStroke || undefined}
             onChange={(e) => onChangeStroke(e.target.value)}
             placeholder="ex: #000 ou none"
             className="fp-input"
-            style={{ height: '28px', fontSize: '10.5px', fontFamily: 'var(--font-mono)' }}
+            style={{ height: '28px', fontSize: '11px', fontFamily: 'var(--font-mono)' }}
           />
+          {invalidStroke && (
+            <span style={{ fontSize: '11px', color: 'var(--feedback-error)' }} role="status">
+              Use hex (#000) ou none.
+            </span>
+          )}
         </div>
 
         <div className={styles.fieldRow}>
-          <label htmlFor={strokeWidthId} style={{ fontSize: '10px', fontWeight: 500, color: 'var(--foreground-secondary)' }}>
-            Espessura (px)
+          <label htmlFor={strokeWidthId} style={{ fontSize: '11px', fontWeight: 500, color: 'var(--foreground-secondary)' }}>
+            Espessura (viewBox)
           </label>
           <input
             id={strokeWidthId}
@@ -258,9 +290,12 @@ export const SvgPropertiesControl: React.FC<SvgPropertiesControlProps> = ({
             max={10}
             step={0.5}
             value={strokeWidth}
-            onChange={(e) => onChangeStrokeWidth(parseFloat(e.target.value) || 0)}
+            onChange={(e) => {
+              const parsed = parseFloat(e.target.value);
+              onChangeStrokeWidth(Number.isFinite(parsed) ? Math.max(0, Math.min(10, parsed)) : 0);
+            }}
             className="fp-input"
-            style={{ height: '28px', fontSize: '10.5px', fontFamily: 'var(--font-mono)' }}
+            style={{ height: '28px', fontSize: '11px', fontFamily: 'var(--font-mono)' }}
           />
         </div>
       </div>
@@ -269,14 +304,15 @@ export const SvgPropertiesControl: React.FC<SvgPropertiesControlProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
           <button
             type="button"
+            aria-expanded={showCode}
             onClick={() => setShowCode(!showCode)}
             className="fp-btn fp-btn--ghost"
-            style={{ padding: '2px 4px', fontSize: '10.5px', color: 'var(--accent-primary)' }}
+            style={{ padding: '4px 6px', fontSize: '11px', color: 'var(--accent-text)' }}
           >
             {showCode ? <Minimize2 size={12} aria-hidden="true" /> : <Maximize2 size={12} aria-hidden="true" />}
             <span>{showCode ? 'Ocultar Código SVG' : 'Editar Código SVG Diretamente'}</span>
           </button>
-          <span style={{ fontSize: '9.5px', fontFamily: 'var(--font-mono)', color: 'var(--foreground-muted)' }}>
+          <span style={{ fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--foreground-muted)' }}>
             {svgContent.length} bytes
           </span>
         </div>
@@ -289,7 +325,7 @@ export const SvgPropertiesControl: React.FC<SvgPropertiesControlProps> = ({
             onChange={(e) => onChangeSvgContent(e.target.value)}
             placeholder="<svg ...>...</svg>"
             className="fp-textarea"
-            style={{ fontSize: '10px', fontFamily: 'var(--font-mono)' }}
+            style={{ fontSize: '11px', fontFamily: 'var(--font-mono)' }}
           />
         )}
       </div>

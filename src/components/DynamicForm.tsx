@@ -82,6 +82,13 @@ export const DynamicForm: React.FC<DynamicFormProps> = ({
   onClearAll,
 }) => {
   const editableFields = React.useMemo(() => fields.filter((f) => !f.locked), [fields]);
+  const [confirmClear, setConfirmClear] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!confirmClear) return;
+    const timer = setTimeout(() => setConfirmClear(false), 3000);
+    return () => clearTimeout(timer);
+  }, [confirmClear]);
 
   const getFieldIcon = (type: string, isMultiline: boolean) => {
     const iconStyle = { color: 'var(--foreground-muted)', flexShrink: 0 };
@@ -101,6 +108,11 @@ export const DynamicForm: React.FC<DynamicFormProps> = ({
   };
 
   const handleClearAllFields = () => {
+    if (!confirmClear) {
+      setConfirmClear(true);
+      return;
+    }
+    setConfirmClear(false);
     if (onClearAll) {
       onClearAll();
       return;
@@ -109,7 +121,7 @@ export const DynamicForm: React.FC<DynamicFormProps> = ({
   };
 
   return (
-    <div className={styles.section} style={{ userSelect: 'none' }}>
+    <div className={styles.section}>
       <div className={styles.sectionHead}>
         <span className={styles.sectionTitle}>Campos da Etiqueta ({editableFields.length})</span>
 
@@ -117,12 +129,12 @@ export const DynamicForm: React.FC<DynamicFormProps> = ({
           <button
             type="button"
             onClick={handleClearAllFields}
-            className="btn-tactile fp-btn fp-btn--ghost"
-            style={{ padding: '3px 6px', fontSize: '10.5px' }}
-            title="Limpar o conteúdo dos campos editáveis"
+            className={`btn-tactile fp-btn ${confirmClear ? 'fp-btn--danger' : 'fp-btn--ghost'}`}
+            style={{ padding: '4px 8px', fontSize: '11px' }}
+            title={confirmClear ? 'Clique novamente para limpar todos os campos' : 'Limpar o conteúdo dos campos editáveis'}
           >
             <RotateCcw size={11} aria-hidden="true" />
-            <span>Limpar Campos</span>
+            <span>{confirmClear ? 'Confirmar limpeza' : 'Limpar Campos'}</span>
           </button>
         )}
       </div>
@@ -142,17 +154,19 @@ export const DynamicForm: React.FC<DynamicFormProps> = ({
       ) : (
         <div className={styles.card}>
           {editableFields.map((field, idx) => {
+            const fieldLabel = field.label?.trim() || `Campo ${idx + 1}`;
             const value = formData[field.key] ?? '';
             const hasValue = String(value).length > 0;
             const isFirst = idx === 0;
             const isMultiline = isMultilineField(field);
+            const isDateInput = !isMultiline && field.type === 'date';
 
             return (
               <div key={field.key} className={styles.fieldRow}>
                 <div className={styles.fieldHead}>
                   <label htmlFor={`field-${field.key}`} className={styles.fieldLabel}>
                     {getFieldIcon(field.type, isMultiline)}
-                    <span>{field.label?.trim() || `Campo ${idx + 1}`}</span>
+                    <span>{fieldLabel}</span>
                     {field.required && (
                       <span className={styles.fieldRequired} title="Campo obrigatório">
                         *
@@ -195,7 +209,7 @@ export const DynamicForm: React.FC<DynamicFormProps> = ({
                             onChangeField(field.key, current ? `${current} ${token}` : token);
                           }}
                           className="btn-tactile fp-btn fp-btn--ghost"
-                          style={{ padding: '2px 5px', fontSize: '9.5px', fontFamily: 'var(--font-mono)' }}
+                          style={{ padding: '2px 6px', fontSize: '11px', fontFamily: 'var(--font-mono)' }}
                           title="Inserir identificador automático de volume ({copia}/{total})"
                         >
                           <span>+{'{copia}/{total}'}</span>
@@ -232,7 +246,7 @@ export const DynamicForm: React.FC<DynamicFormProps> = ({
                         value={field.fontWeight || defaultFontWeight}
                         onChange={(w) => onChangeFieldWeight(field.key, w)}
                         size="sm"
-                        ariaLabel={`Peso da fonte para ${field.label}`}
+                        ariaLabel={`Peso da fonte para ${fieldLabel}`}
                       />
                     )}
                   </div>
@@ -241,6 +255,7 @@ export const DynamicForm: React.FC<DynamicFormProps> = ({
                 <div style={{ position: 'relative', width: '100%' }}>
                   {isMultiline ? (
                     <textarea
+                      ref={isFirst ? (firstInputRef as unknown as React.RefObject<HTMLTextAreaElement>) : undefined}
                       id={`field-${field.key}`}
                       rows={2}
                       value={typeof value === 'boolean' ? '' : value}
@@ -256,12 +271,12 @@ export const DynamicForm: React.FC<DynamicFormProps> = ({
                           onChangeFieldWeight(field.key, cycleFontWeight(cur));
                         }
                       }}
-                      placeholder={field.placeholder || `Informe ${field.label.toLowerCase()}`}
+                      placeholder={field.placeholder || `Informe ${fieldLabel.toLowerCase()}`}
                       required={field.required}
                       aria-required={field.required}
                       aria-describedby={field.helperText ? `helper-${field.key}` : undefined}
                       className="fp-textarea"
-                      style={{ paddingRight: '28px', resize: 'none' }}
+                      style={{ paddingRight: '32px', resize: 'none' }}
                     />
                   ) : (
                     <input
@@ -277,7 +292,7 @@ export const DynamicForm: React.FC<DynamicFormProps> = ({
                           onChangeFieldWeight(field.key, cycleFontWeight(cur));
                         }
                       }}
-                      placeholder={field.placeholder || `Informe ${field.label.toLowerCase()}`}
+                      placeholder={field.placeholder || `Informe ${fieldLabel.toLowerCase()}`}
                       required={field.required}
                       aria-required={field.required}
                       aria-describedby={field.helperText ? `helper-${field.key}` : undefined}
@@ -285,11 +300,11 @@ export const DynamicForm: React.FC<DynamicFormProps> = ({
                       max={field.max}
                       step={field.step}
                       className="fp-input"
-                      style={{ paddingRight: '28px' }}
+                      style={{ paddingRight: isDateInput ? '10px' : '32px' }}
                     />
                   )}
 
-                  {hasValue && (
+                  {hasValue && !isDateInput && (
                     <button
                       type="button"
                       onClick={() => {
@@ -298,15 +313,20 @@ export const DynamicForm: React.FC<DynamicFormProps> = ({
                       }}
                       style={{
                         position: 'absolute',
-                        right: '6px',
-                        top: isMultiline ? '8px' : '50%',
+                        right: '4px',
+                        top: isMultiline ? '6px' : '50%',
                         transform: isMultiline ? 'none' : 'translateY(-50%)',
-                        padding: '3px',
+                        minWidth: '24px',
+                        minHeight: '24px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        padding: '4px',
                         borderRadius: '4px',
                         color: 'var(--foreground-muted)',
                       }}
                       title="Limpar campo"
-                      aria-label={`Limpar ${field.label}`}
+                      aria-label={`Limpar ${fieldLabel}`}
                     >
                       <X size={12} aria-hidden="true" />
                     </button>
@@ -323,7 +343,7 @@ export const DynamicForm: React.FC<DynamicFormProps> = ({
                       <span />
                     )}
                     {isMultiline && hasValue && (
-                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: '9.5px', color: 'var(--foreground-muted)' }}>
+                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--foreground-muted)' }}>
                         {String(value).length} carac.
                       </span>
                     )}

@@ -1,5 +1,6 @@
 import React from 'react';
-import { Tooltip } from 'radix-ui';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { DropdownMenu, Tooltip } from 'radix-ui';
 import {
   Type,
   FileText,
@@ -13,9 +14,12 @@ import {
   Trash2,
   Lock,
   Unlock,
+  Plus,
+  ChevronDown,
 } from 'lucide-react';
 import { FieldType, TemplateField } from '../types/template';
 import { formatShortcut } from '../utils/platform';
+import { DURATION, EASE_OUT } from '../styles/motionTokens';
 import styles from './StudioFloatingDock.module.css';
 
 interface StudioFloatingDockProps {
@@ -29,6 +33,28 @@ interface StudioFloatingDockProps {
   onDeleteSelected?: () => void;
   onToggleLockSelected?: () => void;
 }
+
+const tools: Array<{
+  type: FieldType;
+  label: string;
+  shortLabel: string;
+  Icon: typeof Type;
+  defaults?: Partial<TemplateField>;
+}> = [
+  { type: 'text', label: 'Texto', shortLabel: 'Texto', Icon: Type },
+  { type: 'textarea', label: 'Parágrafo multilinha', shortLabel: 'Parágrafo', Icon: FileText },
+  { type: 'barcode', label: 'Código de barras', shortLabel: 'Código de barras', Icon: Barcode,
+    defaults: { barcodeFormat: 'CODE128', defaultValue: '123456789' } },
+  { type: 'qrcode', label: 'QR Code', shortLabel: 'QR Code', Icon: QrCode,
+    defaults: { defaultValue: 'https://folium.print' } },
+  { type: 'date', label: 'Data dinâmica', shortLabel: 'Data', Icon: Calendar,
+    defaults: { isAutoDate: true, dateFormat: 'DD/MM/YYYY', defaultValue: 'today' } },
+  { type: 'svg', label: 'Ícone ou logotipo SVG', shortLabel: 'SVG', Icon: ImageIcon,
+    defaults: {
+      svgContent: '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="10" width="80" height="80" rx="10" fill="none" stroke="currentColor" stroke-width="6"/><circle cx="50" cy="50" r="22" fill="currentColor"/></svg>',
+      svgFill: '#000000',
+    } },
+];
 
 const DockTooltip: React.FC<{ label: string; children: React.ReactElement }> = ({ label, children }) => (
   <Tooltip.Root>
@@ -52,89 +78,35 @@ export const StudioFloatingDock: React.FC<StudioFloatingDockProps> = ({
   onDeleteSelected,
   onToggleLockSelected,
 }) => {
+  const reduceMotion = useReducedMotion();
+
   return (
-    <div
-      role="toolbar"
-      aria-label="Ferramentas de Criação e Design"
-      className={`${styles.dock} surface-glass`}
-    >
-      <DockTooltip label="Adicionar Texto (T)">
-        <button
-          type="button"
-          onClick={() => onAddField('text')}
-          className={`btn-tactile ${styles.dockBtn}`}
-          aria-label="Adicionar Texto"
-        >
-          <Type size={14} strokeWidth={2} aria-hidden="true" />
-          <span className={styles.label}>Texto</span>
-        </button>
-      </DockTooltip>
-
-      <DockTooltip label="Adicionar Parágrafo Multilinha">
-        <button
-          type="button"
-          onClick={() => onAddField('textarea')}
-          className={`btn-tactile ${styles.dockBtn}`}
-          aria-label="Adicionar Parágrafo Multilinha"
-        >
-          <FileText size={14} strokeWidth={2} aria-hidden="true" />
-          <span className={styles.label}>Parágrafo</span>
-        </button>
-      </DockTooltip>
-
-      <DockTooltip label="Adicionar Código de Barras (B)">
-        <button
-          type="button"
-          onClick={() => onAddField('barcode', { barcodeFormat: 'CODE128', defaultValue: '123456789' })}
-          className={`btn-tactile ${styles.dockBtn}`}
-          aria-label="Adicionar Código de Barras"
-        >
-          <Barcode size={14} strokeWidth={2} aria-hidden="true" />
-          <span className={styles.label}>Código</span>
-        </button>
-      </DockTooltip>
-
-      <DockTooltip label="Adicionar QR Code (Q)">
-        <button
-          type="button"
-          onClick={() => onAddField('qrcode', { defaultValue: 'https://folium.print' })}
-          className={`btn-tactile ${styles.dockBtn}`}
-          aria-label="Adicionar QR Code"
-        >
-          <QrCode size={14} strokeWidth={2} aria-hidden="true" />
-          <span className={styles.label}>QR Code</span>
-        </button>
-      </DockTooltip>
-
-      <DockTooltip label="Adicionar Data Dinâmica (D)">
-        <button
-          type="button"
-          onClick={() => onAddField('date', { isAutoDate: true, dateFormat: 'DD/MM/YYYY', defaultValue: 'today' })}
-          className={`btn-tactile ${styles.dockBtn}`}
-          aria-label="Adicionar Data Dinâmica"
-        >
-          <Calendar size={14} strokeWidth={2} aria-hidden="true" />
-          <span className={styles.label}>Data</span>
-        </button>
-      </DockTooltip>
-
-      <DockTooltip label="Adicionar Ícone ou Logotipo SVG">
-        <button
-          type="button"
-          onClick={() =>
-            onAddField('svg', {
-              svgContent:
-                '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="10" width="80" height="80" rx="10" fill="none" stroke="currentColor" stroke-width="6"/><circle cx="50" cy="50" r="22" fill="currentColor"/></svg>',
-              svgFill: '#000000',
-            })
-          }
-          className={`btn-tactile ${styles.dockBtn}`}
-          aria-label="Adicionar Ícone ou Logotipo SVG"
-        >
-          <ImageIcon size={14} strokeWidth={2} aria-hidden="true" />
-          <span className={styles.label}>SVG</span>
-        </button>
-      </DockTooltip>
+    <div role="group" aria-label="Ferramentas de edição" className={styles.dock}>
+      <div className={styles.inlineTools} role="group" aria-label="Adicionar elemento">
+        {tools.map(({ type, label, shortLabel, Icon, defaults }) => (
+          <button key={type} type="button" className={`btn-tactile ${styles.dockBtn}`}
+            aria-label={`Adicionar ${label}`} onClick={() => onAddField(type, defaults)}>
+            <Icon size={15} aria-hidden="true" />
+            {shortLabel}
+          </button>
+        ))}
+      </div>
+      <div className={styles.addMenu}>
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger className={`btn-tactile ${styles.dockBtn}`}>
+            <Plus size={15} aria-hidden="true" /> Adicionar <ChevronDown size={13} aria-hidden="true" />
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Content className={styles.menu} align="start" sideOffset={6}>
+              {tools.map(({ type, label, Icon, defaults }) => (
+                <DropdownMenu.Item key={type} className={styles.menuItem} onSelect={() => onAddField(type, defaults)}>
+                  <Icon size={15} aria-hidden="true" /> {label}
+                </DropdownMenu.Item>
+              ))}
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
+      </div>
 
       <div className={styles.divider} aria-hidden="true" />
 
@@ -162,54 +134,64 @@ export const StudioFloatingDock: React.FC<StudioFloatingDockProps> = ({
         </button>
       </DockTooltip>
 
-      {selectedField && (
-        <>
-          <div className={styles.divider} aria-hidden="true" />
+      <AnimatePresence initial={false}>
+        {selectedField && (
+          <motion.div
+            key="selected-field-actions"
+            className={styles.selectionGroup}
+            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
+            transition={{ duration: DURATION.snappy, ease: EASE_OUT }}
+          >
+            <div className={styles.divider} aria-hidden="true" />
 
-          {onToggleLockSelected && (
-            <DockTooltip label={selectedField.locked ? 'Desbloquear elemento selecionado' : 'Bloquear posição do elemento'}>
-              <button
-                type="button"
-                onClick={onToggleLockSelected}
-                className={`btn-tactile ${styles.dockIconBtn} ${selectedField.locked ? styles.dockIconBtnLocked : ''}`}
-                aria-label={selectedField.locked ? 'Desbloquear elemento' : 'Bloquear elemento'}
-              >
-                {selectedField.locked ? (
-                  <Lock size={14} strokeWidth={2} aria-hidden="true" />
-                ) : (
-                  <Unlock size={14} strokeWidth={1.8} aria-hidden="true" />
-                )}
-              </button>
-            </DockTooltip>
-          )}
+            {onToggleLockSelected && (
+              <DockTooltip label={selectedField.locked ? 'Desbloquear elemento selecionado' : 'Bloquear posição do elemento'}>
+                <button
+                  type="button"
+                  aria-pressed={Boolean(selectedField.locked)}
+                  onClick={onToggleLockSelected}
+                  className={`btn-tactile ${styles.dockIconBtn} ${selectedField.locked ? styles.dockIconBtnLocked : ''}`}
+                  aria-label={selectedField.locked ? 'Desbloquear elemento' : 'Bloquear elemento'}
+                >
+                  {selectedField.locked ? (
+                    <Lock size={14} strokeWidth={2} aria-hidden="true" />
+                  ) : (
+                    <Unlock size={14} strokeWidth={1.8} aria-hidden="true" />
+                  )}
+                </button>
+              </DockTooltip>
+            )}
 
-          {onDuplicateSelected && (
-            <DockTooltip label={`Duplicar elemento selecionado (${formatShortcut('D')})`}>
-              <button
-                type="button"
-                onClick={onDuplicateSelected}
-                className={`btn-tactile ${styles.dockIconBtn}`}
-                aria-label="Duplicar elemento"
-              >
-                <Copy size={14} strokeWidth={1.8} aria-hidden="true" />
-              </button>
-            </DockTooltip>
-          )}
+            {onDuplicateSelected && (
+              <DockTooltip label={`Duplicar elemento selecionado (${formatShortcut('D')})`}>
+                <button
+                  type="button"
+                  onClick={onDuplicateSelected}
+                  className={`btn-tactile ${styles.dockIconBtn}`}
+                  aria-label="Duplicar elemento"
+                >
+                  <Copy size={14} strokeWidth={1.8} aria-hidden="true" />
+                </button>
+              </DockTooltip>
+            )}
 
-          {onDeleteSelected && (
-            <DockTooltip label="Excluir elemento selecionado (Delete)">
-              <button
-                type="button"
-                onClick={onDeleteSelected}
-                className={`btn-tactile ${styles.dockIconBtn} ${styles.dockIconBtnDanger}`}
-                aria-label="Excluir elemento"
-              >
-                <Trash2 size={14} strokeWidth={1.8} aria-hidden="true" />
-              </button>
-            </DockTooltip>
-          )}
-        </>
-      )}
+            {onDeleteSelected && (
+              <DockTooltip label="Excluir elemento selecionado (Delete)">
+                <button
+                  type="button"
+                  onClick={onDeleteSelected}
+                  className={`btn-tactile ${styles.dockIconBtn} ${styles.dockIconBtnDanger}`}
+                  aria-label="Excluir elemento"
+                >
+                  <Trash2 size={14} strokeWidth={1.8} aria-hidden="true" />
+                </button>
+              </DockTooltip>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

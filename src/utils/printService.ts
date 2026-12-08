@@ -107,10 +107,11 @@ export const executePixelPerfectPrint = ({
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
               }
+              ${filterCss !== 'none' ? `.print-page > * { filter: ${filterCss}; }` : ''}
             </style>
           </head>
           <body>
-            <div id="print-root" style="width:${widthMm}mm; filter:${filterCss};">
+            <div id="print-root" style="width:${widthMm}mm;">
               ${htmlContent}
             </div>
           </body>

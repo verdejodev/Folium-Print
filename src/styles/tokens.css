@@ -25,11 +25,27 @@
   --color-primary-active: #0a0a09;
   --color-focus-ring: #1d6ce0;
 
+  /* Marca & CTA do Workspace/Landing */
+  --brand-accent: #de3113;
+  --brand-accent-hover: #c32d10;
+  --brand-accent-text: #b8280e;
+
   /* Accent Técnico Único (Seleção, Foco, Guias em mm, Modo Design) */
   --accent-primary: #1d6ce0;
   --accent-primary-hover: #1558bd;
+  --accent-text: #1558bd;
   --accent-soft-bg: rgba(29, 108, 224, 0.09);
   --accent-soft-border: rgba(29, 108, 224, 0.24);
+
+  /* Bordas de Controles Interativos (WCAG 1.4.11 >= 3:1) */
+  --border-control: #8c8b85;
+
+  /* Aliases globais compartilhados com portais (Dialog.Portal fora de .home) */
+  --home-surface: var(--surface-app);
+  --home-muted: var(--foreground-muted);
+  --home-border: var(--border-default);
+  --home-accent: var(--brand-accent);
+  --home-accent-text: var(--brand-accent-text);
 
   /* Semânticas Contidas (WCAG AA) */
   --feedback-success: #15803d;
@@ -39,12 +55,24 @@
   --feedback-warning-bg: #fffbeb;
   --feedback-warning-border: #fde68a;
   --feedback-error: #c81e3a;
+  --feedback-error-hover: #a81830;
   --feedback-error-bg: #fef2f2;
   --feedback-error-border: #fecaca;
 
   /* Tipografia */
-  --font-sans: "Geist Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Inter Tight Variable", "Inter Tight", "Geist Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SF Mono", monospace;
+
+  /* Escala de Espaçamento (Grid 8pt) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
 
   /* Raios & Elevação */
   --radius-xs: 4px;
@@ -75,4 +103,5 @@
   --duration-snappy: 160ms;
   --duration-normal: 200ms;
   --duration-modal: 220ms;
+  --duration-modal-exit: 150ms;
 }

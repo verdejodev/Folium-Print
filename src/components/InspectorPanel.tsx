@@ -1,5 +1,7 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import { Tabs } from 'radix-ui';
+import { DURATION, EASE_OUT, SPRING_INDICATOR } from '../styles/motionTokens';
 import {
   Edit3,
   FileText,
@@ -8,7 +10,6 @@ import {
   RotateCcw,
   Download,
   Sliders,
-  Sparkles,
 } from 'lucide-react';
 import {
   Template,
@@ -35,7 +36,6 @@ export type InspectorTab = 'data' | 'media' | 'colors' | 'calibration';
 
 interface InspectorPanelProps {
   currentTemplate: Template | null;
-  isOpen: boolean;
   activeTab?: InspectorTab;
   onChangeTab?: (tab: InspectorTab) => void;
   formData: TemplateFormData;
@@ -62,8 +62,6 @@ interface InspectorPanelProps {
   onRemoveField?: (key: string) => void;
   onDuplicateField?: (field: TemplateField) => void;
   onUpdateTemplateProps?: (updates: Partial<Template>) => void;
-  onSaveTemplate?: () => void;
-  hasUnsavedChanges?: boolean;
   onExportTemplate?: (format: ExportFormat) => void;
   onImportTemplate?: (templateDef: CustomTemplateDefinition) => void;
   showToast?: (message: string) => void;
@@ -71,7 +69,6 @@ interface InspectorPanelProps {
 
 export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   currentTemplate,
-  isOpen,
   activeTab: controlledTab,
   onChangeTab,
   formData,
@@ -98,26 +95,24 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   onRemoveField,
   onDuplicateField,
   onUpdateTemplateProps,
-  onSaveTemplate,
-  hasUnsavedChanges = false,
   onExportTemplate,
   onImportTemplate,
   showToast,
 }) => {
+  const reduceMotion = useReducedMotion();
   const [internalTab, setInternalTab] = useState<InspectorTab>('data');
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  useEffect(() => {
+    if (!confirmReset) return;
+    const timer = setTimeout(() => setConfirmReset(false), 3000);
+    return () => clearTimeout(timer);
+  }, [confirmReset]);
   const activeTab = controlledTab ?? internalTab;
   const setActiveTab = (tab: InspectorTab) => {
     setInternalTab(tab);
     if (onChangeTab) onChangeTab(tab);
   };
-
-  const asideRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    if (asideRef.current) {
-      (asideRef.current as HTMLElement & { inert: boolean }).inert = !isOpen;
-    }
-  }, [isOpen]);
 
   const selectedField = useMemo(() => {
     if (!currentTemplate || !selectedFieldKey) return null;
@@ -125,38 +120,20 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   }, [currentTemplate, selectedFieldKey]);
 
   return (
-    <aside
-      ref={asideRef}
-      aria-label="Inspetor de Configurações"
-      aria-hidden={!isOpen}
-      className={`${styles.aside} ${isOpen ? styles.asideOpen : styles.asideClosed}`}
-    >
+    <div className={styles.inspector}>
       <div className={styles.inner}>
         {studioMode === 'design' && currentTemplate ? (
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
-            <div className={styles.designHeader}>
-              <span className={styles.designTitle}>
-                <Sparkles size={14} style={{ color: 'var(--accent-primary)' }} aria-hidden="true" />
-                <span>Inspetor de Design</span>
-              </span>
-              <span className="fp-badge">{selectedField ? 'Elemento' : 'Modelo'}</span>
-            </div>
-
-            <DesignInspector
-              currentTemplate={currentTemplate}
-              selectedField={selectedField}
-              onUpdateField={onUpdateField || (() => {})}
-              onRemoveField={onRemoveField || (() => {})}
-              onDuplicateField={onDuplicateField || (() => {})}
-              onUpdateTemplateProps={onUpdateTemplateProps || (() => {})}
-              onSaveTemplate={onSaveTemplate || (() => {})}
-              hasUnsavedChanges={hasUnsavedChanges}
-              isCustom={!!currentTemplate.isCustom}
-              onExportTemplate={onExportTemplate}
-              onImportTemplate={onImportTemplate}
-              showToast={showToast}
-            />
-          </div>
+          <DesignInspector
+            currentTemplate={currentTemplate}
+            selectedField={selectedField}
+            onUpdateField={onUpdateField || (() => {})}
+            onRemoveField={onRemoveField || (() => {})}
+            onDuplicateField={onDuplicateField || (() => {})}
+            onUpdateTemplateProps={onUpdateTemplateProps || (() => {})}
+            onExportTemplate={onExportTemplate}
+            onImportTemplate={onImportTemplate}
+            showToast={showToast}
+          />
         ) : (
           <Tabs.Root
             value={activeTab}
@@ -164,111 +141,178 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             style={{ display: 'flex', flexDirection: 'column', flex: 1, height: '100%', overflow: 'hidden' }}
           >
             <div className={styles.tabsHeader}>
-              <Tabs.List
-                aria-label="Abas do Inspetor"
-                className={`${styles.tabsList} ${!currentTemplate ? styles.tabsListDisabled : ''}`}
-              >
-                <Tabs.Trigger
-                  id="tab-data"
-                  value="data"
-                  disabled={!currentTemplate}
-                  className={`btn-tactile ${styles.tabTrigger}`}
+              <LayoutGroup id="inspector-tabs">
+                <Tabs.List
+                  aria-label="Abas do Inspetor"
+                  className={`${styles.tabsList} ${!currentTemplate ? styles.tabsListDisabled : ''}`}
                 >
-                  <Edit3 size={12} aria-hidden="true" />
-                  <span>Dados</span>
-                </Tabs.Trigger>
-                <Tabs.Trigger
-                  id="tab-media"
-                  value="media"
-                  disabled={!currentTemplate}
-                  className={`btn-tactile ${styles.tabTrigger}`}
-                >
-                  <FileText size={12} aria-hidden="true" />
-                  <span>Mídia</span>
-                </Tabs.Trigger>
-                <Tabs.Trigger
-                  id="tab-colors"
-                  value="colors"
-                  disabled={!currentTemplate}
-                  className={`btn-tactile ${styles.tabTrigger}`}
-                >
-                  <Palette size={12} aria-hidden="true" />
-                  <span>Cores</span>
-                </Tabs.Trigger>
-                <Tabs.Trigger
-                  id="tab-calibration"
-                  value="calibration"
-                  disabled={!currentTemplate}
-                  className={`btn-tactile ${styles.tabTrigger}`}
-                >
-                  <Crosshair size={12} aria-hidden="true" />
-                  <span>Calibrar</span>
-                </Tabs.Trigger>
-              </Tabs.List>
+                  <Tabs.Trigger
+                    id="tab-data"
+                    value="data"
+                    disabled={!currentTemplate}
+                    className={styles.tabTrigger}
+                  >
+                    {currentTemplate && activeTab === 'data' && (
+                      <motion.span
+                        layoutId={reduceMotion ? undefined : 'inspector-tab-active'}
+                        className={styles.tabActiveBg}
+                        aria-hidden="true"
+                        transition={reduceMotion ? { duration: DURATION.instant } : SPRING_INDICATOR}
+                      />
+                    )}
+                    <Edit3 size={12} aria-hidden="true" />
+                    <span>Dados</span>
+                  </Tabs.Trigger>
+                  <Tabs.Trigger
+                    id="tab-media"
+                    value="media"
+                    disabled={!currentTemplate}
+                    className={styles.tabTrigger}
+                  >
+                    {currentTemplate && activeTab === 'media' && (
+                      <motion.span
+                        layoutId={reduceMotion ? undefined : 'inspector-tab-active'}
+                        className={styles.tabActiveBg}
+                        aria-hidden="true"
+                        transition={reduceMotion ? { duration: DURATION.instant } : SPRING_INDICATOR}
+                      />
+                    )}
+                    <FileText size={12} aria-hidden="true" />
+                    <span>Mídia</span>
+                  </Tabs.Trigger>
+                  <Tabs.Trigger
+                    id="tab-colors"
+                    value="colors"
+                    disabled={!currentTemplate}
+                    className={styles.tabTrigger}
+                  >
+                    {currentTemplate && activeTab === 'colors' && (
+                      <motion.span
+                        layoutId={reduceMotion ? undefined : 'inspector-tab-active'}
+                        className={styles.tabActiveBg}
+                        aria-hidden="true"
+                        transition={reduceMotion ? { duration: DURATION.instant } : SPRING_INDICATOR}
+                      />
+                    )}
+                    <Palette size={12} aria-hidden="true" />
+                    <span>Cores</span>
+                  </Tabs.Trigger>
+                  <Tabs.Trigger
+                    id="tab-calibration"
+                    value="calibration"
+                    disabled={!currentTemplate}
+                    className={styles.tabTrigger}
+                  >
+                    {currentTemplate && activeTab === 'calibration' && (
+                      <motion.span
+                        layoutId={reduceMotion ? undefined : 'inspector-tab-active'}
+                        className={styles.tabActiveBg}
+                        aria-hidden="true"
+                        transition={reduceMotion ? { duration: DURATION.instant } : SPRING_INDICATOR}
+                      />
+                    )}
+                    <Crosshair size={12} aria-hidden="true" />
+                    <span>Calibrar</span>
+                  </Tabs.Trigger>
+                </Tabs.List>
+              </LayoutGroup>
             </div>
 
             <div className={styles.scrollBody}>
               {currentTemplate ? (
                 <>
                   <Tabs.Content value="data" id="panel-data" className={styles.tabPanel}>
-                    <DynamicForm
-                      fields={currentTemplate.fields}
-                      formData={formData}
-                      defaultFontWeight={currentTemplate.defaultFontWeight}
-                      onChangeField={onChangeField}
-                      onChangeFieldWeight={onChangeFieldWeight}
-                      firstInputRef={firstInputRef}
-                    />
+                    <motion.div
+                      key="data-content"
+                      className={styles.tabPanel}
+                      initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: DURATION.snappy, ease: EASE_OUT }}
+                    >
+                      <DynamicForm
+                        fields={currentTemplate.fields}
+                        formData={formData}
+                        defaultFontWeight={currentTemplate.defaultFontWeight}
+                        onChangeField={onChangeField}
+                        onChangeFieldWeight={onChangeFieldWeight}
+                        firstInputRef={firstInputRef}
+                      />
 
-                    {currentTemplate.grid ? (
-                      <SheetGridOptions
-                        grid={currentTemplate.grid}
-                        copies={Number(formData._gridCopies ?? currentTemplate.grid.rows * currentTemplate.grid.cols)}
-                        startPosition={Number(formData._gridStartPosition ?? 0)}
-                        hideSingleCopy={formData._hideSingleCopy !== false}
-                        onChangeCopies={onChangeCopies}
-                        onChangeStartPosition={onChangeStartPosition}
-                        onChangeHideSingleCopy={(hide) => onChangeField('_hideSingleCopy', hide)}
-                      />
-                    ) : (
-                      <ThermalCopiesOptions
-                        copies={Number(formData._thermalCopies ?? 1)}
-                        hideSingleCopy={formData._hideSingleCopy !== false}
-                        onChangeCopies={(copies) => onChangeField('_thermalCopies', copies)}
-                        onChangeHideSingleCopy={(hide) => onChangeField('_hideSingleCopy', hide)}
-                      />
-                    )}
+                      {currentTemplate.grid ? (
+                        <SheetGridOptions
+                          grid={currentTemplate.grid}
+                          copies={Number(formData._gridCopies ?? currentTemplate.grid.rows * currentTemplate.grid.cols)}
+                          startPosition={Number(formData._gridStartPosition ?? 0)}
+                          hideSingleCopy={formData._hideSingleCopy !== false}
+                          onChangeCopies={onChangeCopies}
+                          onChangeStartPosition={onChangeStartPosition}
+                          onChangeHideSingleCopy={(hide) => onChangeField('_hideSingleCopy', hide)}
+                        />
+                      ) : (
+                        <ThermalCopiesOptions
+                          copies={Number(formData._thermalCopies ?? 1)}
+                          hideSingleCopy={formData._hideSingleCopy !== false}
+                          onChangeCopies={(copies) => onChangeField('_thermalCopies', copies)}
+                          onChangeHideSingleCopy={(hide) => onChangeField('_hideSingleCopy', hide)}
+                        />
+                      )}
+                    </motion.div>
                   </Tabs.Content>
 
                   <Tabs.Content value="media" id="panel-media" className={styles.tabPanel}>
-                    <PaperMediaPanel
-                      selection={paperSelection}
-                      onChangeSelection={onChangePaperSelection}
-                      documentDimensions={currentTemplate.dimensions}
-                    />
+                    <motion.div
+                      key="media-content"
+                      className={styles.tabPanel}
+                      initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: DURATION.snappy, ease: EASE_OUT }}
+                    >
+                      <PaperMediaPanel
+                        selection={paperSelection}
+                        onChangeSelection={onChangePaperSelection}
+                        documentDimensions={currentTemplate.dimensions}
+                        isThermal={currentTemplate.category === 'thermal'}
+                      />
+                    </motion.div>
                   </Tabs.Content>
 
                   <Tabs.Content value="colors" id="panel-colors" className={styles.tabPanel}>
-                    <ColorSettingsPanel
-                      adjustments={colorAdjustments}
-                      onChangeAdjustments={onChangeColorAdjustments}
-                    />
-                    <hr className={styles.divider} />
-                    <CropMarksPanel
-                      settings={cropMarks}
-                      onChangeSettings={onChangeCropMarks}
-                      hasGrid={!!currentTemplate.grid}
-                    />
+                    <motion.div
+                      key="colors-content"
+                      className={styles.tabPanel}
+                      initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: DURATION.snappy, ease: EASE_OUT }}
+                    >
+                      <ColorSettingsPanel
+                        adjustments={colorAdjustments}
+                        onChangeAdjustments={onChangeColorAdjustments}
+                      />
+                      <hr className={styles.divider} />
+                      <CropMarksPanel
+                        settings={cropMarks}
+                        onChangeSettings={onChangeCropMarks}
+                        hasGrid={!!currentTemplate.grid}
+                      />
+                    </motion.div>
                   </Tabs.Content>
 
                   <Tabs.Content value="calibration" id="panel-calibration" className={styles.tabPanel}>
-                    <CalibrationPanel
-                      offset={offset}
-                      onChangeOffset={onChangeOffset}
-                      templateName={currentTemplate.name}
-                      printerName={printerName}
-                      onChangePrinterName={onChangePrinterName}
-                    />
+                    <motion.div
+                      key="calibration-content"
+                      className={styles.tabPanel}
+                      initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: DURATION.snappy, ease: EASE_OUT }}
+                    >
+                      <CalibrationPanel
+                        offset={offset}
+                        onChangeOffset={onChangeOffset}
+                        templateName={currentTemplate.name}
+                        printerName={printerName}
+                        onChangePrinterName={onChangePrinterName}
+                      />
+                    </motion.div>
                   </Tabs.Content>
                 </>
               ) : (
@@ -292,26 +336,33 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   type="button"
                   onClick={onExportPdf}
                   className="btn-tactile fp-btn fp-btn--secondary"
-                  title="Exportar documento como PDF"
+                  title="Abre o diálogo do sistema para imprimir ou salvar como PDF"
                 >
                   <Download size={14} aria-hidden="true" />
-                  <span>Salvar PDF</span>
+                  <span>Imprimir / PDF</span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={onResetForm}
-                  className="btn-tactile fp-btn fp-btn--secondary"
-                  title="Restaurar dados padrão do modelo"
+                  onClick={() => {
+                    if (!confirmReset) {
+                      setConfirmReset(true);
+                      return;
+                    }
+                    setConfirmReset(false);
+                    onResetForm();
+                  }}
+                  className={`btn-tactile fp-btn ${confirmReset ? 'fp-btn--danger' : 'fp-btn--secondary'}`}
+                  title={confirmReset ? 'Clique novamente para confirmar o reset' : 'Restaurar dados padrão do modelo'}
                 >
                   <RotateCcw size={14} aria-hidden="true" />
-                  <span>Resetar</span>
+                  <span>{confirmReset ? 'Confirmar reset' : 'Resetar'}</span>
                 </button>
               </div>
             )}
           </Tabs.Root>
         )}
       </div>
-    </aside>
+    </div>
   );
 };

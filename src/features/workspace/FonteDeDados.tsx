@@ -11,15 +11,27 @@ interface FonteDeDadosProps {
   onSource: (source: CsvSource) => void;
   onMap: (mapping: Record<string, string>) => void;
   onApply: (data: TemplateFormData) => void;
+  onChooseModel?: () => void;
 }
 
-export function FonteDeDados({ source, template, mapping, onSource, onMap, onApply }: FonteDeDadosProps) {
+export function FonteDeDados({ source, template, mapping, onSource, onMap, onApply, onChooseModel }: FonteDeDadosProps) {
   const input = useRef<HTMLInputElement>(null);
   const [dialog, setDialog] = useState<'connection' | 'mapping' | null>(null);
   const [selected, setSelected] = useState(0);
+  const [query, setQuery] = useState('');
   const [error, setError] = useState('');
   const fields = template?.fields.filter((field) => field.type !== 'svg') ?? [];
   const canApply = Boolean(source && fields.some((field) => mapping[field.key]));
+
+  const normalizedQuery = query.trim().toLowerCase();
+  const filteredRows = source
+    ? source.rows
+        .map((row, index) => ({ row, index }))
+        .filter(({ row }) =>
+          !normalizedQuery || row.some((cell) => cell.toLowerCase().includes(normalizedQuery))
+        )
+    : [];
+  const shownRows = filteredRows.slice(0, 100);
 
   async function load(file: File) {
     try {
@@ -27,6 +39,7 @@ export function FonteDeDados({ source, template, mapping, onSource, onMap, onApp
       const csv = parseCsv(await file.text(), file.name);
       onSource(csv);
       setSelected(0);
+      setQuery('');
       setDialog(null);
       setError('');
     } catch (cause) {
@@ -46,8 +59,8 @@ export function FonteDeDados({ source, template, mapping, onSource, onMap, onApp
 
   return (
     <>
-      <PageHeader title="Fontes de Dados" description="Conecte um arquivo CSV para preencher etiquetas dinamicamente.">
-        <button type="button" className={styles.primary} onClick={() => setDialog('connection')}>+ Nova conexão</button>
+      <PageHeader title="Fontes de Dados" description="Conecte um arquivo CSV local para preencher etiquetas em lote.">
+        <button type="button" className={styles.primary} onClick={() => setDialog('connection')}>+ Importar CSV</button>
       </PageHeader>
       <input type="file" accept=".csv,text/csv" ref={input} hidden onChange={(event) => {
         const file = event.currentTarget.files?.[0];
@@ -55,35 +68,78 @@ export function FonteDeDados({ source, template, mapping, onSource, onMap, onApp
         if (file) void load(file);
       }} />
       <div className={styles.body}>
-        <div className={styles.cards}>
-          <section className={styles.card}>
-            <div className={styles.row}><small>CSV / PLANILHA</small><small>{source ? 'Carregado' : 'Disponível'}</small></div>
-            <h2>{source?.name ?? 'Arquivo CSV local'}</h2>
-            <small>{source ? `${source.rows.length} registros · ${source.columns.length} colunas` : 'Importe uma planilha em formato CSV.'}</small>
-            <button type="button" className={styles.link} onClick={() => input.current?.click()}>{source ? 'Trocar arquivo' : 'Selecionar CSV'}</button>
-          </section>
-          <section className={styles.card}>
-            <small>POSTGRESQL</small><h2>Banco SQL</h2><small>Conexão indisponível nesta versão.</small>
-          </section>
-          <section className={styles.card}>
-            <small>API REST JSON</small><h2>API REST</h2><small>Conexão indisponível nesta versão.</small>
-          </section>
-        </div>
+        <section className={styles.card}>
+          <div className={styles.row}>
+            <div>
+              <small>CSV / PLANILHA LOCAL</small>
+              <h2>{source?.name ?? 'Arquivo CSV local'}</h2>
+              <small>
+                {source
+                  ? `${source.rows.length} registros · ${source.columns.length} colunas · processamento 100% no dispositivo`
+                  : 'Importe uma planilha .csv (separada por vírgula ou ponto e vírgula) para vincular colunas aos campos da etiqueta.'}
+              </small>
+            </div>
+            <div className={styles.actions}>
+              <button type="button" className={styles.button} onClick={() => input.current?.click()}>
+                {source ? 'Trocar arquivo CSV' : 'Selecionar CSV'}
+              </button>
+              {!template && onChooseModel && (
+                <button type="button" className={styles.button} onClick={onChooseModel}>
+                  Escolher modelo
+                </button>
+              )}
+            </div>
+          </div>
+        </section>
+
         {error && <p role="alert" className={styles.error}>{error}</p>}
+
         <section className={styles.tableCard}>
           <div className={styles.row}>
             <h2>{source ? `Registros — ${source.name}` : 'Registros'}</h2>
             <div className={styles.actions}>
-              <button type="button" disabled={!source || !fields.length} onClick={() => setDialog('mapping')}>Mapear colunas para etiqueta</button>
-              <button type="button" disabled={!canApply} onClick={applyRow}>Usar registro selecionado</button>
+              {source && (
+                <input
+                  type="search"
+                  aria-label="Filtrar registros do CSV"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Buscar registro..."
+                  className="fp-input"
+                  style={{ width: '200px', minHeight: '36px' }}
+                />
+              )}
+              <button type="button" disabled={!source || !fields.length} onClick={() => setDialog('mapping')}>
+                Mapear colunas para etiqueta
+              </button>
+              <button type="button" className={styles.primary} disabled={!canApply} onClick={applyRow}>
+                Aplicar registro e ir para Imprimir
+              </button>
             </div>
           </div>
-          {source ? (
+          {!source && <p className={styles.empty}>Importe um CSV para mapear colunas e visualizar registros.</p>}
+          {source && !fields.length && (
+            <p className={styles.empty}>
+              Abra um modelo com campos de dados para mapear as colunas.
+              {onChooseModel && (
+                <>
+                  {' '}
+                  <button type="button" className={styles.link} onClick={onChooseModel}>
+                    Escolher modelo →
+                  </button>
+                </>
+              )}
+            </p>
+          )}
+          {source && fields.length > 0 && !canApply && (
+            <p className={styles.empty}>Mapeie ao menos uma coluna para aplicar registros ou imprimir em lote.</p>
+          )}
+          {source && (
             <div className={styles.tableScroll} role="region" aria-label="Registros do CSV" tabIndex={0}>
               <table className={styles.table}>
                 <thead><tr><th scope="col">Registro</th>{source.columns.map((column) => <th scope="col" key={column}>{column}</th>)}</tr></thead>
                 <tbody>
-                  {source.rows.slice(0, 100).map((row, index) => (
+                  {shownRows.map(({ row, index }) => (
                     <tr key={index} data-selected={selected === index}>
                       <th scope="row">
                         <label><input type="radio" name="csv-row" checked={selected === index}
@@ -92,19 +148,27 @@ export function FonteDeDados({ source, template, mapping, onSource, onMap, onApp
                       {row.map((value, column) => <td key={column}>{value}</td>)}
                     </tr>
                   ))}
+                  {shownRows.length === 0 && (
+                    <tr>
+                      <td colSpan={source.columns.length + 1}>Nenhum registro encontrado para &ldquo;{query}&rdquo;.</td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
-          ) : <p className={styles.empty}>Importe um CSV para visualizar seus registros.</p>}
-          {source && source.rows.length > 100 && <p className={styles.empty}>Exibindo os primeiros 100 registros. O intervalo completo está disponível em Imprimir.</p>}
-          {source && !fields.length && <p className={styles.empty}>Abra um modelo com campos de dados para mapear as colunas.</p>}
+          )}
+          {source && filteredRows.length > 100 && (
+            <p className={styles.empty}>Exibindo os primeiros 100 registros filtrados. O intervalo completo está disponível em Imprimir.</p>
+          )}
         </section>
       </div>
-      <WorkspaceDialog title="Nova conexão" description="Selecione um arquivo CSV local."
+      <WorkspaceDialog title="Importar CSV" description="Selecione um arquivo CSV local (até 10 MB)."
         open={dialog === 'connection'} onOpenChange={(open) => { if (!open) setDialog(null); }}>
-        <button type="button" className={styles.primary} onClick={() => input.current?.click()}>Selecionar CSV</button>
+        <div className={styles.actions} style={{ marginTop: '12px' }}>
+          <button type="button" className={styles.primary} onClick={() => input.current?.click()}>Selecionar CSV</button>
+        </div>
       </WorkspaceDialog>
-      <WorkspaceDialog title="Mapear colunas" description={template?.name ?? ''}
+      <WorkspaceDialog title="Mapear colunas" description={template ? `Modelo: ${template.name}` : 'Vincule colunas do CSV aos campos'}
         open={dialog === 'mapping'} onOpenChange={(open) => { if (!open) setDialog(null); }}>
         <div className={styles.fields}>
           {fields.map((field) => (
@@ -116,6 +180,9 @@ export function FonteDeDados({ source, template, mapping, onSource, onMap, onApp
               </select>
             </label>
           ))}
+        </div>
+        <div className={styles.actions} style={{ marginTop: '16px', justifyContent: 'flex-end' }}>
+          <button type="button" className={styles.primary} onClick={() => setDialog(null)}>Concluir mapeamento</button>
         </div>
       </WorkspaceDialog>
     </>

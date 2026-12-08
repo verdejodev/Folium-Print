@@ -45,7 +45,7 @@ export const DatePropertiesControl: React.FC<DatePropertiesControlProps> = ({
         style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '8px 10px' }}
       >
         <div>
-          <span style={{ fontSize: '9.5px', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--foreground-muted)', display: 'block', fontWeight: 600 }}>
+          <span style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--foreground-muted)', display: 'block', fontWeight: 600 }}>
             Pré-visualização do Valor
           </span>
           <span style={{ fontSize: '12px', fontWeight: 600, fontFamily: 'var(--font-mono)', color: 'var(--foreground-primary)' }}>
@@ -101,14 +101,15 @@ export const DatePropertiesControl: React.FC<DatePropertiesControlProps> = ({
         />
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap', paddingTop: '2px' }}>
-          <span style={{ fontSize: '9.5px', color: 'var(--foreground-muted)' }}>Sugestões:</span>
+          <span style={{ fontSize: '11px', color: 'var(--foreground-muted)' }}>Sugestões:</span>
           {COMMON_PREFIXES.map((p) => (
             <button
               key={p}
               type="button"
+              aria-pressed={datePrefix === p}
               onClick={() => onChangeDatePrefix(p)}
               className={`btn-tactile fp-btn ${datePrefix === p ? 'fp-btn--accent' : 'fp-btn--secondary'}`}
-              style={{ padding: '2px 6px', fontSize: '9.5px', fontFamily: 'var(--font-mono)' }}
+              style={{ padding: '4px 8px', fontSize: '11px', fontFamily: 'var(--font-mono)' }}
             >
               {p.trim()}
             </button>

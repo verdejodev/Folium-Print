@@ -8,6 +8,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   font-family: var(--font-sans);
+  font-optical-sizing: auto;
   color: var(--foreground-primary);
   background-color: var(--surface-app);
 }
@@ -37,6 +38,13 @@ select,
 textarea {
   font: inherit;
   color: inherit;
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 button {

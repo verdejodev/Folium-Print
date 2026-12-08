@@ -1,6 +1,8 @@
 import React from 'react';
+import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import { ChevronLeft, ChevronRight, Copy } from 'lucide-react';
 import { Template } from '../../types/template';
+import { DURATION, SPRING_INDICATOR } from '../../styles/motionTokens';
 import { ZoomMode } from './useCanvasZoom';
 import styles from './CanvasZoomBar.module.css';
 
@@ -21,9 +23,11 @@ export const CanvasZoomBar: React.FC<CanvasZoomBarProps> = ({
   zoomMode,
   onChangeZoomMode,
 }) => {
+  const reduceMotion = useReducedMotion();
+
   return (
     <div className={styles.wrap}>
-      <nav aria-label="Controles de Visualização e Zoom" className={`${styles.bar} surface-glass`}>
+      <div role="toolbar" aria-label="Controles de Visualização e Zoom" className={`${styles.bar} surface-glass`}>
         <div className={styles.dimLabel}>
           <span>
             {template.dimensions.widthMm} × {template.dimensions.heightMm} mm
@@ -63,20 +67,33 @@ export const CanvasZoomBar: React.FC<CanvasZoomBarProps> = ({
           </div>
         )}
 
-        <div className={styles.zoomModes}>
-          {(['fit', '100', '150', '200'] as ZoomMode[]).map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              onClick={() => onChangeZoomMode(mode)}
-              aria-pressed={zoomMode === mode}
-              className={`btn-tactile ${styles.zoomBtn} ${zoomMode === mode ? styles.zoomBtnActive : ''}`}
-            >
-              {mode === 'fit' ? 'Ajustar' : `${mode}%`}
-            </button>
-          ))}
-        </div>
-      </nav>
+        <LayoutGroup id="canvas-zoom-modes">
+          <div className={styles.zoomModes}>
+            {(['fit', '100', '150', '200'] as ZoomMode[]).map((mode) => {
+              const isActive = zoomMode === mode;
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => onChangeZoomMode(mode)}
+                  aria-pressed={isActive}
+                  className={`${styles.zoomBtn} ${isActive ? styles.zoomBtnActive : ''}`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId={reduceMotion ? undefined : 'canvas-zoom-active'}
+                      className={styles.zoomActivePill}
+                      aria-hidden="true"
+                      transition={reduceMotion ? { duration: DURATION.instant } : SPRING_INDICATOR}
+                    />
+                  )}
+                  {mode === 'fit' ? 'Ajustar' : `${mode}%`}
+                </button>
+              );
+            })}
+          </div>
+        </LayoutGroup>
+      </div>
     </div>
   );
 };

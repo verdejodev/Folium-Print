@@ -38,25 +38,27 @@ export function WorkspaceDialog({ title, description, open, onOpenChange, childr
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fp-dialog-overlay" />
-        <div className="fp-dialog-positioner">
-          <Dialog.Content
-            className={`fp-dialog-content ${styles.dialog}`}
-            onOpenAutoFocus={() => {
-              previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-            }}
-            onCloseAutoFocus={(event) => {
-              event.preventDefault();
-              if (previousFocus.current?.isConnected) previousFocus.current.focus();
-            }}
-          >
-            <div className={styles.row}>
-              <Dialog.Title>{title}</Dialog.Title>
-              <Dialog.Close className={styles.button}>Fechar</Dialog.Close>
-            </div>
-            <Dialog.Description className={styles.muted}>{description}</Dialog.Description>
-            {children}
-          </Dialog.Content>
-        </div>
+        <Dialog.Content
+          className={`fp-dialog-content ${styles.dialog}`}
+          onOpenAutoFocus={() => {
+            previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            if (previousFocus.current?.isConnected) {
+              previousFocus.current.focus({ preventScroll: true });
+            } else if (document.activeElement === document.body) {
+              document.getElementById('main-content')?.focus({ preventScroll: true });
+            }
+          }}
+        >
+          <div className={styles.row}>
+            <Dialog.Title>{title}</Dialog.Title>
+            <Dialog.Close className={styles.button}>Fechar</Dialog.Close>
+          </div>
+          <Dialog.Description className={styles.muted}>{description}</Dialog.Description>
+          {children}
+        </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
   );

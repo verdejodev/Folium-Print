@@ -52,6 +52,31 @@ const FieldSvgView: React.FC<{ field: TemplateField; fallbackVal: string }> = Re
   }
 );
 
+function LabeledQrCode({ field, value, widthPx, heightPx }: {
+  field: TemplateField;
+  value: string;
+  widthPx: number;
+  heightPx: number;
+}) {
+  const fontSize = field.fontSizePt || 8.5;
+  const captionHeight = Math.min(heightPx / 2, fontSize * (96 / 72) * 1.25);
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', flexDirection: 'column', width: '100%' }}>
+      <QRCodeSvg value={value} size={Math.min(widthPx, heightPx - captionHeight)} />
+      <span style={{
+        alignSelf: 'stretch',
+        fontSize: `${fontSize}pt`,
+        lineHeight: `${captionHeight}px`,
+        height: `${captionHeight}px`,
+        overflow: 'hidden',
+        whiteSpace: 'nowrap',
+        textOverflow: 'ellipsis',
+        textAlign: field.textAlign || 'center',
+      }}>{field.label}</span>
+    </div>
+  );
+}
+
 export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
   template,
   data,
@@ -153,19 +178,22 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
           >
             {field.type === 'svg' ? (
               <FieldSvgView field={field} fallbackVal={String(val || '')} />
+            ) : field.type === 'qrcode' && field.showLabel ? (
+              <LabeledQrCode field={field} value={String(val || (isPreview && !strict ? '00000' : ''))}
+                widthPx={Math.max(1, w - 1) * MM_TO_PX} heightPx={Math.max(1, h - 1) * MM_TO_PX} />
             ) : field.type === 'qrcode' ? (
               <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                <QRCodeSvg value={String(val || (strict ? '' : '00000'))} size={Math.min(w, h) * MM_TO_PX} />
+                <QRCodeSvg value={String(val || (isPreview && !strict ? '00000' : ''))} size={Math.min(w, h) * MM_TO_PX} />
               </div>
             ) : field.type === 'barcode' ? (
               <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
                 <BarcodeSvg
-                  value={String(val || (strict ? '' : '000000'))}
+                  value={String(val || (isPreview && !strict ? '000000' : ''))}
                   format={field.barcodeFormat || 'CODE128'}
                   height={Math.max(12, h * 3.2)}
                   width={w > 40 ? 1.6 : 1.1}
                   displayValue={field.barcodeDisplayValue !== false}
-                  fontSize={field.fontSizePt || 8}
+                  fontSize={Math.round((field.fontSizePt || 8) * (96 / 72))}
                 />
               </div>
             ) : (
@@ -196,9 +224,17 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
         {template.fields.map((field) => {
           const rawVal = data[field.key] !== undefined ? data[field.key] : (field.defaultValue ?? '');
           const isCode = field.type === 'barcode' || field.type === 'qrcode';
+          let resolvedVal = rawVal;
+          if (field.type === 'date' || field.isAutoDate) {
+            if (!rawVal && (field.isAutoDate || field.defaultValue === 'today')) {
+              resolvedVal = getTodayFormatted(field.dateFormat, field.datePrefix);
+            } else if (rawVal) {
+              resolvedVal = formatDate(String(rawVal), field.dateFormat, field.datePrefix);
+            }
+          }
           const val = isCode
             ? rawVal
-            : resolveCopyTokens(String(rawVal ?? ''), activeCopyIndex, activeCopyTotal, shouldHideSingle);
+            : resolveCopyTokens(String(resolvedVal ?? ''), activeCopyIndex, activeCopyTotal, shouldHideSingle);
 
           const isOmittedBySingleCopy =
             !isCode &&
@@ -213,16 +249,22 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
             return <FieldSvgView key={field.key} field={field} fallbackVal={String(val ?? '')} />;
           }
           if (field.type === 'barcode') {
+            const codeVal = String(val || (isPreview && !strict ? '00000' : ''));
+            if (!codeVal && !strict) return null;
             return (
               <div key={field.key} style={{ display: 'flex', justifyContent: 'center', paddingTop: '0.25rem', paddingBottom: '0.25rem' }}>
-                <BarcodeSvg value={String(val || (strict ? '' : '00000'))} format={field.barcodeFormat} displayValue={field.barcodeDisplayValue !== false} />
+                <BarcodeSvg value={codeVal} format={field.barcodeFormat} displayValue={field.barcodeDisplayValue !== false} />
               </div>
             );
           }
           if (field.type === 'qrcode') {
+            const value = String(val || (isPreview && !strict ? '00000' : ''));
+            if (!value && !strict) return null;
             return (
               <div key={field.key} style={{ display: 'flex', justifyContent: 'center', paddingTop: '0.25rem', paddingBottom: '0.25rem' }}>
-                <QRCodeSvg value={String(val || (strict ? '' : '00000'))} size={40} />
+                {field.showLabel
+                  ? <LabeledQrCode field={field} value={value} widthPx={40} heightPx={64} />
+                  : <QRCodeSvg value={value} size={40} />}
               </div>
             );
           }
@@ -295,7 +337,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                   height: `${cell.heightMm}mm`,
                   boxSizing: 'border-box',
                   overflow: 'hidden',
-                  border: '0.2mm dashed rgba(0,0,0,0.1)',
+                  border: isPreview ? '0.2mm dashed rgba(0,0,0,0.1)' : 'none',
                 }}
               >
                 {cell.isActive && renderFields(cell.widthMm, currentCopyIndex, copies)}

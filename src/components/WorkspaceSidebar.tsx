@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { Menu, X } from 'lucide-react';
+import { Dialog, Tooltip } from 'radix-ui';
 import type { WorkspacePage } from '../router/workspacePages';
 import collapseIcon from '../assets/home/collapse.svg';
 import dataIcon from '../assets/home/data.svg';
@@ -20,7 +22,7 @@ const items = [
   ['print', 'Imprimir', printIcon],
   ['data', 'Fonte de dados', dataIcon],
   ['printers', 'Impressoras', printersIcon],
-  ['queue', 'Fila de Impressão', printQueueIcon],
+  ['queue', 'Fila de impressão', printQueueIcon],
   ['scripts', 'Scripts', scriptsIcon],
   ['gs1', 'Assistente GS1-128', gs1Icon],
   ['rfid', 'Assistente RFID', rfidIcon],
@@ -29,62 +31,226 @@ const items = [
 interface WorkspaceSidebarProps {
   page: WorkspacePage;
   printerName: string;
+  focusMode?: boolean;
   onNavigate: (page: WorkspacePage) => void;
 }
 
-export function WorkspaceSidebar({ page, printerName, onNavigate }: WorkspaceSidebarProps) {
-  const [collapsed, setCollapsed] = useState(false);
+function getSidebarLayout() {
+  if (window.innerWidth < 768) return 'mobile';
+  if (window.innerWidth < 1200) return 'compact';
+  return 'wide';
+}
+
+function rubberband(overshoot: number, dimension: number, constant = 0.55) {
+  if (dimension <= 0) return 0;
+  return (overshoot * dimension * constant) / (dimension + constant * Math.abs(overshoot));
+}
+
+function projectMomentum(velocityPxPerSec: number, decelerationRate = 0.99) {
+  return ((velocityPxPerSec / 1000) * decelerationRate) / (1 - decelerationRate);
+}
+
+export function WorkspaceSidebar({ page, printerName, onNavigate, focusMode = false }: WorkspaceSidebarProps) {
+  const [layout, setLayout] = useState(getSidebarLayout);
+  const [expandedOverride, setExpandedOverride] = useState<boolean | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const focusDestination = useRef(false);
+  const drawerDrag = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    lastX: number;
+    lastTime: number;
+    velocity: number;
+    dragging: boolean;
+  } | null>(null);
+  const collapsed = focusMode || !(expandedOverride ?? (layout === 'wide' && page !== 'editor'));
+
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 768px)');
+    const wide = window.matchMedia('(min-width: 1200px)');
+    function updateLayout() {
+      const next = getSidebarLayout();
+      setLayout(next);
+      if (next !== 'mobile') setMobileOpen(false);
+    }
+    desktop.addEventListener('change', updateLayout);
+    wide.addEventListener('change', updateLayout);
+    return () => {
+      desktop.removeEventListener('change', updateLayout);
+      wide.removeEventListener('change', updateLayout);
+    };
+  }, []);
 
   function navigate(destination: WorkspacePage) {
+    focusDestination.current = mobileOpen && destination !== page;
     setMobileOpen(false);
     onNavigate(destination);
   }
 
   function renderItem(destination: WorkspacePage, label: string, icon: string) {
-    return (
-      <button key={destination} type="button" className={styles.navItem} title={label}
+    const button = (
+      <button key={destination} type="button" className={styles.navItem} title={collapsed ? undefined : label}
         aria-current={page === destination ? 'page' : undefined} onClick={() => navigate(destination)}>
         <img src={icon} alt="" />
         <span className={styles.navLabel}>{label}</span>
       </button>
     );
+
+    if (!collapsed || layout === 'mobile') return button;
+
+    return (
+      <Tooltip.Root key={destination}>
+        <Tooltip.Trigger asChild>{button}</Tooltip.Trigger>
+        <Tooltip.Portal>
+          <Tooltip.Content className="fp-tooltip" side="right" sideOffset={8}>
+            {label}
+          </Tooltip.Content>
+        </Tooltip.Portal>
+      </Tooltip.Root>
+    );
+  }
+
+  function handleDrawerPointerDown(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
+    if (drawerDrag.current) return;
+    drawerDrag.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      lastX: event.clientX,
+      lastTime: performance.now(),
+      velocity: 0,
+      dragging: false,
+    };
+  }
+
+  function handleDrawerPointerMove(event: PointerEvent<HTMLDivElement>) {
+    const drag = drawerDrag.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    const drawer = event.currentTarget;
+
+    if (!drag.dragging) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+        drawerDrag.current = null;
+        return;
+      }
+      if (Math.abs(dx) < 10 || Math.abs(dx) <= Math.abs(dy)) return;
+      drag.dragging = true;
+      drawer.setPointerCapture?.(event.pointerId);
+      drawer.style.transition = 'none';
+    }
+
+    const now = performance.now();
+    const dt = Math.max(1, now - drag.lastTime);
+    drag.velocity = ((event.clientX - drag.lastX) / dt) * 1000;
+    drag.lastX = event.clientX;
+    drag.lastTime = now;
+
+    const width = drawer.offsetWidth || 300;
+    const offsetX = dx > 0 ? rubberband(dx, width) : dx;
+    drawer.style.transform = `translateX(${offsetX}px)`;
+  }
+
+  function finishDrawerDrag(event: PointerEvent<HTMLDivElement>, cancelled: boolean) {
+    const drag = drawerDrag.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    drawerDrag.current = null;
+
+    const drawer = event.currentTarget;
+    if (drawer.hasPointerCapture?.(event.pointerId)) {
+      drawer.releasePointerCapture(event.pointerId);
+    }
+
+    if (!drag.dragging) return;
+
+    const dx = event.clientX - drag.startX;
+    const width = drawer.offsetWidth || 300;
+    const currentOffsetX = dx > 0 ? rubberband(dx, width) : dx;
+
+    const projectedX = currentOffsetX + projectMomentum(drag.velocity);
+    if (!cancelled && projectedX < -width * 0.35) {
+      setMobileOpen(false);
+      return;
+    }
+
+    drawer.style.transition = '';
+    drawer.style.transform = '';
+  }
+
+  const navigation = (
+    <div className={styles.sidebarContent} id="workspace-navigation">
+      <nav className={styles.navigation} aria-label="Espaço de trabalho">
+        <p className={styles.sectionLabel}>Espaço de trabalho</p>
+        {items.map(([destination, label, icon]) => renderItem(destination, label, icon))}
+      </nav>
+      <div className={styles.sidebarBottom}>
+        <button type="button" className={styles.printer} title={printerName.trim() || 'Definir impressora'}
+          onClick={() => navigate('printers')}>
+          <img className={styles.printerIcon} src={printersIcon} alt="" />
+          <span className={styles.statusDot} data-configured={Boolean(printerName.trim())} aria-hidden="true" />
+          <span className={styles.navLabel}>
+            <strong>{printerName.trim() || 'Impressora'}</strong>
+            <span>{printerName.trim() ? 'Configuração de impressão' : 'Definir impressora'}</span>
+          </span>
+        </button>
+        {renderItem('settings', 'Configurações', settingsIcon)}
+      </div>
+    </div>
+  );
+  const brand = <img className={styles.logo} src={logo} width={116} height={42} alt="Folium Print" />;
+
+  if (layout === 'mobile') {
+    return (
+      <Dialog.Root open={mobileOpen} onOpenChange={setMobileOpen}>
+        <header className={styles.mobileHeader}>
+          {brand}
+          <Dialog.Trigger id="workspace-sidebar-toggle" className={styles.toggle} aria-label="Abrir navegação">
+            <Menu size={22} aria-hidden="true" />
+          </Dialog.Trigger>
+        </header>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fp-dialog-overlay" />
+          <Dialog.Content className={styles.mobileDrawer} aria-describedby={undefined}
+            onPointerDown={handleDrawerPointerDown}
+            onPointerMove={handleDrawerPointerMove}
+            onPointerUp={(event) => finishDrawerDrag(event, false)}
+            onPointerCancel={(event) => finishDrawerDrag(event, true)}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              const target = focusDestination.current ? 'main-content' : 'workspace-sidebar-toggle';
+              focusDestination.current = false;
+              document.getElementById(target)?.focus({ preventScroll: true });
+            }}>
+            <Dialog.Title className="sr-only">Navegação do Folium Print</Dialog.Title>
+            <div className={styles.brand}>
+              {brand}
+              <Dialog.Close className={styles.toggle} aria-label="Fechar navegação">
+                <X size={22} aria-hidden="true" />
+              </Dialog.Close>
+            </div>
+            {navigation}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+    );
   }
 
   return (
-    <aside className={styles.sidebar} data-collapsed={collapsed} data-mobile-open={mobileOpen} aria-label="Navegação do Folium Print">
+    <aside className={styles.sidebar} data-collapsed={collapsed} aria-label="Navegação do Folium Print">
       <div className={styles.brand}>
-        <img className={styles.logo} src={logo} width={116} height={42} alt="Folium Print" />
-        <button type="button" className={`${styles.toggle} ${styles.desktopToggle}`}
+        {brand}
+        <button type="button" id="workspace-sidebar-toggle" className={styles.toggle}
           aria-label={collapsed ? 'Expandir barra lateral' : 'Recolher barra lateral'}
-          onClick={() => setCollapsed(!collapsed)}>
-          <img src={collapseIcon} width={28} height={28} alt="" />
-        </button>
-        <button type="button" className={`${styles.toggle} ${styles.mobileToggle}`}
-          aria-label={mobileOpen ? 'Fechar navegação' : 'Abrir navegação'}
-          aria-expanded={mobileOpen} aria-controls="workspace-navigation"
-          onClick={() => setMobileOpen(!mobileOpen)}>
+          aria-expanded={!collapsed} aria-controls="workspace-navigation"
+          disabled={focusMode} onClick={() => setExpandedOverride(collapsed)}>
           <img src={collapseIcon} width={28} height={28} alt="" />
         </button>
       </div>
-
-      <div className={styles.sidebarContent} id="workspace-navigation">
-        <nav className={styles.navigation} aria-label="Espaço de trabalho">
-          <p className={styles.sectionLabel}>Espaço de trabalho</p>
-          {items.map(([destination, label, icon]) => renderItem(destination, label, icon))}
-        </nav>
-        <div className={styles.sidebarBottom}>
-          <button type="button" className={styles.printer} title={printerName.trim() || 'Definir impressora'}
-            onClick={() => navigate('printers')}>
-            <span className={styles.statusDot} aria-hidden="true" />
-            <span className={styles.navLabel}>
-              <strong>{printerName.trim() || 'Impressora'}</strong>
-              <span>{printerName.trim() ? 'Configuração de impressão' : 'Definir impressora'}</span>
-            </span>
-          </button>
-          {renderItem('settings', 'Configurações', settingsIcon)}
-        </div>
-      </div>
+      {navigation}
     </aside>
   );
 }

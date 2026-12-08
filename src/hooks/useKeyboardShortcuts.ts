@@ -37,21 +37,22 @@ export const useKeyboardShortcuts = (options: UseKeyboardShortcutsOptions) => {
       if (e.defaultPrevented) return;
       const {
         onPrint,
-        onNextTemplate,
         onToggleShortcutsModal,
         onToggleLeftSidebar,
         onToggleRightSidebar,
         onToggleFocusMode,
-        onCloseFile,
         onToggleHome,
         onToggleStudioMode,
         isModalOpen,
         onCloseModal,
       } = optionsRef.current;
 
-      if (isModalOpen && e.key === 'Escape') {
-        e.preventDefault();
-        onCloseModal();
+      const insideDialog = e.target instanceof Element && e.target.closest('[role="dialog"], [role="alertdialog"]');
+      if (isModalOpen || insideDialog) {
+        if (isModalOpen && e.key === 'Escape') {
+          e.preventDefault();
+          onCloseModal();
+        }
         return;
       }
 
@@ -66,17 +67,10 @@ export const useKeyboardShortcuts = (options: UseKeyboardShortcutsOptions) => {
         return;
       }
 
-      // Ctrl/Cmd + W -> Fechar arquivo aberto
-      if (mod && key === 'w' && onCloseFile) {
-        e.preventDefault();
-        onCloseFile();
-        return;
-      }
-
-      // Ctrl/Cmd + P -> Trigger Print
+      // Ctrl/Cmd + P -> Preparar impressão ou enviar a tiragem atual
       if (mod && key === 'p') {
         e.preventDefault();
-        onPrint();
+        if (!e.repeat) onPrint();
         return;
       }
 
@@ -108,17 +102,10 @@ export const useKeyboardShortcuts = (options: UseKeyboardShortcutsOptions) => {
         return;
       }
 
-      // Ctrl/Cmd + Enter -> Trigger Print
+      // Ctrl/Cmd + Enter -> Mesmo comando de impressão
       if (mod && e.key === 'Enter') {
         e.preventDefault();
-        onPrint();
-        return;
-      }
-
-      // Ctrl/Cmd + T -> Cycle Template
-      if (mod && key === 't' && !editingText) {
-        e.preventDefault();
-        onNextTemplate();
+        if (!e.repeat) onPrint();
         return;
       }
 
