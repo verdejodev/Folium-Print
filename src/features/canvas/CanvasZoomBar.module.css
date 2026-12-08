@@ -1,6 +1,6 @@
 .wrap {
   position: absolute;
-  bottom: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 20;
@@ -95,16 +95,12 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: var(--foreground-secondary);
+  transition: transform var(--duration-snappy) var(--ease-out), background-color 150ms ease, color 150ms ease;
 }
 
-.zoomActivePill {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: 5px;
-  background: var(--color-primary);
-  box-shadow: var(--shadow-xs);
-  pointer-events: none;
+.zoomBtn:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: 100ms;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -114,14 +110,16 @@
   }
 
   .zoomBtnActive:hover {
-    background: transparent;
+    background: var(--color-primary);
     color: var(--foreground-inverse);
   }
 }
 
 .zoomBtnActive {
+  background: var(--color-primary);
   color: var(--foreground-inverse);
   font-weight: 600;
+  box-shadow: var(--shadow-xs);
 }
 
 @media (max-width: 767px), (pointer: coarse) {
@@ -129,5 +127,15 @@
   .copyArrowBtn {
     min-width: 44px;
     min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zoomBtn {
+    transition-property: background-color, color;
+  }
+
+  .zoomBtn:active:not(:disabled) {
+    transform: none;
   }
 }

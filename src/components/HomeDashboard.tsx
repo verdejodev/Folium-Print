@@ -44,7 +44,7 @@ export function HomeDashboard({
           <AlertDialog.Content className={`fp-dialog-content ${styles.alertContent}`}>
               <AlertDialog.Title className={styles.alertTitle}>Excluir modelo?</AlertDialog.Title>
               <AlertDialog.Description className={styles.alertDesc}>
-                Excluir “{templateToDelete?.name}” do armazenamento local? Esta ação não pode ser desfeita.
+                Excluir “{templateToDelete?.name.trim() || 'Etiqueta sem título'}” do armazenamento local? Esta ação não pode ser desfeita.
               </AlertDialog.Description>
               <div className={styles.alertActions}>
                 <AlertDialog.Cancel asChild>
@@ -81,12 +81,13 @@ export function HomeDashboard({
         {templates.length > 0 && (
           <input
             type="search"
+            enterKeyHint="search"
             aria-label="Filtrar modelos de etiquetas"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder="Buscar modelo..."
             className="fp-input"
-            style={{ width: '200px', marginLeft: 'auto' }}
+            style={{ width: 'min(100%, 220px)', flex: '1 1 180px', maxWidth: '240px', marginLeft: 'auto' }}
           />
         )}
       </div>
@@ -94,6 +95,7 @@ export function HomeDashboard({
       <div className={styles.cardsGrid}>
         {visibleTemplates.map((template) => {
           const isCurrent = currentTemplate?.id === template.id;
+          const displayName = template.name.trim() || 'Etiqueta sem título';
           const fieldCount = template.fields?.length || 0;
           const widthMm = template.dimensions?.widthMm ?? 80;
           const heightMm = template.dimensions?.heightMm ?? 50;
@@ -101,18 +103,19 @@ export function HomeDashboard({
           return (
             <article
               key={template.id}
-              className={`hover-lift ${styles.templateCard} ${isCurrent ? styles.templateCardActive : ''}`}
+              className={`${styles.templateCard} ${isCurrent ? styles.templateCardActive : ''}`}
             >
               <button
                 type="button"
                 onClick={() => onSelectTemplate(template.id)}
                 className={styles.cardMainBtn}
+                title={displayName}
               >
                 <div className={styles.cardTop}>
                   <LabelMiniature template={template} variant="card" />
                   <div className={styles.cardMeta}>
                     <div className={styles.cardTitleRow}>
-                      <h3 className={styles.cardName}>{template.name}</h3>
+                      <h3 className={styles.cardName}>{displayName}</h3>
                       {isCurrent && <span className="fp-badge fp-badge--accent">{purpose === 'print' ? 'Na tiragem' : 'Selecionado'}</span>}
                     </div>
                     <span className={styles.cardDim}>
@@ -123,7 +126,7 @@ export function HomeDashboard({
 
                 <div className={styles.cardFooter}>
                   <span className={styles.fieldCount}>
-                    {fieldCount} {fieldCount === 1 ? 'campo' : 'campos'}
+                    {fieldCount.toLocaleString('pt-BR')} {fieldCount === 1 ? 'campo' : 'campos'}
                   </span>
                   <span className={`${styles.openIndicator} ${isCurrent ? styles.openIndicatorActive : ''}`}>
                     <span>{purpose === 'print' ? 'Usar na tiragem' : 'Abrir no editor'}</span>
@@ -139,7 +142,7 @@ export function HomeDashboard({
                     onClick={() => onDuplicateTemplate(template)}
                     className={`btn-tactile ${styles.cardActionBtn}`}
                     title="Duplicar modelo"
-                    aria-label={`Duplicar modelo ${template.name}`}
+                    aria-label={`Duplicar modelo ${displayName}`}
                   >
                     <Copy size={14} aria-hidden="true" />
                   </button>
@@ -148,7 +151,7 @@ export function HomeDashboard({
                     onClick={() => setConfirmDeleteId(template.id)}
                     className={`btn-tactile ${styles.cardActionBtn} ${styles.cardActionDelete}`}
                     title="Excluir modelo salvo"
-                    aria-label={`Excluir modelo ${template.name}`}
+                    aria-label={`Excluir modelo ${displayName}`}
                   >
                     <Trash2 size={14} aria-hidden="true" />
                   </button>

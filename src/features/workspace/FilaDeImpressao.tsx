@@ -1,6 +1,4 @@
 import { useRef, useState } from 'react';
-import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
-import { DURATION, SPRING_INDICATOR } from '../../styles/motionTokens';
 import { jobStatus, type PrintJob } from './printJobs';
 import { PageHeader } from './WorkspaceUi';
 import styles from './Workspace.module.css';
@@ -22,7 +20,6 @@ export function FilaDeImpressao({ jobs, paused, onPause, onClear, onCancel, onPr
   onRetry: (job: PrintJob) => void;
   onPreparePrint: () => void;
 }) {
-  const reduceMotion = useReducedMotion();
   const allFilter = useRef<HTMLButtonElement>(null);
   const [filter, setFilter] = useState<keyof typeof filters>('all');
   const opening = jobs.find((job) => job.status === 'opening');
@@ -37,32 +34,22 @@ export function FilaDeImpressao({ jobs, paused, onPause, onClear, onCancel, onPr
         </div>
       </PageHeader>
       <div className={styles.body}>
-        {opening && <section className={styles.card} aria-live="polite">
-          <div className={styles.row}><h2>Abrindo diálogo · {opening.template.name}</h2><strong className={styles.accent}>{opening.quantity} etiquetas</strong></div>
+        {opening && <section className={`${styles.card} ${styles.statusEnter}`} aria-live="polite">
+          <div className={styles.row}><h2>Abrindo diálogo · {opening.template.name.trim() || 'Etiqueta sem título'}</h2><strong className={styles.accent}>{opening.quantity === 1 ? '1 etiqueta' : `${opening.quantity.toLocaleString('pt-BR')} etiquetas`}</strong></div>
           <progress aria-label="Preparando diálogo de impressão" />
         </section>}
-        {paused && <p role="status" className={styles.muted}>Fila pausada. Trabalhos pendentes aguardam a retomada.</p>}
+        {paused && <p role="status" className={`${styles.muted} ${styles.statusEnter}`}>Fila pausada. Trabalhos pendentes aguardam a retomada.</p>}
         {jobs.length > 0 && (
-          <LayoutGroup id="queue-filters">
-            <div className={styles.filters} role="group" aria-label="Filtrar trabalhos">
-              {(Object.keys(filters) as Array<keyof typeof filters>).map((key) => {
-                const isPressed = filter === key;
-                return (
-                  <button type="button" key={key} ref={key === 'all' ? allFilter : undefined} aria-pressed={isPressed} onClick={() => setFilter(key)}>
-                    {isPressed && (
-                      <motion.span
-                        layoutId={reduceMotion ? undefined : 'queue-filter-active'}
-                        className={styles.filterActivePill}
-                        aria-hidden="true"
-                        transition={reduceMotion ? { duration: DURATION.instant } : SPRING_INDICATOR}
-                      />
-                    )}
-                    {filters[key].label} ({jobs.filter(filters[key].matches).length})
-                  </button>
-                );
-              })}
-            </div>
-          </LayoutGroup>
+          <div className={styles.filters} role="group" aria-label="Filtrar trabalhos">
+            {(Object.keys(filters) as Array<keyof typeof filters>).map((key) => {
+              const isPressed = filter === key;
+              return (
+                <button type="button" key={key} ref={key === 'all' ? allFilter : undefined} aria-pressed={isPressed} onClick={() => setFilter(key)}>
+                  {filters[key].label} ({jobs.filter(filters[key].matches).length.toLocaleString('pt-BR')})
+                </button>
+              );
+            })}
+          </div>
         )}
         {shown.length > 0 ? <section className={styles.tableCard}>
           <div className={styles.tableScroll} role="region" aria-label="Trabalhos de impressão" tabIndex={0}>
@@ -71,9 +58,9 @@ export function FilaDeImpressao({ jobs, paused, onPause, onClear, onCancel, onPr
               <tbody>
                 {shown.map((job) => (
                   <tr key={job.id}>
-                    <th scope="row">{job.template.name}</th>
-                    <td>{job.printerName || 'Impressora do sistema'}</td>
-                    <td>{job.quantity}</td>
+                    <th scope="row" title={job.template.name.trim() || 'Etiqueta sem título'}>{job.template.name.trim() || 'Etiqueta sem título'}</th>
+                    <td title={job.printerName || 'Impressora do sistema'}>{job.printerName || 'Impressora do sistema'}</td>
+                    <td>{job.quantity.toLocaleString('pt-BR')}</td>
                     <td>{new Date(job.time).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</td>
                     <td>{jobStatus[job.status]}</td>
                     <td>

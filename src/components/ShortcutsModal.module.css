@@ -1,5 +1,10 @@
+.shortcutsOverlay {
+  animation: none !important;
+}
+
 .shortcutsContent {
   max-width: 440px;
+  animation: none !important;
 }
 
 .header {

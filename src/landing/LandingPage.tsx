@@ -241,9 +241,12 @@ export function LivePreview() {
           <input className="fp-input" id="fp-demo-product" type="text" value={productName} maxLength={32} onChange={(event) => setProductName(event.target.value)} />
           <label htmlFor="fp-demo-code">Código de barras</label>
           <input className="fp-input" id="fp-demo-code" type="text" value={barcodeValue} maxLength={18}
+            autoCapitalize="characters" autoCorrect="off" spellCheck={false}
             aria-invalid={invalidCode || undefined} aria-describedby={invalidCode ? 'fp-demo-code-error' : undefined}
             onChange={(event) => setBarcodeValue(event.target.value)} />
-          {invalidCode && <p className="fp-demo__error" id="fp-demo-code-error" role="status">Use letras sem acento, números ou símbolos como hífen.</p>}
+          <div className="fp-demo__error-slot">
+            {invalidCode && <p className="fp-demo__error" id="fp-demo-code-error" role="status">Use letras sem acento, números ou símbolos como hífen.</p>}
+          </div>
           <label htmlFor="fp-demo-size">Formato da etiqueta</label>
           <select className="fp-select" id="fp-demo-size" value={labelSize} onChange={(event) => setLabelSize(event.target.value as keyof typeof formats)}>
             <option value="60x40">Térmica 60 × 40 mm</option>
@@ -285,20 +288,6 @@ export default function LandingPage() {
         stagger: 0.06,
         ease: 'power3.out',
         clearProps: 'transform,opacity',
-      });
-
-      gsap.from('.fp-feature', {
-        y: 14,
-        opacity: 0,
-        duration: 0.4,
-        stagger: 0.07,
-        ease: 'power3.out',
-        clearProps: 'transform,opacity',
-        scrollTrigger: {
-          trigger: '.fp-features',
-          start: 'top 85%',
-          once: true,
-        },
       });
     }, container);
 

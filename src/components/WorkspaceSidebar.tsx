@@ -59,6 +59,7 @@ export function WorkspaceSidebar({ page, printerName, onNavigate, focusMode = fa
     pointerId: number;
     startX: number;
     startY: number;
+    startTime: number;
     lastX: number;
     lastTime: number;
     velocity: number;
@@ -92,7 +93,7 @@ export function WorkspaceSidebar({ page, printerName, onNavigate, focusMode = fa
     const button = (
       <button key={destination} type="button" className={styles.navItem} title={collapsed ? undefined : label}
         aria-current={page === destination ? 'page' : undefined} onClick={() => navigate(destination)}>
-        <img src={icon} alt="" />
+        <img src={icon} width={18} height={18} alt="" />
         <span className={styles.navLabel}>{label}</span>
       </button>
     );
@@ -114,12 +115,14 @@ export function WorkspaceSidebar({ page, printerName, onNavigate, focusMode = fa
   function handleDrawerPointerDown(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
     if (drawerDrag.current) return;
+    const now = performance.now();
     drawerDrag.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
+      startTime: now,
       lastX: event.clientX,
-      lastTime: performance.now(),
+      lastTime: now,
       velocity: 0,
       dragging: false,
     };
@@ -171,14 +174,14 @@ export function WorkspaceSidebar({ page, printerName, onNavigate, focusMode = fa
     const width = drawer.offsetWidth || 300;
     const currentOffsetX = dx > 0 ? rubberband(dx, width) : dx;
 
+    const elapsedMs = Math.max(1, performance.now() - drag.startTime);
+    const avgVelocity = Math.abs(dx) / elapsedMs;
     const projectedX = currentOffsetX + projectMomentum(drag.velocity);
-    if (!cancelled && projectedX < -width * 0.35) {
-      setMobileOpen(false);
-      return;
-    }
-
     drawer.style.transition = '';
     drawer.style.transform = '';
+    if (!cancelled && (projectedX < -width * 0.35 || (dx < -16 && (avgVelocity > 0.11 || drag.velocity < -300)))) {
+      setMobileOpen(false);
+    }
   }
 
   const navigation = (
@@ -190,7 +193,7 @@ export function WorkspaceSidebar({ page, printerName, onNavigate, focusMode = fa
       <div className={styles.sidebarBottom}>
         <button type="button" className={styles.printer} title={printerName.trim() || 'Definir impressora'}
           onClick={() => navigate('printers')}>
-          <img className={styles.printerIcon} src={printersIcon} alt="" />
+          <img className={styles.printerIcon} src={printersIcon} width={18} height={18} alt="" />
           <span className={styles.statusDot} data-configured={Boolean(printerName.trim())} aria-hidden="true" />
           <span className={styles.navLabel}>
             <strong>{printerName.trim() || 'Impressora'}</strong>

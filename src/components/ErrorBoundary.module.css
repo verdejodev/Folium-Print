@@ -3,6 +3,7 @@
   align-items: center;
   justify-content: center;
   min-height: 100vh;
+  min-height: 100svh;
   width: 100%;
   background: var(--surface-app);
   color: var(--foreground-primary);
@@ -66,7 +67,7 @@
   font-size: 11px;
   font-family: var(--font-mono);
   color: var(--feedback-error);
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 
 .actions {

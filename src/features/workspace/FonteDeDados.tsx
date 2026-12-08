@@ -75,7 +75,7 @@ export function FonteDeDados({ source, template, mapping, onSource, onMap, onApp
               <h2>{source?.name ?? 'Arquivo CSV local'}</h2>
               <small>
                 {source
-                  ? `${source.rows.length} registros · ${source.columns.length} colunas · processamento 100% no dispositivo`
+                  ? `${source.rows.length.toLocaleString('pt-BR')} ${source.rows.length === 1 ? 'registro' : 'registros'} · ${source.columns.length.toLocaleString('pt-BR')} ${source.columns.length === 1 ? 'coluna' : 'colunas'} · processamento 100% no dispositivo`
                   : 'Importe uma planilha .csv (separada por vírgula ou ponto e vírgula) para vincular colunas aos campos da etiqueta.'}
               </small>
             </div>
@@ -101,12 +101,13 @@ export function FonteDeDados({ source, template, mapping, onSource, onMap, onApp
               {source && (
                 <input
                   type="search"
+                  enterKeyHint="search"
                   aria-label="Filtrar registros do CSV"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder="Buscar registro..."
                   className="fp-input"
-                  style={{ width: '200px', minHeight: '36px' }}
+                  style={{ width: 'min(100%, 220px)', flex: '1 1 180px', maxWidth: '240px', minHeight: '36px' }}
                 />
               )}
               <button type="button" disabled={!source || !fields.length} onClick={() => setDialog('mapping')}>
@@ -145,7 +146,7 @@ export function FonteDeDados({ source, template, mapping, onSource, onMap, onApp
                         <label><input type="radio" name="csv-row" checked={selected === index}
                           onChange={() => setSelected(index)} aria-label={`Selecionar registro ${index + 1}`} /> {index + 1}</label>
                       </th>
-                      {row.map((value, column) => <td key={column}>{value}</td>)}
+                      {row.map((value, column) => <td key={column} title={value}>{value}</td>)}
                     </tr>
                   ))}
                   {shownRows.length === 0 && (
@@ -158,7 +159,7 @@ export function FonteDeDados({ source, template, mapping, onSource, onMap, onApp
             </div>
           )}
           {source && filteredRows.length > 100 && (
-            <p className={styles.empty}>Exibindo os primeiros 100 registros filtrados. O intervalo completo está disponível em Imprimir.</p>
+            <p className={styles.empty}>Exibindo os primeiros 100 de {filteredRows.length.toLocaleString('pt-BR')} registros filtrados. O intervalo completo está disponível em Imprimir.</p>
           )}
         </section>
       </div>

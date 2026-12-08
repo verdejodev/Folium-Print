@@ -28,7 +28,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
   return (
     <Dialog.Root open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fp-dialog-overlay" />
+        <Dialog.Overlay className={`fp-dialog-overlay ${styles.shortcutsOverlay}`} />
         <Dialog.Content className={`fp-dialog-content ${styles.shortcutsContent}`}>
             <div className={styles.header}>
               <div className={styles.titleWrap}>

@@ -1,7 +1,5 @@
 import { useId, useState, type ReactNode, type RefObject } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
 import type { Template } from '../../types/template';
-import { DURATION, EASE_OUT } from '../../styles/motionTokens';
 import type { CsvSource } from './csvSource';
 import { Field, PageHeader, Toggle } from './WorkspaceUi';
 import styles from './Workspace.module.css';
@@ -37,7 +35,6 @@ export function Imprimir({
   template, printerName, source, useSource, canUseSource, submitFormRef, copies, count, disabled, onUseSource, onCopies,
   onChooseModel, onPrinters, onData, adjustment, onAdjustment, mediaSettings, calibrationSettings, colorSettings, cropMarksSettings, onPrint, renderPreview,
 }: ImprimirProps) {
-  const reduceMotion = useReducedMotion();
   const adjustmentId = useId();
   const [first, setFirst] = useState(1);
   const [last, setLast] = useState<number | null>(null);
@@ -169,14 +166,7 @@ export function Imprimir({
               )}
             </div>
             {adjustment && (
-              <motion.div
-                key={adjustment}
-                id={adjustmentId}
-                className={styles.printAdjustments}
-                initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: DURATION.snappy, ease: EASE_OUT }}
-              >
+              <div id={adjustmentId} className={styles.printAdjustments}>
                 {adjustment === 'media'
                   ? mediaSettings
                   : adjustment === 'calibration'
@@ -184,7 +174,7 @@ export function Imprimir({
                   : adjustment === 'colors'
                   ? colorSettings
                   : cropMarksSettings}
-              </motion.div>
+              </div>
             )}
           </section>
         </div>

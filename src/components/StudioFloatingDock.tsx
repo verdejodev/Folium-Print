@@ -1,5 +1,4 @@
 import React from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { DropdownMenu, Tooltip } from 'radix-ui';
 import {
   Type,
@@ -19,7 +18,6 @@ import {
 } from 'lucide-react';
 import { FieldType, TemplateField } from '../types/template';
 import { formatShortcut } from '../utils/platform';
-import { DURATION, EASE_OUT } from '../styles/motionTokens';
 import styles from './StudioFloatingDock.module.css';
 
 interface StudioFloatingDockProps {
@@ -78,8 +76,6 @@ export const StudioFloatingDock: React.FC<StudioFloatingDockProps> = ({
   onDeleteSelected,
   onToggleLockSelected,
 }) => {
-  const reduceMotion = useReducedMotion();
-
   return (
     <div role="group" aria-label="Ferramentas de edição" className={styles.dock}>
       <div className={styles.inlineTools} role="group" aria-label="Adicionar elemento">
@@ -134,64 +130,55 @@ export const StudioFloatingDock: React.FC<StudioFloatingDockProps> = ({
         </button>
       </DockTooltip>
 
-      <AnimatePresence initial={false}>
-        {selectedField && (
-          <motion.div
-            key="selected-field-actions"
-            className={styles.selectionGroup}
-            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
-            transition={{ duration: DURATION.snappy, ease: EASE_OUT }}
-          >
-            <div className={styles.divider} aria-hidden="true" />
+      {selectedField && (
+        <div className={styles.selectionGroup}>
+          <div className={styles.divider} aria-hidden="true" />
 
-            {onToggleLockSelected && (
-              <DockTooltip label={selectedField.locked ? 'Desbloquear elemento selecionado' : 'Bloquear posição do elemento'}>
-                <button
-                  type="button"
-                  aria-pressed={Boolean(selectedField.locked)}
-                  onClick={onToggleLockSelected}
-                  className={`btn-tactile ${styles.dockIconBtn} ${selectedField.locked ? styles.dockIconBtnLocked : ''}`}
-                  aria-label={selectedField.locked ? 'Desbloquear elemento' : 'Bloquear elemento'}
-                >
-                  {selectedField.locked ? (
-                    <Lock size={14} strokeWidth={2} aria-hidden="true" />
-                  ) : (
-                    <Unlock size={14} strokeWidth={1.8} aria-hidden="true" />
-                  )}
-                </button>
-              </DockTooltip>
-            )}
+          {onToggleLockSelected && (
+            <DockTooltip label={selectedField.locked ? 'Desbloquear elemento selecionado' : 'Bloquear posição do elemento'}>
+              <button
+                type="button"
+                aria-pressed={Boolean(selectedField.locked)}
+                onClick={onToggleLockSelected}
+                className={`btn-tactile ${styles.dockIconBtn} ${selectedField.locked ? styles.dockIconBtnLocked : ''}`}
+                aria-label={selectedField.locked ? 'Desbloquear elemento' : 'Bloquear elemento'}
+              >
+                {selectedField.locked ? (
+                  <Lock size={14} strokeWidth={2} aria-hidden="true" />
+                ) : (
+                  <Unlock size={14} strokeWidth={1.8} aria-hidden="true" />
+                )}
+              </button>
+            </DockTooltip>
+          )}
 
-            {onDuplicateSelected && (
-              <DockTooltip label={`Duplicar elemento selecionado (${formatShortcut('D')})`}>
-                <button
-                  type="button"
-                  onClick={onDuplicateSelected}
-                  className={`btn-tactile ${styles.dockIconBtn}`}
-                  aria-label="Duplicar elemento"
-                >
-                  <Copy size={14} strokeWidth={1.8} aria-hidden="true" />
-                </button>
-              </DockTooltip>
-            )}
+          {onDuplicateSelected && (
+            <DockTooltip label={`Duplicar elemento selecionado (${formatShortcut('D')})`}>
+              <button
+                type="button"
+                onClick={onDuplicateSelected}
+                className={`btn-tactile ${styles.dockIconBtn}`}
+                aria-label="Duplicar elemento"
+              >
+                <Copy size={14} strokeWidth={1.8} aria-hidden="true" />
+              </button>
+            </DockTooltip>
+          )}
 
-            {onDeleteSelected && (
-              <DockTooltip label="Excluir elemento selecionado (Delete)">
-                <button
-                  type="button"
-                  onClick={onDeleteSelected}
-                  className={`btn-tactile ${styles.dockIconBtn} ${styles.dockIconBtnDanger}`}
-                  aria-label="Excluir elemento"
-                >
-                  <Trash2 size={14} strokeWidth={1.8} aria-hidden="true" />
-                </button>
-              </DockTooltip>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+          {onDeleteSelected && (
+            <DockTooltip label="Excluir elemento selecionado (Delete)">
+              <button
+                type="button"
+                onClick={onDeleteSelected}
+                className={`btn-tactile ${styles.dockIconBtn} ${styles.dockIconBtnDanger}`}
+                aria-label="Excluir elemento"
+              >
+                <Trash2 size={14} strokeWidth={1.8} aria-hidden="true" />
+              </button>
+            </DockTooltip>
+          )}
+        </div>
+      )}
     </div>
   );
 };

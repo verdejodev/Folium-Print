@@ -7,6 +7,53 @@
 @import '@fontsource/geist-mono/400.css';
 @import '@fontsource/geist-mono/500.css';
 @import '@fontsource/geist-mono/600.css';
+@import 'tailwindcss';
 @import './styles/tokens.css';
 @import './styles/reset.css';
 @import './styles/primitives.css';
+
+@theme inline {
+  --color-surface-app: var(--surface-app);
+  --color-surface-card: var(--surface-card);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-canvas: var(--surface-canvas);
+  --color-surface-elevated: var(--surface-elevated);
+
+  --color-foreground-primary: var(--foreground-primary);
+  --color-foreground-secondary: var(--foreground-secondary);
+  --color-foreground-muted: var(--foreground-muted);
+  --color-foreground-inverse: var(--foreground-inverse);
+
+  --color-border-subtle: var(--border-subtle);
+  --color-border-default: var(--border-default);
+  --color-border-strong: var(--border-strong);
+  --color-border-control: var(--border-control);
+
+  --color-primary: #141413;
+  --color-primary-hover: #272724;
+  --color-primary-active: #0a0a09;
+  --color-focus-ring: #1d6ce0;
+
+  --color-brand-accent: var(--brand-accent);
+  --color-brand-accent-hover: var(--brand-accent-hover);
+  --color-brand-accent-text: var(--brand-accent-text);
+
+  --color-accent-primary: var(--accent-primary);
+  --color-accent-primary-hover: var(--accent-primary-hover);
+  --color-accent-text: var(--accent-text);
+  --color-accent-soft: var(--accent-soft-bg);
+  --color-accent-soft-border: var(--accent-soft-border);
+
+  --color-feedback-success: var(--feedback-success);
+  --color-feedback-success-bg: var(--feedback-success-bg);
+  --color-feedback-success-border: var(--feedback-success-border);
+  --color-feedback-warning: var(--feedback-warning);
+  --color-feedback-warning-bg: var(--feedback-warning-bg);
+  --color-feedback-warning-border: var(--feedback-warning-border);
+  --color-feedback-error: var(--feedback-error);
+  --color-feedback-error-hover: var(--feedback-error-hover);
+  --color-feedback-error-bg: var(--feedback-error-bg);
+  --color-feedback-error-border: var(--feedback-error-border);
+
+  --shadow-fp-paper: var(--shadow-paper);
+}

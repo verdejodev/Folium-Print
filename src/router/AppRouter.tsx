@@ -14,7 +14,7 @@ function RouteLoadingFallback() {
       role="status"
       aria-live="polite"
       style={{
-        minHeight: '100vh',
+        minHeight: '100svh',
         width: '100%',
         display: 'flex',
         alignItems: 'center',

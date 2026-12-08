@@ -2,13 +2,13 @@
    Primitivos de Interface & Física Tátil (Emil Kowalski + Radix UI)
    ========================================================================== */
 
-.btn-tactile {
+@layer components {
+  .btn-tactile {
   transition:
     transform var(--duration-snappy) var(--ease-out),
     background-color 150ms ease,
     border-color 150ms ease,
-    color 150ms ease,
-    box-shadow 150ms ease;
+    color 150ms ease;
   transform-origin: center;
 }
 
@@ -161,6 +161,14 @@
   box-shadow: 0 0 0 3px var(--accent-soft-bg);
 }
 
+@media (pointer: coarse) {
+  .fp-input,
+  .fp-select,
+  .fp-textarea {
+    font-size: 16px;
+  }
+}
+
 /* Kbd & Badges */
 .fp-kbd {
   display: inline-flex;
@@ -181,6 +189,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  flex-shrink: 0;
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 500;
@@ -211,8 +220,8 @@
 
 .surface-glass {
   background: rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(12px) saturate(160%);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), var(--shadow-md);
 }
 
@@ -238,37 +247,15 @@
 }
 
 .fp-tooltip[data-state="closed"] {
-  animation: fpTooltipOut 90ms ease forwards;
+  animation: fpTooltipOut 90ms var(--ease-out) forwards;
 }
 
 .fp-tooltip[data-state="instant-open"] {
   animation: none;
 }
 
-@keyframes fpTooltipIn {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes fpTooltipOut {
-  from {
-    opacity: 1;
-    transform: scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-}
-
-/* Radix Dialog / AlertDialog */
-.fp-dialog-overlay {
+  /* Radix Dialog / AlertDialog */
+  .fp-dialog-overlay {
   position: fixed;
   inset: 0;
   z-index: 70;
@@ -282,25 +269,7 @@
 }
 
 .fp-dialog-overlay[data-state="closed"] {
-  animation: fpOverlayOut var(--duration-modal-exit) ease forwards;
-}
-
-@keyframes fpOverlayIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes fpOverlayOut {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
+  animation: fpOverlayOut var(--duration-modal-exit) var(--ease-out) forwards;
 }
 
 .fp-dialog-content {
@@ -326,28 +295,6 @@
 
 .fp-dialog-content[data-state="closed"] {
   animation: fpDialogOut var(--duration-modal-exit) var(--ease-out) forwards;
-}
-
-@keyframes fpDialogIn {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
-  }
-}
-
-@keyframes fpDialogOut {
-  from {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.97);
-  }
 }
 
 /* Radix Switch */
@@ -397,11 +344,67 @@
     transform: translate(-50%, 0) scale(0.95);
   }
 }
+}
 
-/* Hover apenas em dispositivos com ponteiro fino */
-@media (hover: hover) and (pointer: fine) {
-  .hover-lift:hover {
-    transform: translateY(-2px);
+@keyframes fpTooltipIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes fpTooltipOut {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes fpOverlayIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fpOverlayOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes fpDialogIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes fpDialogOut {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.97);
   }
 }
 
@@ -411,20 +414,22 @@
   .fp-tooltip,
   .badge-tooltip-popover,
   .fp-switch-thumb {
-    transition-property: opacity, background-color, border-color, color, box-shadow;
+    transition-property: opacity, background-color, border-color, color;
     transition-duration: 150ms;
     transition-timing-function: ease;
   }
 
-  .btn-tactile:active:not(:disabled),
-  .hover-lift:hover {
+  .btn-tactile:active:not(:disabled) {
     transform: none !important;
   }
 
   .fp-tooltip[data-state="delayed-open"],
-  .fp-tooltip[data-state="open"],
+  .fp-tooltip[data-state="open"] {
+    animation: fpOverlayIn 120ms var(--ease-out) forwards;
+  }
+
   .fp-tooltip[data-state="closed"] {
-    animation-duration: 120ms;
+    animation: fpOverlayOut 90ms var(--ease-out) forwards;
   }
 
   .fp-dialog-overlay[data-state="open"],

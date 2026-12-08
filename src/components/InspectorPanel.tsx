@@ -1,7 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import { Tabs } from 'radix-ui';
-import { DURATION, EASE_OUT, SPRING_INDICATOR } from '../styles/motionTokens';
 import {
   Edit3,
   FileText,
@@ -99,7 +97,6 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   onImportTemplate,
   showToast,
 }) => {
-  const reduceMotion = useReducedMotion();
   const [internalTab, setInternalTab] = useState<InspectorTab>('data');
   const [confirmReset, setConfirmReset] = useState(false);
 
@@ -141,94 +138,54 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             style={{ display: 'flex', flexDirection: 'column', flex: 1, height: '100%', overflow: 'hidden' }}
           >
             <div className={styles.tabsHeader}>
-              <LayoutGroup id="inspector-tabs">
-                <Tabs.List
-                  aria-label="Abas do Inspetor"
-                  className={`${styles.tabsList} ${!currentTemplate ? styles.tabsListDisabled : ''}`}
+              <Tabs.List
+                aria-label="Abas do Inspetor"
+                className={`${styles.tabsList} ${!currentTemplate ? styles.tabsListDisabled : ''}`}
+              >
+                <Tabs.Trigger
+                  id="tab-data"
+                  value="data"
+                  disabled={!currentTemplate}
+                  className={styles.tabTrigger}
                 >
-                  <Tabs.Trigger
-                    id="tab-data"
-                    value="data"
-                    disabled={!currentTemplate}
-                    className={styles.tabTrigger}
-                  >
-                    {currentTemplate && activeTab === 'data' && (
-                      <motion.span
-                        layoutId={reduceMotion ? undefined : 'inspector-tab-active'}
-                        className={styles.tabActiveBg}
-                        aria-hidden="true"
-                        transition={reduceMotion ? { duration: DURATION.instant } : SPRING_INDICATOR}
-                      />
-                    )}
-                    <Edit3 size={12} aria-hidden="true" />
-                    <span>Dados</span>
-                  </Tabs.Trigger>
-                  <Tabs.Trigger
-                    id="tab-media"
-                    value="media"
-                    disabled={!currentTemplate}
-                    className={styles.tabTrigger}
-                  >
-                    {currentTemplate && activeTab === 'media' && (
-                      <motion.span
-                        layoutId={reduceMotion ? undefined : 'inspector-tab-active'}
-                        className={styles.tabActiveBg}
-                        aria-hidden="true"
-                        transition={reduceMotion ? { duration: DURATION.instant } : SPRING_INDICATOR}
-                      />
-                    )}
-                    <FileText size={12} aria-hidden="true" />
-                    <span>Mídia</span>
-                  </Tabs.Trigger>
-                  <Tabs.Trigger
-                    id="tab-colors"
-                    value="colors"
-                    disabled={!currentTemplate}
-                    className={styles.tabTrigger}
-                  >
-                    {currentTemplate && activeTab === 'colors' && (
-                      <motion.span
-                        layoutId={reduceMotion ? undefined : 'inspector-tab-active'}
-                        className={styles.tabActiveBg}
-                        aria-hidden="true"
-                        transition={reduceMotion ? { duration: DURATION.instant } : SPRING_INDICATOR}
-                      />
-                    )}
-                    <Palette size={12} aria-hidden="true" />
-                    <span>Cores</span>
-                  </Tabs.Trigger>
-                  <Tabs.Trigger
-                    id="tab-calibration"
-                    value="calibration"
-                    disabled={!currentTemplate}
-                    className={styles.tabTrigger}
-                  >
-                    {currentTemplate && activeTab === 'calibration' && (
-                      <motion.span
-                        layoutId={reduceMotion ? undefined : 'inspector-tab-active'}
-                        className={styles.tabActiveBg}
-                        aria-hidden="true"
-                        transition={reduceMotion ? { duration: DURATION.instant } : SPRING_INDICATOR}
-                      />
-                    )}
-                    <Crosshair size={12} aria-hidden="true" />
-                    <span>Calibrar</span>
-                  </Tabs.Trigger>
-                </Tabs.List>
-              </LayoutGroup>
+                  <Edit3 size={12} aria-hidden="true" />
+                  <span>Dados</span>
+                </Tabs.Trigger>
+                <Tabs.Trigger
+                  id="tab-media"
+                  value="media"
+                  disabled={!currentTemplate}
+                  className={styles.tabTrigger}
+                >
+                  <FileText size={12} aria-hidden="true" />
+                  <span>Mídia</span>
+                </Tabs.Trigger>
+                <Tabs.Trigger
+                  id="tab-colors"
+                  value="colors"
+                  disabled={!currentTemplate}
+                  className={styles.tabTrigger}
+                >
+                  <Palette size={12} aria-hidden="true" />
+                  <span>Cores</span>
+                </Tabs.Trigger>
+                <Tabs.Trigger
+                  id="tab-calibration"
+                  value="calibration"
+                  disabled={!currentTemplate}
+                  className={styles.tabTrigger}
+                >
+                  <Crosshair size={12} aria-hidden="true" />
+                  <span>Calibrar</span>
+                </Tabs.Trigger>
+              </Tabs.List>
             </div>
 
             <div className={styles.scrollBody}>
               {currentTemplate ? (
                 <>
                   <Tabs.Content value="data" id="panel-data" className={styles.tabPanel}>
-                    <motion.div
-                      key="data-content"
-                      className={styles.tabPanel}
-                      initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 4 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: DURATION.snappy, ease: EASE_OUT }}
-                    >
+                    <div className={styles.tabPanel}>
                       <DynamicForm
                         fields={currentTemplate.fields}
                         formData={formData}
@@ -256,34 +213,22 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                           onChangeHideSingleCopy={(hide) => onChangeField('_hideSingleCopy', hide)}
                         />
                       )}
-                    </motion.div>
+                    </div>
                   </Tabs.Content>
 
                   <Tabs.Content value="media" id="panel-media" className={styles.tabPanel}>
-                    <motion.div
-                      key="media-content"
-                      className={styles.tabPanel}
-                      initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 4 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: DURATION.snappy, ease: EASE_OUT }}
-                    >
+                    <div className={styles.tabPanel}>
                       <PaperMediaPanel
                         selection={paperSelection}
                         onChangeSelection={onChangePaperSelection}
                         documentDimensions={currentTemplate.dimensions}
                         isThermal={currentTemplate.category === 'thermal'}
                       />
-                    </motion.div>
+                    </div>
                   </Tabs.Content>
 
                   <Tabs.Content value="colors" id="panel-colors" className={styles.tabPanel}>
-                    <motion.div
-                      key="colors-content"
-                      className={styles.tabPanel}
-                      initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 4 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: DURATION.snappy, ease: EASE_OUT }}
-                    >
+                    <div className={styles.tabPanel}>
                       <ColorSettingsPanel
                         adjustments={colorAdjustments}
                         onChangeAdjustments={onChangeColorAdjustments}
@@ -294,17 +239,11 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                         onChangeSettings={onChangeCropMarks}
                         hasGrid={!!currentTemplate.grid}
                       />
-                    </motion.div>
+                    </div>
                   </Tabs.Content>
 
                   <Tabs.Content value="calibration" id="panel-calibration" className={styles.tabPanel}>
-                    <motion.div
-                      key="calibration-content"
-                      className={styles.tabPanel}
-                      initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 4 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: DURATION.snappy, ease: EASE_OUT }}
-                    >
+                    <div className={styles.tabPanel}>
                       <CalibrationPanel
                         offset={offset}
                         onChangeOffset={onChangeOffset}
@@ -312,7 +251,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                         printerName={printerName}
                         onChangePrinterName={onChangePrinterName}
                       />
-                    </motion.div>
+                    </div>
                   </Tabs.Content>
                 </>
               ) : (

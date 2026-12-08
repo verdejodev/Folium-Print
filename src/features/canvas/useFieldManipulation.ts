@@ -161,7 +161,13 @@ export function useFieldManipulation({
       const boundedX = Math.max(0, Math.min(widthMm - fieldW, snappedX));
       const boundedY = Math.max(0, Math.min(heightMm - fieldH, snappedY));
 
-      setActiveGuides(detectedGuides);
+      setActiveGuides((prev) =>
+        prev.x === detectedGuides.x && prev.y === detectedGuides.y ? prev : detectedGuides,
+      );
+
+      if (movingField && movingField.xMm === boundedX && movingField.yMm === boundedY) {
+        return;
+      }
 
       const nextFields = template.fields.map((f) =>
         f.key === activeDraggingKey ? { ...f, xMm: boundedX, yMm: boundedY } : f
@@ -191,7 +197,7 @@ export function useFieldManipulation({
     activePointerIdRef.current = null;
     setActiveDraggingKey(null);
     setDragOffset(null);
-    setActiveGuides({});
+    setActiveGuides((prev) => (prev.x === undefined && prev.y === undefined ? prev : {}));
   };
 
   const handleResizePointerDown = (
@@ -306,6 +312,17 @@ export function useFieldManipulation({
           5,
           Math.min(72, Math.round(resizing.initFontSize * scaleFactor * 10) / 10)
         );
+      }
+
+      if (
+        targetField &&
+        targetField.xMm === newX &&
+        targetField.yMm === newY &&
+        targetField.widthMm === newW &&
+        targetField.heightMm === newH &&
+        targetField.fontSizePt === newFontSize
+      ) {
+        return;
       }
 
       const nextFields = template.fields.map((f) =>

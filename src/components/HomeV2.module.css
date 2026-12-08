@@ -25,6 +25,7 @@
   flex-direction: column;
   gap: 24px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 24px 16px 20px;
   border-right: 1px solid var(--home-border);
   background: #fff;
@@ -55,8 +56,12 @@
 
 .toggle:active:not(:disabled),
 .navItem:active:not(:disabled),
-.printer:active:not(:disabled) {
+.printer:active:not(:disabled),
+.create:active:not(:disabled),
+.useTemplate:active:not(:disabled),
+.recentCard:active:not(:disabled) {
   transform: scale(0.97);
+  transition-duration: 100ms;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -168,6 +173,11 @@
   object-fit: contain;
 }
 
+.navLabel {
+  min-width: 0;
+  flex: 1;
+}
+
 .printer strong,
 .printer .navLabel > span {
   display: block;
@@ -177,6 +187,10 @@
 .printer strong {
   font-size: 14px;
   font-weight: 500;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 .printer .navLabel > span {
@@ -191,7 +205,9 @@
   flex: 1;
   min-width: 0;
   overflow-y: auto;
-  padding: clamp(48px, 15vh, 144px) 24px 48px;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: clamp(48px, 15svh, 144px) 24px 48px;
   background: var(--home-surface);
 }
 
@@ -328,7 +344,7 @@
 
 .recentCard {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   width: 100%;
   height: 100%;
@@ -339,6 +355,22 @@
   text-align: left;
   overflow-wrap: anywhere;
   transition: transform var(--duration-snappy) var(--ease-out), background-color 150ms ease, border-color 150ms ease;
+}
+
+.recentThumb {
+  flex-shrink: 0;
+}
+
+.recentMeta {
+  min-width: 0;
+  flex: 1;
+}
+
+.recentCard strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 .recentCard small {
@@ -447,7 +479,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 16px;
+  padding: max(8px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px));
   border-bottom: 1px solid var(--home-border);
   background: var(--surface-card);
 }
@@ -464,8 +496,9 @@
   width: min(320px, calc(100% - 32px));
   background: var(--surface-card);
   box-shadow: var(--shadow-lg);
-  padding: 12px 12px max(12px, env(safe-area-inset-bottom));
+  padding: max(12px, env(safe-area-inset-top, 0px)) 12px max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
   touch-action: pan-y;
+  transition: transform 220ms var(--ease-drawer);
 }
 
 .mobileDrawer .sidebarContent {
@@ -519,16 +552,23 @@
 
   .toggle:active:not(:disabled),
   .navItem:active:not(:disabled),
-  .printer:active:not(:disabled) {
+  .printer:active:not(:disabled),
+  .create:active:not(:disabled),
+  .useTemplate:active:not(:disabled),
+  .recentCard:active:not(:disabled) {
     transform: none;
   }
 
+  .mobileDrawer {
+    transition: none;
+  }
+
   .mobileDrawer[data-state="open"] {
-    animation: fpDrawerFadeIn 150ms ease forwards;
+    animation: fpDrawerFadeIn 150ms var(--ease-out) forwards;
   }
 
   .mobileDrawer[data-state="closed"] {
-    animation: fpDrawerFadeOut 120ms ease forwards;
+    animation: fpDrawerFadeOut 120ms var(--ease-out) forwards;
   }
 
   @keyframes fpDrawerFadeIn {
@@ -555,7 +595,7 @@
   .main {
     flex: 1 1 0;
     overflow: visible;
-    padding-block: clamp(40px, 9vh, 72px) 32px;
+    padding-block: clamp(40px, 9svh, 72px) 32px;
   }
 }
 

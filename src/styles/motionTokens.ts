@@ -12,9 +12,3 @@ export const DURATION = {
   modal: 0.22,
   modalExit: 0.15,
 } as const;
-
-export const SPRING_INDICATOR = {
-  type: 'spring' as const,
-  duration: 0.22,
-  bounce: 0,
-};

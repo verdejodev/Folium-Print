@@ -101,17 +101,20 @@ export function HomeV2({
             </div>
             {recentTemplates.length ? (
               <ul className={styles.recentGrid}>
-                {recentTemplates.map((template) => (
-                  <li key={template.id}>
-                    <button type="button" className={styles.recentCard} onClick={() => onSelectTemplate(template.id)}>
-                      <span aria-hidden="true"><LabelMiniature template={template} /></span>
-                      <span>
-                        <strong>{template.name}</strong>
-                        <small>{template.dimensions.widthMm} × {template.dimensions.heightMm} mm</small>
-                      </span>
-                    </button>
-                  </li>
-                ))}
+                {recentTemplates.map((template) => {
+                  const displayName = template.name.trim() || 'Etiqueta sem título';
+                  return (
+                    <li key={template.id}>
+                      <button type="button" className={styles.recentCard} title={displayName} onClick={() => onSelectTemplate(template.id)}>
+                        <span className={styles.recentThumb} aria-hidden="true"><LabelMiniature template={template} /></span>
+                        <span className={styles.recentMeta}>
+                          <strong>{displayName}</strong>
+                          <small>{template.dimensions.widthMm} × {template.dimensions.heightMm} mm</small>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             ) : (
               <p className={styles.recentEmpty}>As etiquetas que você criar ou importar vão aparecer aqui.</p>
@@ -143,9 +146,12 @@ export function HomeV2({
             key="drop-overlay"
             className={styles.dropOverlay}
             initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
-            transition={{ duration: DURATION.snappy, ease: EASE_OUT }}
+            animate={{ opacity: 1, scale: 1, transition: { duration: DURATION.snappy, ease: EASE_OUT } }}
+            exit={
+              reduceMotion
+                ? { opacity: 0, transition: { duration: DURATION.instant, ease: EASE_OUT } }
+                : { opacity: 0, scale: 0.98, transition: { duration: DURATION.instant, ease: EASE_OUT } }
+            }
           >
             <p>Solte seu arquivo de modelo aqui</p>
           </motion.div>

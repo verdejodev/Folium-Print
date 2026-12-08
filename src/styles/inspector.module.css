@@ -48,16 +48,6 @@
     color 150ms ease;
 }
 
-.tabActiveBg {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: 6px;
-  background: var(--surface-card);
-  box-shadow: var(--shadow-xs);
-  pointer-events: none;
-}
-
 @media (hover: hover) and (pointer: fine) {
   .tabTrigger:hover:not(:disabled) {
     color: var(--foreground-primary);
@@ -65,13 +55,17 @@
 }
 
 .tabTrigger[data-state="active"] {
+  background: var(--surface-card);
   color: var(--foreground-primary);
   font-weight: 600;
+  box-shadow: var(--shadow-xs);
 }
 
 .scrollBody {
   flex: 1;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -256,6 +250,12 @@
   justify-content: center;
   gap: 4px;
   flex: 1;
+  transition: transform var(--duration-snappy) var(--ease-out), color 150ms ease, background-color 150ms ease;
+}
+
+.segBtn:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: 100ms;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -312,20 +312,27 @@
   min-height: 0;
 }
 
+.accordionChevron {
+  color: var(--foreground-muted);
+  flex-shrink: 0;
+  transition: transform var(--duration-snappy) var(--ease-out);
+}
+
+.accordionChevron[data-open="true"] {
+  transform: rotate(180deg);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .sheetMapBtn {
-  min-height: 24px;
-  border-radius: 2px;
-  cursor: pointer;
-}
-
-@media (max-width: 767px), (pointer: coarse) {
-  .sheetMapBtn {
-    min-height: 32px;
+  .segBtn:active,
+  .tabTrigger:active {
+    transform: none;
   }
-}
 
-.collapsible {
+  .accordionChevron {
+    transition: none;
+  }
+
+  .collapsible {
     transition-property: opacity, visibility;
     transition-duration: 150ms;
   }

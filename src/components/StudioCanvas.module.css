@@ -14,6 +14,7 @@
   flex: 1;
   height: 100%;
   overflow: auto;
+  overscroll-behavior: contain;
   padding: 32px 32px 96px;
   display: flex;
   flex-direction: column;
@@ -91,6 +92,25 @@
   flex-direction: column;
   align-items: center;
   gap: 14px;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition: opacity var(--duration-modal) var(--ease-out), transform var(--duration-modal) var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .emptyCard {
+    transition: opacity 150ms var(--ease-out);
+
+    @starting-style {
+      opacity: 0;
+      transform: none;
+    }
+  }
 }
 
 .emptyIcon {

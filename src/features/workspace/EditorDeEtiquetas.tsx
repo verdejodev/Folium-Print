@@ -89,7 +89,7 @@ export function EditorDeEtiquetas({
     }}>
       <header className={styles.editorToolbar}>
         <div className={styles.editorDetails}>
-          <h1>{template?.name ?? 'Editor de etiquetas'}</h1>
+          <h1 title={template?.name?.trim() || 'Editor de etiquetas'}>{template?.name?.trim() || 'Editor de etiquetas'}</h1>
           {template && <>
             <span className={styles.dimensions}>{template.dimensions.widthMm} × {template.dimensions.heightMm} mm</span>
             <span className={styles.saveStatus} role="status">{saveFailed ? 'Alterações pendentes' : 'Salvo automaticamente'}</span>

@@ -1,5 +1,4 @@
 import React, { useState, useId } from 'react';
-import { useReducedMotion } from 'motion/react';
 import { CalibrationOffset } from '../types/template';
 import { Sliders, ChevronDown, RotateCcw, HelpCircle, Printer, X } from 'lucide-react';
 import styles from '../styles/inspector.module.css';
@@ -27,7 +26,6 @@ export const CalibrationPanel: React.FC<CalibrationPanelProps> = ({
   printerName = '',
   onChangePrinterName,
 }) => {
-  const reduceMotion = useReducedMotion();
   const [isOpen, setIsOpen] = useState(true);
   const bodyId = useId();
   const offsetXId = useId();
@@ -68,11 +66,8 @@ export const CalibrationPanel: React.FC<CalibrationPanelProps> = ({
           <ChevronDown
             size={14}
             strokeWidth={1.8}
-            style={{
-              color: 'var(--foreground-muted)',
-              transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
-              transition: reduceMotion ? 'none' : 'transform 160ms var(--ease-out)',
-            }}
+            className={styles.accordionChevron}
+            data-open={isOpen}
             aria-hidden="true"
           />
         </button>

@@ -919,9 +919,9 @@ export const App: React.FC<AppProps> = ({
                 }}
                 exit={{
                   opacity: 0,
-                  y: '60%',
+                  y: '100%',
                   scale: 0.97,
-                  transition: { duration: DURATION.snappy, ease: EASE_OUT },
+                  transition: { duration: DURATION.instant, ease: EASE_OUT },
                 }}
                 onPointerEnter={pauseToast}
                 onPointerLeave={resumeToast}

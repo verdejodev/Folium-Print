@@ -20,6 +20,7 @@
   font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
+  transition: transform var(--duration-snappy) var(--ease-out), background-color 150ms ease, color 150ms ease;
 }
 
 .selectionGroup {
@@ -50,6 +51,25 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: transform var(--duration-snappy) var(--ease-out), background-color 150ms ease, color 150ms ease;
+}
+
+.dockBtn:active:not(:disabled),
+.dockIconBtn:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: 100ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dockBtn,
+  .dockIconBtn {
+    transition-property: background-color, color;
+  }
+
+  .dockBtn:active:not(:disabled),
+  .dockIconBtn:active:not(:disabled) {
+    transform: none;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {

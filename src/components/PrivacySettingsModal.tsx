@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { Dialog, Tabs } from 'radix-ui';
 import {
   X,
@@ -32,6 +32,8 @@ interface PrivacySettingsModalProps {
   onDataPurged?: () => void;
 }
 
+const HOLD_PURGE_MS = 1500;
+
 export const PrivacySettingsModal: React.FC<PrivacySettingsModalProps> = ({
   isOpen,
   onClose,
@@ -45,7 +47,35 @@ export const PrivacySettingsModal: React.FC<PrivacySettingsModalProps> = ({
     return isOpen ? auditLocalStorage() : { items: [], totalBytes: 0 };
   }, [isOpen, reportTick]);
   const [confirmPurge, setConfirmPurge] = useState(false);
+  const [isHoldingPurge, setIsHoldingPurge] = useState(false);
+  const holdTimerRef = useRef<number | null>(null);
   const backupInputRef = useRef<HTMLInputElement>(null);
+
+  const cancelPurgeHold = useCallback(() => {
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    setIsHoldingPurge(false);
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen || !confirmPurge) {
+      if (holdTimerRef.current !== null) {
+        window.clearTimeout(holdTimerRef.current);
+        holdTimerRef.current = null;
+      }
+    }
+  }, [isOpen, confirmPurge]);
+
+  useEffect(() => {
+    return () => {
+      if (holdTimerRef.current !== null) {
+        window.clearTimeout(holdTimerRef.current);
+        holdTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const handleImportBackup = async (file: File) => {
     try {
@@ -101,7 +131,7 @@ export const PrivacySettingsModal: React.FC<PrivacySettingsModalProps> = ({
     }
   };
 
-  const handleExecutePurge = () => {
+  const handleExecutePurge = useCallback(() => {
     purgeAllFoliumData();
     showToast('Todos os dados locais foram excluídos com sucesso.');
     if (onDataPurged) {
@@ -109,7 +139,19 @@ export const PrivacySettingsModal: React.FC<PrivacySettingsModalProps> = ({
     } else {
       window.location.reload();
     }
-  };
+  }, [onDataPurged, showToast]);
+
+  const startPurgeHold = useCallback(() => {
+    if (holdTimerRef.current !== null) return;
+    setIsHoldingPurge(true);
+    holdTimerRef.current = window.setTimeout(() => {
+      holdTimerRef.current = null;
+      setIsHoldingPurge(false);
+      handleExecutePurge();
+    }, HOLD_PURGE_MS);
+  }, [handleExecutePurge]);
+
+  const holdingActive = isOpen && confirmPurge && isHoldingPurge;
 
   const formatSize = (bytes: number): string => {
     if (bytes < 1024) return `${bytes} B`;
@@ -121,6 +163,7 @@ export const PrivacySettingsModal: React.FC<PrivacySettingsModalProps> = ({
       open={isOpen}
       onOpenChange={(open) => {
         if (!open) {
+          cancelPurgeHold();
           setConfirmPurge(false);
           onClose();
         }
@@ -267,16 +310,38 @@ export const PrivacySettingsModal: React.FC<PrivacySettingsModalProps> = ({
                       <div className={styles.purgeBtns}>
                         <button
                           type="button"
-                          onClick={handleExecutePurge}
-                          className="btn-tactile fp-btn fp-btn--danger"
-                          style={{ flex: 1 }}
+                          data-holding={holdingActive ? 'true' : undefined}
+                          aria-label="Segure por 1,5 segundo para confirmar exclusão total"
+                          onPointerDown={(e) => {
+                            if (e.button === 0 || e.pointerType !== 'mouse') startPurgeHold();
+                          }}
+                          onPointerUp={cancelPurgeHold}
+                          onPointerLeave={cancelPurgeHold}
+                          onPointerCancel={cancelPurgeHold}
+                          onKeyDown={(e) => {
+                            if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
+                              e.preventDefault();
+                              startPurgeHold();
+                            }
+                          }}
+                          onKeyUp={(e) => {
+                            if (e.key === ' ' || e.key === 'Enter') cancelPurgeHold();
+                          }}
+                          onBlur={cancelPurgeHold}
+                          className={`btn-tactile fp-btn fp-btn--danger ${styles.holdConfirmBtn}`}
                         >
-                          <Trash2 size={14} aria-hidden="true" />
-                          <span>Confirmar Exclusão Total</span>
+                          <span className={styles.holdOverlay} aria-hidden="true" />
+                          <span className={styles.holdLabel}>
+                            <Trash2 size={14} aria-hidden="true" />
+                            <span>{holdingActive ? 'Mantenha pressionado…' : 'Segure para confirmar exclusão'}</span>
+                          </span>
                         </button>
                         <button
                           type="button"
-                          onClick={() => setConfirmPurge(false)}
+                          onClick={() => {
+                            cancelPurgeHold();
+                            setConfirmPurge(false);
+                          }}
                           className="btn-tactile fp-btn fp-btn--secondary"
                         >
                           Cancelar
