@@ -1,14 +1,16 @@
 import Image from 'next/image'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 
 export function Demo({
   name,
   rename,
   appUrl,
+  children,
 }: {
   name: string
   rename: (s: string) => void
   appUrl: string
+  children: ReactNode
 }) {
   const [wide, setWide] = useState(false)
   const [count, setCount] = useState(3)
@@ -34,98 +36,110 @@ export function Demo({
   return (
     <>
       <section id="processo">
-        <h2>
-          Do arquivo
-          <br />à etiqueta<b>.</b>
-        </h2>
-        <div className="studio">
-          <div className="workspace">
-            <div className="toolrow flex justify-between">
-              <span>Prévia</span>
-              <output>
-                {count} {count === 1 ? 'etiqueta' : 'etiquetas'} · {format} mm
-              </output>
-            </div>
-            <div className="canvas">
-              <div className="sheet">
-                {proof}
-                <i />
-                <i />
-                <i />
-                <i />
+        <div className="studio-panel">
+          <h2>
+            Do arquivo
+            <br />à etiqueta<b>.</b>
+          </h2>
+          <div className="studio">
+            <div className="workspace">
+              <div className="toolrow flex justify-between">
+                <span>Prévia</span>
+                <output>
+                  {count} {count === 1 ? 'etiqueta' : 'etiquetas'} · {format} mm
+                </output>
+              </div>
+              <div className="canvas">
+                <div className="sheet">
+                  <div className="transfer-window">
+                    <div className="transfer-label">{proof}</div>
+                  </div>
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                </div>
               </div>
             </div>
-          </div>
-          <div className="controls">
-            <label>
-              <small>01</small>Produto
-              <input
-                value={name}
-                maxLength={24}
-                onChange={(e) => rename(e.target.value)}
-              />
-            </label>
-            <label>
-              <small>02</small>Formato
-              <select
-                value={wide ? 'wide' : 'small'}
-                onChange={(e) => setWide(e.target.value === 'wide')}
-              >
-                <option value="small">60 × 40 mm</option>
-                <option value="wide">100 × 50 mm</option>
-              </select>
-            </label>
-            <label>
-              <small>03</small>Cópias
-              <select
-                value={count}
-                onChange={(e) => setCount(Number(e.target.value))}
-              >
-                {[1, 2, 3].map((n) => (
-                  <option key={n} value={n}>
-                    0{n}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <a href="#resultado">Conferir tiragem ↓</a>
-          </div>
-        </div>
-      </section>
-      <section id="resultado">
-        <div className="printer">
-          <Image
-            unoptimized
-            src="/printer.webp"
-            width={1254}
-            height={1254}
-            alt="Impressora térmica"
-          />
-          <div className="slot">
-            <div className="feed">
-              {Array.from({ length: count }, (_, i) => (
-                <div className="paper" key={i}>
-                  {proof}
-                </div>
-              ))}
+            <div className="controls">
+              <label>
+                <small>01</small>Produto
+                <input
+                  value={name}
+                  maxLength={24}
+                  onChange={(e) => rename(e.target.value)}
+                />
+              </label>
+              <label>
+                <small>02</small>Formato
+                <select
+                  value={wide ? 'wide' : 'small'}
+                  onChange={(e) => setWide(e.target.value === 'wide')}
+                >
+                  <option value="small">60 × 40 mm</option>
+                  <option value="wide">100 × 50 mm</option>
+                </select>
+              </label>
+              <label>
+                <small>03</small>Cópias
+                <select
+                  value={count}
+                  onChange={(e) => setCount(Number(e.target.value))}
+                >
+                  {[1, 2, 3].map((n) => (
+                    <option key={n} value={n}>
+                      0{n}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <a href="#resultado">Conferir tiragem ↓</a>
             </div>
           </div>
         </div>
-        <div className="finish">
-          <h2>
-            Pronta para
-            <br />
-            imprimir<b>.</b>
-          </h2>
-          <p>
-            {count} {count === 1 ? 'etiqueta' : 'etiquetas'} · {format} mm
-          </p>
-          <a href={createUrl} className="cta">
-            Criar etiqueta <span>↗</span>
-          </a>
-          <small>O modelo será salvo neste dispositivo. Revise o lote e o código antes de imprimir.</small>
-        </div>
       </section>
+      <div id="resultado">
+        <div className="result-panel">
+          <section className="print-preview">
+            <div className="printer">
+              <Image
+                unoptimized
+                src="/printer.webp"
+                width={1254}
+                height={1254}
+                alt="Impressora térmica"
+              />
+              <div className="slot">
+                <div className="feed">
+                  {Array.from({ length: count }, (_, i) => (
+                    <div className="paper" key={i}>
+                      {proof}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="finish">
+              <h2>
+                Pronta para
+                <br />
+                imprimir<b>.</b>
+              </h2>
+              <p>
+                {count} {count === 1 ? 'etiqueta' : 'etiquetas'} · {format} mm
+              </p>
+              <a href={createUrl} className="cta">
+                Criar etiqueta <span>↗</span>
+              </a>
+              <small>
+                O modelo será salvo neste dispositivo. Revise o lote e o código
+                antes de imprimir.
+              </small>
+            </div>
+          </section>
+          {children}
+        </div>
+      </div>
     </>
   )
 }

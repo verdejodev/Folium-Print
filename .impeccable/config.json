@@ -118,6 +118,24 @@
         ],
         "createdAt": "2026-12-09T17:11:40.774Z",
         "reason": "Decisão do Codex: preserva a pilha tipográfica do HTML de impressão já presente no HEAD, evitando mudanças na composição legada ao incluir o V2."
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "public/landing-kit/ui/search/fragment.css"
+        ],
+        "createdAt": "2026-12-17T11:12:31.638Z",
+        "reason": "Codex: a barra indica a linha selecionada em .ui-search__row.is-sel na demonstração de busca do kit."
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "files": [
+          "public/landing-kit/ui/index.html"
+        ],
+        "createdAt": "2026-12-17T11:12:31.651Z",
+        "reason": "Codex: Geist é a fonte da galeria demonstrativa UI fragment kit, independente da landing do Folium Print."
       }
     ]
   }
