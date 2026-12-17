@@ -145,13 +145,18 @@
   display: grid;
   grid-template-columns: 50% 1fr;
   align-items: center;
-  background: #f9e6d1;
+  background: radial-gradient(ellipse at 25% 42%, light-dark(transparent, #494038), transparent 55%), light-dark(#f9e6d1, #201f1c);
 }
 .printer {
   position: relative;
-  mask-image:
+}
+.printer img {
+  mask-size: 100% 100%;
+  mask-image: var(
+    --printer-mask,
     linear-gradient(90deg, transparent, black 10%, black 91%, transparent),
-    linear-gradient(transparent, black 5%, black 98%, transparent);
+    linear-gradient(transparent, black 5%, black 98%, transparent)
+  );
   mask-composite: intersect;
 }
 .slot {
@@ -194,7 +199,7 @@
 .finish small {
   display: block;
   margin-top: 1.4em;
-  color: #574e45;
+  color: light-dark(#574e45, #d4c8bc);
 }
 @media (max-width: 767px) {
   .studio-panel {

@@ -11,7 +11,19 @@ export const metadata = {
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+          try {
+            const saved = localStorage.getItem('folium-landing-theme')
+            if (saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved
+          } catch {}
+        `,
+          }}
+        />
+      </head>
       <body>{children}</body>
     </html>
   )

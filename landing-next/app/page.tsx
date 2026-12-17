@@ -24,7 +24,7 @@ const photo = (i: number) => ({
 })
 function Logo() {
   return (
-    <a href="#inicio">
+    <a className="brand" href="#inicio">
       <Image
         src="/folium.svg"
         alt="Folium Print"
@@ -33,6 +33,62 @@ function Logo() {
         priority
       />
     </a>
+  )
+}
+
+function ThemeToggle() {
+  const [dark, setDark] = useState(false)
+  useLayoutEffect(() => {
+    const system = window.matchMedia('(prefers-color-scheme: dark)')
+    const sync = () =>
+      setDark(
+        document.documentElement.dataset.theme
+          ? document.documentElement.dataset.theme === 'dark'
+          : system.matches,
+      )
+    sync()
+    system.addEventListener('change', sync)
+    return () => system.removeEventListener('change', sync)
+  }, [])
+
+  function toggle() {
+    const theme = dark ? 'light' : 'dark'
+    document.documentElement.dataset.theme = theme
+    setDark(!dark)
+    try {
+      localStorage.setItem('folium-landing-theme', theme)
+    } catch {
+      // The selected theme still works when browser storage is disabled.
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      className="theme-switch"
+      aria-label="Modo escuro"
+      aria-pressed={dark}
+      title={dark ? 'Ativar modo claro' : 'Ativar modo escuro'}
+      onClick={toggle}
+    >
+      <svg
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path className="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+        <g className="sun">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4L19 5" />
+        </g>
+      </svg>
+    </button>
   )
 }
 
@@ -84,9 +140,12 @@ export default function Home() {
                 <a href="#categorias">Modelos</a>
                 <a href="#processo">Como funciona</a>
               </nav>
-              <a className="cta" href={appUrl}>
-                Abrir app <span>↗</span>
-              </a>
+              <div className="header-actions flex items-center">
+                <ThemeToggle />
+                <a className="cta" href={appUrl}>
+                  Abrir app <span>↗</span>
+                </a>
+              </div>
             </header>
             <h1 className="flex justify-between">
               <span>

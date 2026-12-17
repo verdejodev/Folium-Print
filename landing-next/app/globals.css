@@ -1,14 +1,17 @@
 @import 'tailwindcss';
 @import 'lenis/dist/lenis.css';
 :root {
-  --red: #ed360e;
-  --paper: #fae8d3;
+  color-scheme: light dark;
+  --red: light-dark(#ed360e, #ff603d);
+  --paper: light-dark(#fae8d3, #171614);
+  --ink: light-dark(#12110f, #fff1df);
+  --models: light-dark(#fff1df, #201f1c);
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
   --pad: 4vw;
 }
 body {
   background: var(--paper);
-  color: #12110f;
+  color: var(--ink);
   font-family: 'Inter Tight Variable', sans-serif;
   font-weight: 600;
 }
@@ -25,7 +28,7 @@ select {
   z-index: 10;
   top: 8px;
   left: 10px;
-  background: white;
+  background: var(--paper);
   padding: 12px;
   transform: translateY(-150%);
 }
@@ -68,8 +71,8 @@ nav {
   gap: 3.2vw;
 }
 .cta {
-  background: #111;
-  color: #fff;
+  background: light-dark(#111, #fff1df);
+  color: light-dark(#fff, #171614);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -102,9 +105,12 @@ nav {
 .hero-photo {
   width: 100%;
   height: auto;
-  mask-image:
+  mask-image: var(
+    --roll-mask,
     linear-gradient(transparent, black 13%, black 98%, transparent),
-    linear-gradient(90deg, transparent, black 14%, black 86%, transparent);
+    linear-gradient(90deg, transparent, black 14%, black 86%, transparent)
+  );
+  mask-size: 100% 100%;
   mask-composite: intersect;
 }
 h1 {
@@ -169,7 +175,7 @@ h1 > span:last-child {
   display: grid;
   grid-template-columns: 46% 54%;
   align-items: center;
-  background: #fff1df;
+  background: var(--models);
 }
 .choices {
   display: grid;
@@ -180,13 +186,13 @@ h1 > span:last-child {
   text-align: left;
   letter-spacing: inherit;
   line-height: 1;
-  color: #726960;
+  color: light-dark(#726960, #ada498);
   min-height: 44px;
   position: relative;
   padding-left: 6vw;
 }
 .choices button[aria-pressed='true'] {
-  color: #12110f;
+  color: var(--ink);
 }
 .model-arrow {
   display: none;
@@ -250,7 +256,7 @@ footer hr {
     text-underline-offset: 5px;
   }
   .choices button:hover {
-    color: #131313;
+    color: var(--ink);
   }
   @media (prefers-reduced-motion: no-preference) {
     .cta:hover span {
@@ -428,7 +434,7 @@ footer hr {
 }
 .scroll-models {
   position: relative;
-  background: #fff1df;
+  background: var(--models);
 }
 .scroll-models .model-transfer {
   display: block;
@@ -621,5 +627,66 @@ footer hr {
   }
   .hero-pin:nth-of-type(1) {
     left: 22%;
+  }
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+.header-actions {
+  gap: clamp(6px, 1vw, 18px);
+}
+.theme-switch {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+}
+.theme-switch[aria-pressed='false'] .sun,
+.theme-switch[aria-pressed='true'] .moon {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .theme-switch:hover {
+    background: color-mix(in srgb, currentColor 9%, transparent);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .theme-switch svg {
+    transition: transform 200ms var(--ease);
+  }
+  .theme-switch:active svg {
+    transform: scale(0.88) rotate(-16deg);
+  }
+}
+@media (max-width: 355px) {
+  .header-actions .cta {
+    padding-inline: 0.75em;
+  }
+}
+.brand {
+  position: relative;
+}
+.brand::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: light-dark(transparent, #fff1df);
+  mask: url(/folium.svg) center / contain no-repeat;
+  clip-path: inset(0 0 0 24%);
+}
+:root[data-theme='dark'] {
+  --roll-mask: url(/roll-mask.svg);
+  --printer-mask: url(/printer-mask.svg);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --roll-mask: url(/roll-mask.svg);
+    --printer-mask: url(/printer-mask.svg);
   }
 }
