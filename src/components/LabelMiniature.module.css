@@ -7,6 +7,10 @@
 }
 
 .paper {
+  color-scheme: light;
+  --surface-card: #fff;
+  --foreground-primary: #191815;
+  color: #191815;
   background: var(--surface-card);
   border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-xs);

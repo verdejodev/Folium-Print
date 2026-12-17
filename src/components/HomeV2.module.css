@@ -736,3 +736,17 @@
   .emptyActions { width: 100%; }
   .emptyActions button { flex: 1 1 auto; }
 }
+
+@media screen {
+  :global(html[data-theme='dark']) {
+    .sidebar, .mobileHeader, .mobileDrawer, .btnSecondary { background: var(--surface-card); }
+    .welcome { background: #292520; }
+    .welcome p { color: var(--foreground-secondary); }
+    .proof img { mask: url('../../landing-next/public/roll-mask.svg') center / contain no-repeat; }
+    .navItem:not([aria-current]) img, .printerIcon, .toggle img { filter: brightness(0) invert(.9); }
+    .navItem[aria-current] img { filter: brightness(0); }
+    .logo { filter: invert(1) hue-rotate(180deg); }
+    .tileStage { background-image: radial-gradient(#554f48 .8px, transparent 1px); }
+    .btnSecondary { border-color: var(--border-strong); }
+  }
+}

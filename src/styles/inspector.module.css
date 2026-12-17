@@ -370,7 +370,7 @@
   gap: 12px;
 }
 
-.inspector { background: #fffaf3; }
+.inspector { background: light-dark(#fffaf3, var(--surface-elevated)); }
 .sectionTitle { letter-spacing: -.02em; font-weight: 650; }
 .card, .cardSubtle { border-radius: 9px; }
 .tabTrigger[data-state="active"], .segBtnActive {

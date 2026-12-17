@@ -142,8 +142,8 @@
 }
 
 .bar {
-  background: #fff9f0;
+  background: light-dark(#fff9f0, var(--surface-elevated));
   border-radius: 14px;
-  border: 1px solid #cabda8;
+  border: 1px solid light-dark(#cabda8, var(--border-strong));
   box-shadow: 0 6px 24px #0003;
 }

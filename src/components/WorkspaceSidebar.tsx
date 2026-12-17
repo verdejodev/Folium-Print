@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { Menu, X } from 'lucide-react';
+import { useWorkspaceTheme } from '../hooks/useWorkspaceTheme';
+import { Menu, Moon, Sun, X } from 'lucide-react';
 import { Dialog, Tooltip } from 'radix-ui';
 import type { WorkspacePage } from '../router/workspacePages';
 import collapseIcon from '../assets/home/collapse.svg';
@@ -54,6 +55,7 @@ function projectMomentum(velocityPxPerSec: number, decelerationRate = 0.99) {
 }
 
 export function WorkspaceSidebar({ page, printerName, onNavigate, focusMode = false }: WorkspaceSidebarProps) {
+  const { dark, toggleTheme } = useWorkspaceTheme();
   const [layout, setLayout] = useState(getSidebarLayout);
   const [expandedOverride, setExpandedOverride] = useState<boolean | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -204,6 +206,11 @@ export function WorkspaceSidebar({ page, printerName, onNavigate, focusMode = fa
             <strong>{printerName.trim() || 'Impressora'}</strong>
             <span>{printerName.trim() ? 'Configuração de impressão' : 'Definir impressora'}</span>
           </span>
+        </button>
+        <button type="button" className={styles.navItem} aria-label={dark ? 'Modo claro' : 'Modo escuro'}
+          title={dark ? 'Ativar modo claro' : 'Ativar modo escuro'} onClick={toggleTheme}>
+          {dark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
+          <span className={styles.navLabel}>{dark ? 'Modo claro' : 'Modo escuro'}</span>
         </button>
         {renderItem('settings', 'Configurações', settingsIcon)}
       </div>

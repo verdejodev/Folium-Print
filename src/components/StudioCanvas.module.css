@@ -58,6 +58,10 @@
 }
 
 .paperSheet {
+  color-scheme: light;
+  --surface-card: #fff;
+  --foreground-primary: #191815;
+  color: #191815;
   position: relative;
   transform-origin: top left;
   background-color: var(--surface-card);
@@ -171,11 +175,11 @@
   max-width: min(100%, 480px);
   border-radius: 16px;
   padding: clamp(22px, 3.2vw, 48px);
-  background: #fff1df;
+  background: light-dark(#fff1df, var(--surface-card));
   border: none;
   box-shadow: 0 20px 40px #0003;
 }
-.emptyIcon { background: #f9d8bf; border: none; border-radius: 50%; }
+.emptyIcon { background: light-dark(#f9d8bf, var(--surface-subtle)); border: none; border-radius: 50%; }
 .emptyTitle { font-size: clamp(26px, 2.5vw, 38px); letter-spacing: -.05em; line-height: 1; }
 .emptyDesc { margin: 14px auto; max-width: 32ch; }
 .emptyActions button { border-radius: 99px; font-size: 14px; min-height: 40px; }

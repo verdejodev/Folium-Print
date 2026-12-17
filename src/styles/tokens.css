@@ -109,3 +109,44 @@
   --duration-modal: 220ms;
   --duration-modal-exit: 150ms;
 }
+
+@media screen {
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --surface-app: #171614;
+    --surface-card: #22211f;
+    --surface-subtle: #302e2a;
+    --surface-canvas: #191816;
+    --surface-elevated: #292724;
+    --foreground-primary: #fff1df;
+    --foreground-secondary: #ded5c9;
+    --foreground-muted: #bcb3a7;
+    --foreground-inverse: #171614;
+    --border-subtle: #393631;
+    --border-default: #49453f;
+    --border-strong: #686159;
+    --border-control: #93897d;
+    --color-primary: #fff1df;
+    --color-primary-hover: #f4d9bb;
+    --color-primary-active: #efcbab;
+    --color-focus-ring: #8abcff;
+    --brand-accent: #ff704b;
+    --brand-accent-hover: #ff896d;
+    --brand-accent-text: #ff9377;
+    --accent-primary: #84b8ff;
+    --accent-primary-hover: #a6cdff;
+    --accent-text: #9ecaff;
+    --accent-soft-bg: #203550;
+    --accent-soft-border: #486790;
+    --feedback-success: #86dfa5;
+    --feedback-success-bg: #182e23;
+    --feedback-success-border: #365f48;
+    --feedback-warning: #ffcc81;
+    --feedback-warning-bg: #392c19;
+    --feedback-warning-border: #765633;
+    --feedback-error: #ff8993;
+    --feedback-error-hover: #ffa6ae;
+    --feedback-error-bg: #391f23;
+    --feedback-error-border: #773d43;
+  }
+}

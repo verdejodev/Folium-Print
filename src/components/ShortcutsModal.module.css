@@ -101,6 +101,6 @@
   justify-content: flex-end;
 }
 
-.shortcutsContent { border-radius: 16px; background: #fffdf8; }
-.header { background: #fae6cf; padding: 18px 20px; }
+.shortcutsContent { border-radius: 16px; background: light-dark(#fffdf8, var(--surface-elevated)); }
+.header { background: light-dark(#fae6cf, var(--surface-subtle)); padding: 18px 20px; }
 .title { font-size: 24px; letter-spacing: -.04em; }

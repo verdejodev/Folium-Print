@@ -209,6 +209,6 @@
   }
 }
 
-.menu { border-radius: 12px; background: #fffaf3; box-shadow: var(--shadow-lg); }
+.menu { border-radius: 12px; background: light-dark(#fffaf3, var(--surface-elevated)); box-shadow: var(--shadow-lg); }
 .menuItem { border-radius: 7px; }
 .dockBtn, .dockIconBtn { border-radius: 7px; }

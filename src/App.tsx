@@ -116,16 +116,6 @@ export const App: React.FC<AppProps> = ({
   initialMode,
   onRouteSync,
 }) => {
-  useEffect(() => {
-    document.documentElement.classList.remove('dark');
-    document.documentElement.removeAttribute('data-theme');
-    try {
-      localStorage.removeItem('folium-theme');
-    } catch {
-      // O tema visual já foi redefinido para a sessão.
-    }
-  }, []);
-
   const { toastState, showToast, pauseToast, resumeToast } = useToast();
   const firstInputRef = useRef<HTMLInputElement>(null);
   const printOffscreenRef = useRef<HTMLDivElement>(null);

@@ -109,7 +109,7 @@
 
 /* Palette of the application shell only. Printed documents stay independent. */
 @media screen {
-  .root {
+  :global(html:not([data-theme='dark'])) .root {
     --surface-app: #fbf4e9;
     --surface-elevated: #fffdf8;
     --surface-subtle: #f3e7d7;
@@ -123,6 +123,8 @@
     --home-border: var(--border-default);
     --home-muted: var(--foreground-secondary);
     --brand-accent: #ce3213;
+  }
+  .root {
     --radius-xs: 6px;
     --radius-sm: 7px;
     --radius-md: 9px;

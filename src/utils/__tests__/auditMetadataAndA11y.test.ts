@@ -35,7 +35,8 @@ describe('Auditoria Front-End Checklist: Metadados, PWA e Segurança HTTP', () =
     const manifest = JSON.parse(raw);
 
     expect(manifest.name).toBe('Folium Print');
-    expect(manifest.start_url).toBe('/');
+    expect(manifest.id).toBe('/');
+    expect(manifest.start_url).toBe('/modelos');
     expect(manifest.display).toBe('standalone');
     expect(Array.isArray(manifest.icons)).toBe(true);
     expect(manifest.icons.length).toBeGreaterThan(0);

@@ -1094,3 +1094,32 @@ button.primary {
 @media (forced-colors: active) {
   .modeSwitch button[aria-pressed="true"] { outline: 2px solid Highlight; }
 }
+
+@media screen {
+  :global(html[data-theme='dark']) {
+    .header { background: linear-gradient(105deg, #302921, var(--surface-card)); }
+    .dialog, .editorPanel, .editorToolbar { background: var(--surface-card); }
+    .editorCommands { border-color: var(--border-default); }
+    .editorToolbar .modeSwitch { background: var(--surface-subtle); }
+    .modeIndicator { background: var(--foreground-primary); }
+    .modeSwitch button[aria-pressed="true"] { color: var(--foreground-inverse); }
+    .editorCommands button[aria-expanded="true"] { background: var(--surface-subtle); }
+    .layers button[aria-pressed="true"] { background: #43271f; color: var(--brand-accent-text); }
+    .table tbody tr:nth-child(even) { background: var(--surface-elevated); }
+    .table tbody tr:not([data-selected="true"]):hover,
+    .actions .modeSwitch button:not([aria-pressed="true"]):hover:not(:disabled) { background: var(--border-default); }
+    .emptyPrint { background: var(--surface-card); position: relative; }
+    .devicePhoto { mask: url('../../../landing-next/public/printer-mask.svg') center / contain no-repeat; }
+    @media (min-width: 960px) {
+      .emptyPrint::before {
+        display: block;
+        content: '';
+        position: absolute;
+        inset: 0 0 0 53%;
+        background: url('../../assets/home/printer.webp') center / contain no-repeat;
+        mask: url('../../../landing-next/public/printer-mask.svg') center / contain no-repeat;
+        pointer-events: none;
+      }
+    }
+  }
+}
