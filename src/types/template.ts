@@ -4,7 +4,7 @@ export type TemplateCategory = 'thermal' | 'a4-sheet' | 'document';
 
 export type FieldType = 'text' | 'number' | 'date' | 'barcode' | 'qrcode' | 'svg' | 'textarea';
 
-export type BarcodeFormat = 'CODE128' | 'EAN13';
+export type BarcodeFormat = 'CODE128' | 'EAN13' | 'GS1-128';
 
 export type DateFormat = 'DD/MM/YYYY' | 'DD/MM/AA' | 'DD/MM' | 'YYYY-MM-DD' | 'extended';
 
@@ -18,6 +18,7 @@ export interface TemplateField {
   required: boolean;
   placeholder?: string;
   barcodeFormat?: BarcodeFormat;
+  barcodeDisplayValue?: boolean;
   helperText?: string;
   min?: number;
   max?: number;
@@ -72,7 +73,7 @@ export interface CalibrationOffset {
   offsetY: number; // in mm
 }
 
-export type TemplateFormData = Record<string, any>;
+export type TemplateFormData = Record<string, string | number | boolean | undefined>;
 
 export interface TemplateRenderProps {
   data: TemplateFormData;
@@ -101,6 +102,7 @@ export interface Template {
   backgroundSvgOpacity?: number;
   isCustom?: boolean;
   defaultFontWeight?: FontWeightOption;
+  defaultThermalCopies?: number;
   render: (props: TemplateRenderProps) => ReactNode;
 }
 
@@ -134,4 +136,9 @@ export type PaperType =
   | 'adesivo-couche'
   | 'adesivo-vinil'
   | 'termico';
+
+export interface PaperSelection {
+  paperType: PaperType;
+  weightGsm: number;
+}
 

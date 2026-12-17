@@ -1,60 +1,59 @@
-import { Template, CustomTemplateDefinition } from '../types/template';
-import { createDynamicRenderer } from './dynamicRenderer';
+import { CustomTemplateDefinition } from '../types/template';
+import { parseTemplateDefinition } from './templateValidation';
 
 const STORAGE_KEY = 'folium-custom-templates';
 
-// ponytail: Storage uses LocalStorage.
-// Ceiling: Limited to 5MB and local browser/webview instance only.
-// Upgrade path: Persist custom templates via Tauri fs plugin as JSON files in user app data directory.
-export const loadCustomTemplates = (): Template[] => {
+export class TemplateStorageReadError extends Error {
+  constructor(message: string, public readonly raw: string | null = null) {
+    super(message);
+    this.name = 'TemplateStorageReadError';
+  }
+}
+
+export const readStoredTemplates = (): string | null => localStorage.getItem(STORAGE_KEY);
+
+export const loadCustomTemplates = (): CustomTemplateDefinition[] => {
+  let raw: string | null;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const list: CustomTemplateDefinition[] = JSON.parse(raw);
-    return list.map((def) => ({
-      ...def,
-      isCustom: true,
-      render: createDynamicRenderer(def),
-    }));
-  } catch (err) {
-    console.error('Failed to load custom templates from localStorage', err);
-    return [];
+    raw = readStoredTemplates();
+  } catch {
+    throw new TemplateStorageReadError('O armazenamento local de modelos está inacessível.');
+  }
+  if (raw === null) return [];
+
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) throw new Error();
+    const ids = new Set<string>();
+    return parsed.map((item: unknown) => {
+      const definition = parseTemplateDefinition(item);
+      if (ids.has(definition.id)) throw new Error();
+      ids.add(definition.id);
+      // Preserve propriedades de versões anteriores ou mais recentes ao regravar outros modelos.
+      return { ...(item as CustomTemplateDefinition), isCustom: true };
+    });
+  } catch {
+    throw new TemplateStorageReadError('Os modelos armazenados contêm dados inválidos.', raw);
   }
 };
 
-export const saveCustomTemplate = (def: CustomTemplateDefinition): Template => {
-  const currentDefs: CustomTemplateDefinition[] = [];
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      currentDefs.push(...JSON.parse(raw));
-    }
-  } catch {}
-
-  const existingIdx = currentDefs.findIndex((t) => t.id === def.id);
-  if (existingIdx >= 0) {
-    currentDefs[existingIdx] = def;
-  } else {
-    currentDefs.push(def);
+export const saveCustomTemplates = (definitions: CustomTemplateDefinition[]): void => {
+  const stored = new Map(loadCustomTemplates().map((template) => [template.id, template]));
+  for (const definition of definitions) {
+    parseTemplateDefinition(definition);
+    stored.set(definition.id, { ...definition, isCustom: true });
   }
+  localStorage.setItem(STORAGE_KEY, JSON.stringify([...stored.values()]));
+};
 
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(currentDefs));
-
-  return {
-    ...def,
-    isCustom: true,
-    render: createDynamicRenderer(def),
-  };
+export const saveCustomTemplate = (definition: CustomTemplateDefinition): void => {
+  saveCustomTemplates([definition]);
 };
 
 export const deleteCustomTemplate = (id: string): void => {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return;
-    const currentDefs: CustomTemplateDefinition[] = JSON.parse(raw);
-    const filtered = currentDefs.filter((t) => t.id !== id);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
-  } catch (err) {
-    console.error('Failed to delete custom template', err);
+  const stored = loadCustomTemplates();
+  const remaining = stored.filter((template) => template.id !== id);
+  if (remaining.length !== stored.length) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(remaining));
   }
 };

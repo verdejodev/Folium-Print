@@ -1,88 +1,152 @@
 :root {
   /* ==========================================================================
-     1. Minimalist Editorial Palette (5 Spot Colors + Muted Pastels)
+     1. Superfícies & Papel
      ========================================================================== */
-  /* Saturated Spot Accents */
-  --amber-gold: #ffbe0b;
-  --blaze-orange: #fb5607;
-  --neon-pink: #ff006e;
-  --blue-violet: #8338ec;
-  --azure-blue: #3a86ff;
-
-  --amber-gold-rgb: 255 190 11;
-  --blaze-orange-rgb: 251 86 7;
-  --neon-pink-rgb: 255 0 110;
-  --blue-violet-rgb: 131 56 236;
-  --azure-blue-rgb: 58 134 255;
-
-  /* Muted Washed Pastels (Protocol Utilitarian Minimalist Tags) */
-  --amber-gold-pastel-bg: #fbf3db;
-  --amber-gold-pastel-text: #956400;
-  --amber-gold-pastel-border: #f1e3b8;
-
-  --blaze-orange-pastel-bg: #ffedd5;
-  --blaze-orange-pastel-text: #9a3412;
-  --blaze-orange-pastel-border: #fed7aa;
-
-  --neon-pink-pastel-bg: #fdebec;
-  --neon-pink-pastel-text: #9f2f2d;
-  --neon-pink-pastel-border: #f8d0d3;
-
-  --blue-violet-pastel-bg: #f3e8ff;
-  --blue-violet-pastel-text: #6b21a8;
-  --blue-violet-pastel-border: #e9d5ff;
-
-  --azure-blue-pastel-bg: #e1f3fe;
-  --azure-blue-pastel-text: #1f6c9f;
-  --azure-blue-pastel-border: #bae6fd;
-
-  /* ==========================================================================
-     2. Utilitarian Workspace Monochrome Surfaces & Borders
-     ========================================================================== */
-  --surface-app: #f7f6f3;
+  --surface-app: #f7f4ed;
   --surface-card: #ffffff;
-  --surface-subtle: #f1f0ec;
-  --surface-canvas: #edece8;
+  --surface-subtle: #eee9df;
+  --surface-canvas: #e8e1d5;
+  --surface-elevated: #fcf9f2;
 
-  /* Charcoal / Off-black (Never absolute #000000 on body text) */
-  --foreground-primary: #111111;
-  --foreground-secondary: #555552;
-  --foreground-muted: #787774;
+  /* Tinta & Hierarquia Tipográfica (Nunca #000000 absoluto em corpo) */
+  --foreground-primary: #191815;
+  --foreground-secondary: #514c44;
+  --foreground-muted: #696258;
   --foreground-inverse: #ffffff;
 
-  /* Structural 1px Rule (#EAEAEA) */
-  --border-subtle: #f0efea;
-  --border-default: #eaeaea;
-  --border-strong: #d4d4d0;
+  /* Bordas Estruturais */
+  --border-subtle: #eae4d9;
+  --border-default: #ded6c9;
+  --border-strong: #c6bcae;
 
-  /* Primary Action: Crisp Charcoal Button with Active States */
-  --color-primary: #111111;
-  --color-primary-hover: #27272a;
-  --color-primary-active: #000000;
-  --color-focus-ring: #111111;
+  /* Ação Primária (Carvão Técnico) */
+  --color-primary: #141413;
+  --color-primary-hover: #272724;
+  --color-primary-active: #0a0a09;
+  --color-focus-ring: #1d6ce0;
 
-  /* Semantic Feedback Mappings */
+  /* Marca & CTA do Workspace/Landing */
+  --brand-accent: #d43112;
+  --brand-accent-hover: #b52b14;
+  --brand-accent-text: #a52713;
+
+  /* Accent Técnico Único (Seleção, Foco, Guias em mm, Modo Design) */
+  --accent-primary: #1d6ce0;
+  --accent-primary-hover: #1558bd;
+  --accent-text: #1558bd;
+  --accent-soft-bg: rgba(29, 108, 224, 0.09);
+  --accent-soft-border: rgba(29, 108, 224, 0.24);
+
+  /* Bordas de Controles Interativos (WCAG 1.4.11 >= 3:1) */
+  --border-control: #81796d;
+
+  /* Aliases globais compartilhados com portais (Dialog.Portal fora de .home) */
+  --home-surface: var(--surface-app);
+  --home-muted: var(--foreground-muted);
+  --home-border: var(--border-default);
+  --home-accent: var(--brand-accent);
+  --home-accent-text: var(--brand-accent-text);
+
+  /* Semânticas Contidas (WCAG AA) */
   --feedback-success: #15803d;
-  --feedback-warning: var(--blaze-orange);
-  --feedback-caution: var(--amber-gold);
-  --feedback-error: var(--neon-pink);
+  --feedback-success-bg: #ecfdf3;
+  --feedback-success-border: #bbf7d0;
+  --feedback-warning: #b45309;
+  --feedback-warning-bg: #fffbeb;
+  --feedback-warning-border: #fde68a;
+  --feedback-error: #c81e3a;
+  --feedback-error-hover: #a81830;
+  --feedback-error-bg: #fef2f2;
+  --feedback-error-border: #fecaca;
 
-  /* Component Tokens */
-  --btn-primary-bg: #111111;
-  --btn-primary-text: #ffffff;
-  --card-border: 1px solid var(--border-default);
-  --card-radius: 8px;
+  /* Tipografia */
+  --font-sans: "Inter Tight Variable", "Inter Tight", "Geist Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", monospace;
+  --text-workspace: clamp(1.375rem, 1rem + 0.75vw, 1.75rem);
+  --space-page: clamp(var(--space-4), 2vw, var(--space-8));
+  --text-display: clamp(2.75rem, 6vw, 6rem);
+  --text-section: clamp(2rem, 4vw, 3.75rem);
+
+  /* Escala de Espaçamento (Grid 8pt) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Raios & Elevação */
+  --radius-xs: 2px;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 6px;
+  --radius-pill: 9999px;
+
+  --shadow-xs: 0 1px 2px rgba(63, 47, 30, 0.05);
+  --shadow-sm: 0 1px 3px rgba(63, 47, 30, 0.08), 0 0 0 1px rgba(63, 47, 30, 0.04);
+  --shadow-md: 0 8px 24px -6px rgba(63, 47, 30, 0.12), 0 0 0 1px rgba(63, 47, 30, 0.05);
+  --shadow-lg: 0 20px 44px -12px rgba(63, 47, 30, 0.18), 0 0 0 1px rgba(63, 47, 30, 0.06);
+  --shadow-paper:
+    0 1px 2px rgba(63, 47, 30, 0.06),
+    0 6px 16px -4px rgba(63, 47, 30, 0.1),
+    0 20px 40px -12px rgba(63, 47, 30, 0.12),
+    0 0 0 1px rgba(63, 47, 30, 0.06);
 
   /* ==========================================================================
-     3. Kinetic & Motion Tokens (Emil Kowalski Philosophy)
+     2. Kinetic & Motion Tokens (Emil Kowalski Philosophy)
      ========================================================================== */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
   --duration-instant: 120ms;
   --duration-snappy: 160ms;
   --duration-normal: 200ms;
   --duration-modal: 220ms;
+  --duration-modal-exit: 150ms;
 }
 
+@media screen {
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --surface-app: #171614;
+    --surface-card: #22211f;
+    --surface-subtle: #302e2a;
+    --surface-canvas: #191816;
+    --surface-elevated: #292724;
+    --foreground-primary: #fff1df;
+    --foreground-secondary: #ded5c9;
+    --foreground-muted: #bcb3a7;
+    --foreground-inverse: #171614;
+    --border-subtle: #393631;
+    --border-default: #49453f;
+    --border-strong: #686159;
+    --border-control: #93897d;
+    --color-primary: #fff1df;
+    --color-primary-hover: #f4d9bb;
+    --color-primary-active: #efcbab;
+    --color-focus-ring: #8abcff;
+    --brand-accent: #ff704b;
+    --brand-accent-hover: #ff896d;
+    --brand-accent-text: #ff9377;
+    --accent-primary: #84b8ff;
+    --accent-primary-hover: #a6cdff;
+    --accent-text: #9ecaff;
+    --accent-soft-bg: #203550;
+    --accent-soft-border: #486790;
+    --feedback-success: #86dfa5;
+    --feedback-success-bg: #182e23;
+    --feedback-success-border: #365f48;
+    --feedback-warning: #ffcc81;
+    --feedback-warning-bg: #392c19;
+    --feedback-warning-border: #765633;
+    --feedback-error: #ff8993;
+    --feedback-error-hover: #ffa6ae;
+    --feedback-error-bg: #391f23;
+    --feedback-error-border: #773d43;
+  }
+}

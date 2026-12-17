@@ -1,0 +1,205 @@
+.region {
+  background-color: var(--surface-canvas);
+  background-image: radial-gradient(rgba(25, 24, 21, 0.14) 0.8px, transparent 1px);
+  background-size: 16px 16px;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+}
+
+.scrollArea {
+  flex: 1;
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 32px 32px 96px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.gridNotice {
+  align-self: center;
+  margin-bottom: 12px;
+  padding: 6px 12px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-default);
+  background: var(--surface-card);
+  color: var(--foreground-secondary);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  font-weight: 500;
+  text-align: center;
+  box-shadow: var(--shadow-xs);
+}
+
+.scaleStage {
+  flex-shrink: 0;
+  position: relative;
+  margin: auto;
+  overflow: visible;
+}
+
+.scaleStageAnimated {
+  transition: transform 200ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scaleStageAnimated {
+    transition: none;
+  }
+}
+
+.paperSheet {
+  color-scheme: light;
+  --surface-card: #fff;
+  --foreground-primary: #191815;
+  --foreground-secondary: #514c44;
+  --foreground-muted: #696258;
+  --foreground-inverse: #ffffff;
+  --accent-primary: #1d6ce0;
+  color: #191815;
+  position: relative;
+  transform-origin: top left;
+  background-color: var(--surface-card);
+  box-shadow: var(--shadow-paper);
+  box-sizing: border-box;
+  overflow: visible;
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .scrollArea {
+    padding: 20px 16px 124px;
+  }
+}
+
+.renderLayer {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.cropMarksLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.emptyCard {
+  text-align: center;
+  padding: 32px;
+  max-width: min(100%, 440px);
+  background: #fff6e8;
+  --color-primary-hover: var(--brand-accent-hover);
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-default);
+  box-shadow: var(--shadow-sm);
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition: opacity var(--duration-modal) var(--ease-out), transform var(--duration-modal) var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .emptyCard {
+    transition: opacity 150ms var(--ease-out);
+
+    @starting-style {
+      opacity: 0;
+      transform: none;
+    }
+  }
+}
+
+.emptyIcon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-default);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--brand-accent);
+}
+
+.emptyTitle {
+  font-size: 24px;
+  letter-spacing: -.03em;
+  font-weight: 700;
+  color: var(--foreground-primary);
+}
+
+.emptyDesc {
+  font-size: 14px;
+  color: var(--foreground-muted);
+  line-height: 1.5;
+  margin-top: 4px;
+}
+
+.emptyActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.region {
+  box-shadow: inset 0 1px rgba(25, 24, 21, 0.06), inset 0 8px 24px rgba(63, 47, 30, 0.06);
+}
+.region::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(90deg, rgba(25, 24, 21, 0.22) 0 1px, transparent 1px 12px) top left / 100% 6px no-repeat,
+    repeating-linear-gradient(rgba(25, 24, 21, 0.22) 0 1px, transparent 1px 12px) top left / 6px 100% no-repeat;
+  pointer-events: none;
+}
+:global(:root[data-theme='dark']) .region {
+  background-color: #1b1a19;
+  background-image: radial-gradient(#ffffff29 0.8px, transparent 1px);
+  box-shadow: inset 0 1px #ffffff12, inset 0 8px 28px #0002;
+}
+:global(:root[data-theme='dark']) .region::before {
+  background:
+    repeating-linear-gradient(90deg, #fff4 0 1px, transparent 1px 12px) top left / 100% 6px no-repeat,
+    repeating-linear-gradient(#fff4 0 1px, transparent 1px 12px) top left / 6px 100% no-repeat;
+}
+.emptyCard {
+  max-width: min(100%, 480px);
+  border-radius: 16px;
+  padding: clamp(22px, 3.2vw, 48px);
+  background: light-dark(#fff1df, var(--surface-card));
+  border: none;
+  box-shadow: 0 20px 40px #0003;
+}
+.emptyIcon { background: light-dark(#f9d8bf, var(--surface-subtle)); border: none; border-radius: 50%; }
+.emptyTitle { font-size: clamp(26px, 2.5vw, 38px); letter-spacing: -.05em; line-height: 1; }
+.emptyDesc { margin: 14px auto; max-width: 32ch; }
+.emptyActions button { border-radius: 99px; font-size: 14px; min-height: 40px; }
+@media (max-width: 767px) {
+  .scrollArea { padding-inline: 16px; }
+  .emptyActions { width: 100%; }
+  .emptyActions button { flex: 1; }
+}

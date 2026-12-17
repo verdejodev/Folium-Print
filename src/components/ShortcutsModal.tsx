@@ -1,88 +1,80 @@
 import React from 'react';
+import { Dialog } from 'radix-ui';
 import { X, Keyboard } from 'lucide-react';
+import styles from './ShortcutsModal.module.css';
 
 interface ShortcutsModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
+const SHORTCUTS = [
+  { keys: ['Ctrl / ⌘', 'H'], label: 'Alternar entre Início e Editor' },
+  { keys: ['Ctrl / ⌘', 'E'], label: 'Alternar modo Design / Preencher dados (no Editor)' },
+  { keys: ['Ctrl / ⌘', 'P'], label: 'Preparar impressão ou enviar a tiragem atual' },
+  { keys: ['Ctrl / ⌘', 'Enter'], label: 'Preparar impressão ou enviar a tiragem atual' },
+  { keys: ['Ctrl / ⌘', 'B'], label: 'Alternar painel Camadas ou alternar peso da fonte (Regular / Negrito / Extra)' },
+  { keys: ['Ctrl / ⌘', 'I'], label: 'Mostrar / ocultar painel de Propriedades' },
+  { keys: ['Ctrl / ⌘', 'Shift', 'F'], label: 'Alternar Modo Foco no Editor' },
+  { keys: ['Ctrl / ⌘', 'Z / Y'], label: 'Desfazer / Refazer alteração de layout no canvas' },
+  { keys: ['Ctrl / ⌘', 'D'], label: 'Duplicar elemento selecionado no canvas' },
+  { keys: ['Setas', 'Shift'], label: 'Mover elemento selecionado (1 mm ou 0,5 mm com Shift)' },
+  { keys: ['Delete'], label: 'Excluir elemento selecionado no canvas' },
+  { keys: ['F1 / ?'], label: 'Abrir esta janela de atalhos' },
+  { keys: ['Esc'], label: 'Fechar janelas modais ou cancelar edição inline' },
+];
+
 export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose }) => {
-  if (!isOpen) return null;
-
-  const shortcuts = [
-    { keys: ['Ctrl / ⌘', 'H'], label: 'Alternar Menu de Início / Dashboard' },
-    { keys: ['Ctrl / ⌘', 'P'], label: 'Disparar impressão imediata calibrada' },
-    { keys: ['Ctrl / ⌘', 'W'], label: 'Fechar modelo ou arquivo aberto' },
-    { keys: ['Ctrl / ⌘', 'B'], label: 'Alternar peso do texto (R ➔ B ➔ EB) ou barra lateral' },
-    { keys: ['Ctrl / ⌘', 'I'], label: 'Mostrar / Ocultar inspetor de ajustes' },
-    { keys: ['Ctrl / ⌘', 'Shift / ⌥', 'F'], label: 'Alternar Modo Foco (ocultar barras)' },
-    { keys: ['Ctrl / ⌘', 'Enter'], label: 'Confirmar dados e disparar impressão' },
-    { keys: ['Ctrl / ⌘', 'T'], label: 'Alternar para o próximo modelo de impressão' },
-    { keys: ['Esc'], label: 'Fechar janelas modais / Cancelar ações' },
-    { keys: ['Tab'], label: 'Navegar para o próximo campo do formulário' },
-    { keys: ['Shift', 'Tab'], label: 'Navegar para o campo anterior' },
-  ];
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 animate-backdrop-in"
-      onClick={onClose}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="shortcuts-modal-title"
-        onClick={(e) => e.stopPropagation()}
-        className="bg-surface-card border border-border rounded-[8px] shadow-subtle max-w-md w-full overflow-hidden animate-modal-enter"
-      >
-        {/* Window Chrome Minimalist Header */}
-        <div className="p-3.5 border-b border-border flex items-center justify-between bg-surface-subtle/50">
-          <div className="flex items-center gap-2 text-foreground-primary">
-            <Keyboard className="w-4 h-4 text-foreground-muted" strokeWidth={1.8} aria-hidden="true" />
-            <h3 id="shortcuts-modal-title" className="font-semibold text-xs tracking-tight">Atalhos Operacionais de Teclado</h3>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="btn-tactile text-foreground-muted hover:text-foreground-primary p-1 rounded-[4px] hover:bg-surface-subtle"
-            title="Fechar (Esc)"
-            aria-label="Fechar janela de atalhos (Esc)"
-          >
-            <X className="w-3.5 h-3.5" strokeWidth={1.8} aria-hidden="true" />
-          </button>
-        </div>
-
-        <div className="p-4 space-y-2">
-          {shortcuts.map((sc, idx) => (
-            <div
-              key={idx}
-              className="flex items-center justify-between text-xs py-1.5 border-b border-border/60 last:border-0"
-            >
-              <span className="text-foreground-secondary">{sc.label}</span>
-              <div className="flex items-center gap-1 font-mono">
-                {sc.keys.map((k, kIdx) => (
-                  <React.Fragment key={k}>
-                    {kIdx > 0 && <span className="text-foreground-muted text-[10px]">+</span>}
-                    <kbd className="px-1.5 py-0.5 rounded-[4px] bg-surface-subtle border border-border text-[10px] font-mono font-medium text-foreground-primary">
-                      {k}
-                    </kbd>
-                  </React.Fragment>
-                ))}
+    <Dialog.Root open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className={`fp-dialog-overlay ${styles.shortcutsOverlay}`} />
+        <Dialog.Content className={`fp-dialog-content ${styles.shortcutsContent}`}>
+            <div className={styles.header}>
+              <div className={styles.titleWrap}>
+                <Keyboard size={16} strokeWidth={1.8} style={{ color: 'var(--foreground-muted)' }} aria-hidden="true" />
+                <Dialog.Title className={styles.title}>Atalhos Operacionais de Teclado</Dialog.Title>
               </div>
+              <Dialog.Close asChild>
+                <button
+                  type="button"
+                  className={`btn-tactile ${styles.closeBtn}`}
+                  title="Fechar (Esc)"
+                  aria-label="Fechar janela de atalhos (Esc)"
+                >
+                  <X size={14} strokeWidth={1.8} aria-hidden="true" />
+                </button>
+              </Dialog.Close>
             </div>
-          ))}
-        </div>
 
-        <div className="p-3 bg-surface-subtle border-t border-border flex justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            className="btn-tactile px-3 py-1 bg-[#111111] hover:bg-[#27272a] text-white text-xs font-medium rounded-[6px]"
-          >
-            Entendido
-          </button>
-        </div>
-      </div>
-    </div>
+            <Dialog.Description className="sr-only">
+              Lista de atalhos de teclado globais e de manipulação de elementos no editor de etiquetas.
+            </Dialog.Description>
+            <div className={styles.body}>
+              {SHORTCUTS.map((sc, idx) => (
+                <div key={idx} className={styles.row}>
+                  <span className={styles.rowLabel}>{sc.label}</span>
+                  <div className={styles.keys}>
+                    {sc.keys.map((k, kIdx) => (
+                      <React.Fragment key={k}>
+                        {kIdx > 0 && <span className={styles.plus}>+</span>}
+                        <kbd className="fp-kbd">{k}</kbd>
+                      </React.Fragment>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className={styles.footer}>
+              <Dialog.Close asChild>
+                <button type="button" className="btn-tactile fp-btn fp-btn--primary">
+                  Entendido
+                </button>
+              </Dialog.Close>
+            </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 };

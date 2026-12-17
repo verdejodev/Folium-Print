@@ -1,0 +1,215 @@
+.dock, .inlineTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.addMenu {
+  display: none;
+}
+
+.dockBtn {
+  min-height: 34px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  color: var(--foreground-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: transform var(--duration-snappy) var(--ease-out), background-color 150ms ease, color 150ms ease;
+}
+
+.selectionGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lockIconWrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dockBtn:hover {
+    color: var(--foreground-primary);
+    background: var(--surface-subtle);
+  }
+}
+
+.dockIconBtn {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 6px;
+  border-radius: 6px;
+  color: var(--foreground-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform var(--duration-snappy) var(--ease-out), background-color 150ms ease, color 150ms ease;
+}
+
+.dockBtn:active:not(:disabled),
+.dockIconBtn:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: 100ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dockBtn,
+  .dockIconBtn {
+    transition-property: background-color, color;
+  }
+
+  .dockBtn:active:not(:disabled),
+  .dockIconBtn:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dockIconBtn:hover:not(:disabled) {
+    color: var(--foreground-primary);
+    background: var(--surface-subtle);
+  }
+}
+
+.dockIconBtn:disabled {
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.dockIconBtnLocked {
+  background: var(--feedback-warning-bg);
+  color: var(--feedback-warning);
+}
+
+.dockIconBtnDanger {
+  color: var(--feedback-error);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dockIconBtnDanger:hover {
+    background: var(--feedback-error-bg);
+    color: var(--feedback-error);
+  }
+}
+
+.divider {
+  width: 1px;
+  height: 18px;
+  background: var(--border-strong);
+  margin: 0 6px;
+  opacity: 0.65;
+  flex-shrink: 0;
+}
+
+.menu {
+  z-index: 65;
+  min-width: 172px;
+  padding: 4px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xs);
+  background: var(--surface-card);
+  color: var(--foreground-primary);
+  box-shadow: var(--shadow-sm);
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+}
+
+.menu[data-state="open"] {
+  animation: fpMenuIn var(--duration-snappy) var(--ease-out) forwards;
+}
+
+.menu[data-state="closed"] {
+  animation: fpMenuOut var(--duration-instant) var(--ease-out) forwards;
+}
+
+@keyframes fpMenuIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes fpMenuOut {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu[data-state="open"] {
+    animation: fpMenuFadeIn var(--duration-instant) ease forwards;
+  }
+
+  .menu[data-state="closed"] {
+    animation: fpMenuFadeOut 100ms ease forwards;
+  }
+}
+
+@keyframes fpMenuFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fpMenuFadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: var(--radius-xs);
+  font-size: 14px;
+  outline: none;
+  user-select: none;
+  cursor: default;
+}
+
+.menuItem[data-highlighted] {
+  background: var(--surface-elevated);
+  outline: 1px solid var(--border-strong);
+  outline-offset: -1px;
+}
+
+.menuItem[data-disabled] {
+  opacity: 0.5;
+}
+
+@media (max-width: 1199px) {
+  .inlineTools {
+    display: none;
+  }
+
+  .addMenu {
+    display: block;
+  }
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .menuItem {
+    min-height: 44px;
+  }
+}
+
+.menu { border-radius: 12px; background: light-dark(#fffaf3, var(--surface-elevated)); box-shadow: var(--shadow-lg); }
+.menuItem { border-radius: 7px; }
+.dockBtn, .dockIconBtn { border-radius: 6px; }

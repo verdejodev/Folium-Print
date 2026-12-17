@@ -10,6 +10,14 @@ export interface SvgAdjustmentOptions {
   opacity?: number;
 }
 
+const SAFE_COLOR_RE = /^(#[0-9a-fA-F]{3,8}|none|currentColor|rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\))$/;
+
+function toSafeSvgColor(value?: string): string | undefined {
+  if (!value) return undefined;
+  const trimmed = value.trim();
+  return SAFE_COLOR_RE.test(trimmed) ? trimmed : undefined;
+}
+
 /**
  * Paleta de cores recomendadas para uso em carimbos, etiquetas térmicas e logotipos.
  */
@@ -25,68 +33,75 @@ export const SVG_PRESET_COLORS = [
 ];
 
 /**
- * Aplica ajustes de cor (fill/stroke) e espessura diretamente na marcação SVG.
+ * Aplica ajustes de cor (fill/stroke) e espessura diretamente na marcação SVG via DOM.
  */
 export function applySvgAdjustments(svgRaw: string, options: SvgAdjustmentOptions = {}): string {
   if (!svgRaw || typeof svgRaw !== 'string') return '<svg></svg>';
 
-  let clean = sanitizeSvg(svgRaw);
+  const clean = sanitizeSvg(svgRaw);
   if (!clean) return '<svg></svg>';
 
-  const { fill, stroke, strokeWidth, opacity } = options;
+  const fill = toSafeSvgColor(options.fill);
+  const stroke = toSafeSvgColor(options.stroke);
+  const strokeWidth =
+    typeof options.strokeWidth === 'number' && Number.isFinite(options.strokeWidth) && options.strokeWidth >= 0
+      ? options.strokeWidth
+      : undefined;
+  const opacity =
+    typeof options.opacity === 'number' && Number.isFinite(options.opacity) && options.opacity >= 0 && options.opacity <= 1
+      ? options.opacity
+      : undefined;
 
-  // Se nenhum ajuste de cor/espessura for solicitado, retorna o SVG sanitizado
   if (!fill && !stroke && strokeWidth === undefined && opacity === undefined) {
     return clean;
   }
 
   try {
-    // Regex para manipular a tag raiz <svg ...>
-    const svgTagMatch = clean.match(/<svg([^>]*)>([\s\S]*?)<\/svg>/i);
-    if (!svgTagMatch) return clean;
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(clean, 'image/svg+xml');
+    const svgEl = doc.querySelector('svg');
+    if (!svgEl) return clean;
 
-    const rootAttrs = svgTagMatch[1];
-    let innerContent = svgTagMatch[2];
-
-    // Se fill for especificado (diferente de vazio), injeta/substitui fill
-    if (fill) {
-      if (fill === 'none') {
-        // Altera fills existentes (exceto os que já são none) para none
-        innerContent = innerContent.replace(/fill=(["'])(?!none)[^"']*\1/gi, 'fill="none"');
-      } else {
-        // Se o elemento não tiver fill="none", aplica o fill configurado
-        innerContent = innerContent.replace(/fill=(["'])(?!none)[^"']*\1/gi, `fill="${fill}"`);
+    const elements = svgEl.querySelectorAll('*');
+    elements.forEach((el) => {
+      if (fill) {
+        const currentFill = el.getAttribute('fill');
+        if (currentFill && currentFill !== 'none') {
+          el.setAttribute('fill', fill);
+        }
       }
+      if (stroke) {
+        const currentStroke = el.getAttribute('stroke');
+        if (currentStroke && currentStroke !== 'none') {
+          el.setAttribute('stroke', stroke);
+        }
+      }
+      if (strokeWidth !== undefined && el.hasAttribute('stroke-width')) {
+        el.setAttribute('stroke-width', String(strokeWidth));
+      }
+    });
+
+    const hasGroupAttrs =
+      (fill && fill !== 'none') ||
+      (stroke && stroke !== 'none') ||
+      (strokeWidth !== undefined && strokeWidth > 0) ||
+      opacity !== undefined;
+
+    if (hasGroupAttrs) {
+      const group = doc.createElementNS('http://www.w3.org/2000/svg', 'g');
+      if (fill && fill !== 'none') group.setAttribute('fill', fill);
+      if (stroke && stroke !== 'none') group.setAttribute('stroke', stroke);
+      if (strokeWidth !== undefined && strokeWidth > 0) group.setAttribute('stroke-width', String(strokeWidth));
+      if (opacity !== undefined) group.setAttribute('opacity', String(opacity));
+
+      while (svgEl.firstChild) {
+        group.appendChild(svgEl.firstChild);
+      }
+      svgEl.appendChild(group);
     }
 
-    // Se stroke for especificado
-    if (stroke) {
-      if (stroke === 'none') {
-        innerContent = innerContent.replace(/stroke=(["'])(?!none)[^"']*\1/gi, 'stroke="none"');
-      } else {
-        innerContent = innerContent.replace(/stroke=(["'])(?!none)[^"']*\1/gi, `stroke="${stroke}"`);
-      }
-    }
-
-    // Se strokeWidth for especificado
-    if (strokeWidth !== undefined && strokeWidth >= 0) {
-      if (/stroke-width=(["'])[^"']*\1/gi.test(innerContent)) {
-        innerContent = innerContent.replace(/stroke-width=(["'])[^"']*\1/gi, `stroke-width="${strokeWidth}"`);
-      }
-    }
-
-    // Encapsula o conteúdo interno em um grupo <g> com os atributos padrão de cascata
-    const groupAttrs: string[] = [];
-    if (fill && fill !== 'none') groupAttrs.push(`fill="${fill}"`);
-    if (stroke && stroke !== 'none') groupAttrs.push(`stroke="${stroke}"`);
-    if (strokeWidth !== undefined && strokeWidth > 0) groupAttrs.push(`stroke-width="${strokeWidth}"`);
-    if (opacity !== undefined && opacity >= 0 && opacity <= 1) groupAttrs.push(`opacity="${opacity}"`);
-
-    const wrappedInner = groupAttrs.length > 0
-      ? `<g ${groupAttrs.join(' ')}>${innerContent}</g>`
-      : innerContent;
-
-    return `<svg${rootAttrs}>${wrappedInner}</svg>`;
+    const serialized = new XMLSerializer().serializeToString(svgEl);
+    return sanitizeSvg(serialized);
   } catch (err) {
     console.warn('Erro ao aplicar ajustes ao SVG:', err);
     return clean;

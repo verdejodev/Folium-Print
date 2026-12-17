@@ -1,30 +1,30 @@
 import { Template, CalibrationOffset, ColorAdjustments } from '../types/template';
+import { escapeHtml } from './htmlEscape';
+import { buildColorFilterCss } from '../domain/printing/colorFilter';
 
 export interface PrintOptions {
-  template: Template;
+  template: Pick<Template, 'name'> & { dimensions: Pick<Template['dimensions'], 'widthMm' | 'heightMm'> };
   htmlContent: string;
-  offset: CalibrationOffset;
+  offset?: CalibrationOffset;
   colorAdjustments?: ColorAdjustments;
+  waitForImages?: boolean;
 }
 
 export const executePixelPerfectPrint = ({
   template,
   htmlContent,
-  offset,
   colorAdjustments,
+  waitForImages = false,
 }: PrintOptions): Promise<boolean> => {
   return new Promise((resolve, reject) => {
     try {
-      console.log(`[Folium Print] Executando impressão para "${template.name}" com offset: X=${offset.offsetX}mm, Y=${offset.offsetY}mm`);
-      // Find or create hidden print iframe
       const iframeId = 'folium-print-hidden-iframe';
-      let iframe = document.getElementById(iframeId) as HTMLIFrameElement | null;
-
-      if (iframe) {
-        document.body.removeChild(iframe);
+      const existing = document.getElementById(iframeId);
+      if (existing) {
+        existing.remove();
       }
 
-      iframe = document.createElement('iframe');
+      const iframe = document.createElement('iframe');
       iframe.id = iframeId;
       iframe.style.position = 'fixed';
       iframe.style.right = '0';
@@ -39,48 +39,31 @@ export const executePixelPerfectPrint = ({
 
       const doc = iframe.contentWindow?.document;
       if (!doc) {
+        iframe.remove();
         throw new Error('Falha ao instanciar contexto de impressão isolado.');
       }
 
-      // Collect stylesheets from current document
       const styleSheets = Array.from(document.querySelectorAll('style, link[rel="stylesheet"]'))
         .map((node) => node.outerHTML)
         .join('\n');
 
       const widthMm = template.dimensions.widthMm;
       const heightMm = template.dimensions.heightMm;
+      const filterCss = colorAdjustments ? buildColorFilterCss(colorAdjustments) : 'none';
 
-      // Compute color filter for print output
-      let filterCss = 'none';
-      if (colorAdjustments) {
-        const b = 1 + (colorAdjustments.brightness || 0) / 100;
-        const c = 1 + (colorAdjustments.contrast || 0) / 100;
-        const s = 1 + (colorAdjustments.saturation || 0) / 100;
-        const cmykEffect =
-          colorAdjustments.mode === 'cmyk-simulated'
-            ? 'sepia(0.04) hue-rotate(-2deg)'
-            : '';
-        filterCss = `brightness(${b}) contrast(${c}) saturate(${s}) ${cmykEffect}`.trim();
-      }
-
-      // Build strictly calibrated CSS Paged Media document
       doc.open();
       doc.write(`
         <!DOCTYPE html>
         <html lang="pt-BR">
           <head>
             <meta charset="utf-8">
-            <title>Folium Print - ${template.name}</title>
-            <link rel="preconnect" href="https://fonts.googleapis.com">
-            <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-            <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+            <title>Folium Print - ${escapeHtml(template.name)}</title>
             ${styleSheets}
             <style>
               @page {
                 size: ${widthMm}mm ${heightMm}mm;
                 margin: 0 !important;
               }
-              
               @media print {
                 html, body {
                   width: ${widthMm}mm !important;
@@ -89,9 +72,7 @@ export const executePixelPerfectPrint = ({
                   background-color: #ffffff !important;
                   -webkit-print-color-adjust: exact !important;
                   print-color-adjust: exact !important;
-                  color-adjust: exact !important;
                 }
-                
                 .print-page {
                   width: ${widthMm}mm !important;
                   height: ${heightMm}mm !important;
@@ -100,26 +81,22 @@ export const executePixelPerfectPrint = ({
                   overflow: hidden !important;
                   position: relative !important;
                 }
-
                 .print-page:last-child {
                   page-break-after: avoid !important;
                   break-after: avoid !important;
                 }
-                
                 .no-print {
                   display: none !important;
                 }
               }
-
               html, body {
                 margin: 0;
                 padding: 0;
                 width: ${widthMm}mm;
                 box-sizing: border-box;
                 background-color: #ffffff;
-                font-family: 'Inter', system-ui, -apple-system, sans-serif;
+                font-family: 'Geist Sans', system-ui, -apple-system, sans-serif;
               }
-
               .print-page {
                 width: ${widthMm}mm;
                 height: ${heightMm}mm;
@@ -127,16 +104,16 @@ export const executePixelPerfectPrint = ({
                 position: relative;
                 overflow: hidden;
               }
-
               * {
                 box-sizing: border-box;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
               }
+              ${filterCss !== 'none' ? `.print-page > * { filter: ${filterCss}; }` : ''}
             </style>
           </head>
           <body>
-            <div id="print-root" style="width:${widthMm}mm; filter:${filterCss};">
+            <div id="print-root" style="width:${widthMm}mm;">
               ${htmlContent}
             </div>
           </body>
@@ -144,16 +121,27 @@ export const executePixelPerfectPrint = ({
       `);
       doc.close();
 
-      // Wait for fonts/SVGs to be fully ready before calling print
-      setTimeout(() => {
-        try {
-          iframe?.contentWindow?.focus();
-          iframe?.contentWindow?.print();
-          resolve(true);
-        } catch (e) {
-          reject(e);
-        }
-      }, 350);
+      const waitFonts = doc.fonts?.ready.catch(() => undefined) ?? Promise.resolve();
+      const waitImages = waitForImages ? Array.from(doc.images, (image) => image.decode()) : [];
+      Promise.all([waitFonts, ...waitImages])
+        .then(() => {
+          requestAnimationFrame(() => {
+            setTimeout(() => {
+              try {
+                iframe.contentWindow?.focus();
+                iframe.contentWindow?.print();
+                setTimeout(() => iframe.remove(), 500);
+                resolve(true);
+              } catch (e) {
+                iframe.remove();
+                reject(e);
+              }
+            }, 80);
+          });
+        }, (error: unknown) => {
+          iframe.remove();
+          reject(error);
+        });
     } catch (error) {
       console.error('Print execution failure:', error);
       reject(error);
