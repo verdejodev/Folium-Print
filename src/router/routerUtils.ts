@@ -1,9 +1,7 @@
 import { createContext, useContext } from 'react';
 import { workspacePaths, type WorkspacePage } from './workspacePages';
-import { isStandalonePwa, isTauriDesktop } from '../infrastructure/runtime';
 
 export type RouteMatch =
-  | { name: 'landing' }
   | { name: 'remake' }
   | { name: 'models' }
   | { name: 'editor'; templateId?: string; mode?: 'print' | 'design' }
@@ -18,9 +16,9 @@ export interface RouterContextValue {
 }
 
 export const RouterContext = createContext<RouterContextValue>({
-  pathname: '/',
+  pathname: '/modelos',
   search: '',
-  route: { name: 'landing' },
+  route: { name: 'models' },
   navigate: () => {},
 });
 
@@ -30,10 +28,9 @@ export function useRouter(): RouterContextValue {
 
 export function parseRoute(pathname: string, search: string): RouteMatch {
   const cleanPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
-  const desktopOrPwa = isTauriDesktop() || isStandalonePwa();
 
   if (cleanPath === '/' || cleanPath === '/index.html') {
-    return desktopOrPwa ? { name: 'models' } : { name: 'landing' };
+    return { name: 'models' };
   }
 
   if (cleanPath === '/v2') return { name: 'remake' };

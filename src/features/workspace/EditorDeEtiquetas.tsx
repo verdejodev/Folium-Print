@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from 'react';
+import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { DURATION, EASE_OUT } from '../../styles/motionTokens';
 import { DropdownMenu } from 'radix-ui';
@@ -17,8 +17,27 @@ import {
   X,
 } from 'lucide-react';
 import type { Template } from '../../types/template';
+import { MobileSheet } from '../../components/ui/MobileSheet';
 import menuStyles from '../../components/StudioFloatingDock.module.css';
 import styles from './Workspace.module.css';
+
+function useIsMobileSheet(): boolean {
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 767px)').matches
+      : false,
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const onChange = (event: MediaQueryListEvent) => setIsMobile(event.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  return isMobile;
+}
 
 export type EditorPanel = 'layers' | 'properties';
 
@@ -77,6 +96,45 @@ export function EditorDeEtiquetas({
   const showLayers = openPanels.includes('layers');
   const showProperties = openPanels.includes('properties');
   const activePanel = openPanels[openPanels.length - 1];
+  const isMobileSheet = useIsMobileSheet();
+
+  const layersContent = template ? (
+    <>
+      <ul>
+        {template.fields.map((field) => (
+          <li key={field.key}>
+            <button
+              type="button"
+              className={styles.layerBtn}
+              data-editor-field-key={field.key}
+              aria-pressed={selectedFieldKey === field.key}
+              onClick={() => { onMode('design'); onField(field.key); }}
+            >
+              <span className={styles.layerName}>
+                {renderLayerTypeIcon(field.type)}
+                <span>{field.label || field.key}</span>
+              </span>
+              {field.locked && <Lock size={12} aria-label="Bloqueado" />}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <details className={styles.variables}>
+        <summary>Tokens de numeração</summary>
+        <p className={styles.muted} style={{ marginBlock: '6px', fontSize: '12px' }}>
+          Use estes marcadores dentro de textos para numerar cópias ou volumes:
+        </p>
+        <ul>
+          {DYNAMIC_TOKENS.map(({ token, desc }) => (
+            <li key={token}>
+              <code className={styles.variable}>{token}</code>
+              <small className={styles.muted}> — {desc}</small>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </>
+  ) : <p className={styles.muted}>Abra ou crie uma etiqueta para editar suas camadas.</p>;
 
   function toggleFromButton(panel: EditorPanel, event: MouseEvent<HTMLButtonElement>) {
     onTogglePanel(panel, event.detail > 0);
@@ -124,7 +182,7 @@ export function EditorDeEtiquetas({
               ))}
             </div>
           )}
-          <button type="button" onClick={onOpenModels}>
+          <button type="button" className={styles.modelsBtn} onClick={onOpenModels}>
             <FolderOpen size={14} aria-hidden="true" /> Modelos
           </button>
           <button type="button" className={styles.primary} disabled={!template} onClick={onPreparePrint}>Preparar impressão</button>
@@ -163,65 +221,58 @@ export function EditorDeEtiquetas({
         </div>
       </header>
       <div className={styles.editorLayout}>
-        {showLayers && (
-          <aside id="editor-layers-panel" tabIndex={-1} aria-label="Camadas da etiqueta"
-            className={`${styles.editorPanel} ${styles.layers}`} data-animate={animatedPanel === 'layers'}>
-            <div className={styles.panelHeading}>
-              <h2>Camadas da etiqueta</h2>
-              <button type="button" aria-label="Fechar camadas" onClick={() => onTogglePanel('layers')}><X size={16} aria-hidden="true" /></button>
-            </div>
-            <div className={styles.layerActions}>
-              <button type="button" onClick={onOpenModels}>Abrir modelos</button>
-            </div>
-            {template ? (
-              <>
-                <ul>
-                  {template.fields.map((field) => (
-                    <li key={field.key}>
-                      <button
-                        type="button"
-                        className={styles.layerBtn}
-                        data-editor-field-key={field.key}
-                        aria-pressed={selectedFieldKey === field.key}
-                        onClick={() => { onMode('design'); onField(field.key); }}
-                      >
-                        <span className={styles.layerName}>
-                          {renderLayerTypeIcon(field.type)}
-                          <span>{field.label || field.key}</span>
-                        </span>
-                        {field.locked && <Lock size={12} aria-label="Bloqueado" />}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-                <details className={styles.variables}>
-                  <summary>Tokens de numeração</summary>
-                  <p className={styles.muted} style={{ marginBlock: '6px', fontSize: '12px' }}>
-                    Use estes marcadores dentro de textos para numerar cópias ou volumes:
-                  </p>
-                  <ul>
-                    {DYNAMIC_TOKENS.map(({ token, desc }) => (
-                      <li key={token}>
-                        <code className={styles.variable}>{token}</code>
-                        <small className={styles.muted}> — {desc}</small>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              </>
-            ) : <p className={styles.muted}>Abra ou crie uma etiqueta para editar suas camadas.</p>}
-          </aside>
+        {!isMobileSheet && (showLayers || showProperties) && (
+          <div
+            className={styles.editorBackdrop}
+            aria-hidden="true"
+            onClick={() => {
+              if (showLayers) onTogglePanel('layers');
+              if (showProperties) onTogglePanel('properties');
+            }}
+          />
+        )}
+        {isMobileSheet ? (
+          <MobileSheet
+            open={showLayers}
+            onClose={() => onTogglePanel('layers')}
+            title="Camadas da etiqueta"
+            id="editor-layers-panel"
+          >
+            <div className={styles.layers}>{layersContent}</div>
+          </MobileSheet>
+        ) : (
+          showLayers && (
+            <aside id="editor-layers-panel" tabIndex={-1} aria-label="Camadas da etiqueta"
+              className={`${styles.editorPanel} ${styles.layers}`} data-animate={animatedPanel === 'layers'}>
+              <div className={styles.panelHeading}>
+                <h2>Camadas da etiqueta</h2>
+                <button type="button" aria-label="Fechar camadas" onClick={() => onTogglePanel('layers')}><X size={16} aria-hidden="true" /></button>
+              </div>
+              {layersContent}
+            </aside>
+          )
         )}
         {children}
-        {showProperties && (
-          <section id="editor-properties-panel" tabIndex={-1} aria-label="Propriedades"
-            className={`${styles.editorPanel} ${styles.properties}`} data-animate={animatedPanel === 'properties'}>
-            <div className={styles.panelHeading}>
-              <h2>Propriedades</h2>
-              <button type="button" aria-label="Fechar propriedades" onClick={() => onTogglePanel('properties')}><X size={16} aria-hidden="true" /></button>
-            </div>
+        {isMobileSheet ? (
+          <MobileSheet
+            open={showProperties}
+            onClose={() => onTogglePanel('properties')}
+            title="Propriedades"
+            id="editor-properties-panel"
+          >
             {inspector}
-          </section>
+          </MobileSheet>
+        ) : (
+          showProperties && (
+            <section id="editor-properties-panel" tabIndex={-1} aria-label="Propriedades"
+              className={`${styles.editorPanel} ${styles.properties}`} data-animate={animatedPanel === 'properties'}>
+              <div className={styles.panelHeading}>
+                <h2>Propriedades</h2>
+                <button type="button" aria-label="Fechar propriedades" onClick={() => onTogglePanel('properties')}><X size={16} aria-hidden="true" /></button>
+              </div>
+              {inspector}
+            </section>
+          )
         )}
       </div>
     </div>

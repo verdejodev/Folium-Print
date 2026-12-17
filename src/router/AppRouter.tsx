@@ -1,11 +1,9 @@
 import React, { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
-import { isStandalonePwa, isTauriDesktop } from '../infrastructure/runtime';
 import { parseRoute, RouterContext, RouterContextValue } from './routerUtils';
 
 import { SIMULATOR_PREFIX } from '../domain/template/simulator';
 import { workspacePaths, type WorkspacePage } from './workspacePages';
 
-const LandingPage = lazy(() => import('../landing/LandingPage'));
 const EditorApp = lazy(() => import('../App'));
 const Remake = lazy(() => import('../features/remake/Remake'));
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage'));
@@ -37,9 +35,9 @@ export const AppRouter: React.FC = () => {
     if (typeof window === 'undefined') return { pathname: '/', search: '', workspaceKey: 0 };
     const pathname = window.location.pathname;
     const search = window.location.search;
-    if (pathname === '/' && (isTauriDesktop() || isStandalonePwa())) {
-      window.history.replaceState(null, '', '/modelos');
-      return { pathname: '/modelos', search: '', workspaceKey: 0 };
+    if (pathname === '/' || pathname === '/index.html') {
+      window.history.replaceState(null, '', '/modelos' + search + window.location.hash);
+      return { pathname: '/modelos', search, workspaceKey: 0 };
     }
     return { pathname, search, workspaceKey: 0 };
   });
@@ -130,7 +128,6 @@ export const AppRouter: React.FC = () => {
   return (
     <RouterContext.Provider value={contextValue}>
       <Suspense fallback={<RouteLoadingFallback />}>
-        {route.name === 'landing' && <LandingPage />}
         {route.name === 'remake' && <Remake />}
         {(route.name === 'models' || route.name === 'editor' || route.name === 'workspace') && (
           <EditorApp

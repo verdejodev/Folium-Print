@@ -65,6 +65,7 @@ export function Demo({
               <label>
                 <small>01</small>Produto
                 <input
+                  type="text"
                   value={name}
                   maxLength={24}
                   onChange={(e) => rename(e.target.value)}
@@ -93,7 +94,9 @@ export function Demo({
                   ))}
                 </select>
               </label>
-              <a href="#resultado">Conferir tiragem ↓</a>
+              <a href="#resultado">
+                Conferir tiragem <span aria-hidden="true">↓</span>
+              </a>
             </div>
           </div>
         </div>
@@ -108,6 +111,7 @@ export function Demo({
                 width={1254}
                 height={1254}
                 alt="Impressora térmica"
+                loading="lazy"
               />
               <div className="slot">
                 <div className="feed">
@@ -129,7 +133,7 @@ export function Demo({
                 {count} {count === 1 ? 'etiqueta' : 'etiquetas'} · {format} mm
               </p>
               <a href={createUrl} className="cta">
-                Criar etiqueta <span>↗</span>
+                Criar etiqueta <span aria-hidden="true">↗</span>
               </a>
               <small>
                 O modelo será salvo neste dispositivo. Revise o lote e o código

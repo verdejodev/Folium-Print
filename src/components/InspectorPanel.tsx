@@ -275,10 +275,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   type="button"
                   onClick={onExportPdf}
                   className="btn-tactile fp-btn fp-btn--secondary"
-                  title="Abre o diálogo do sistema para imprimir ou salvar como PDF"
+                  title="Abre direto o diálogo de impressão ou PDF do navegador"
                 >
                   <Download size={14} aria-hidden="true" />
-                  <span>Imprimir / PDF</span>
+                  <span>Imprimir agora</span>
                 </button>
 
                 <button

@@ -143,7 +143,7 @@ export default function Home() {
               <div className="header-actions flex items-center">
                 <ThemeToggle />
                 <a className="cta" href={appUrl}>
-                  Abrir app <span>↗</span>
+                  Abrir app <span aria-hidden="true">↗</span>
                 </a>
               </div>
             </header>
@@ -230,6 +230,7 @@ export default function Home() {
             </span>
             {models.map(([label], i) => (
               <button
+                type="button"
                 key={label}
                 aria-pressed={i === active}
                 onClick={() => choose(i)}
@@ -257,7 +258,7 @@ export default function Home() {
               href="#processo"
               onClick={() => rename(models[active][1])}
             >
-              Personalizar <span>↓</span>
+              Personalizar <span aria-hidden="true">↓</span>
             </a>
           </div>
         </div>
@@ -270,13 +271,16 @@ export default function Home() {
           <Logo />
           <hr />
           <button
+            type="button"
             className="toggle"
             aria-pressed={still}
             onClick={() => setStill(!still)}
           >
             {still ? 'Ativar movimento' : 'Reduzir movimento'}
           </button>
-          <a href="#inicio">Voltar ao início ↑</a>
+          <a href="#inicio">
+            Voltar ao início <span aria-hidden="true">↑</span>
+          </a>
         </footer>
       </Demo>
     </main>

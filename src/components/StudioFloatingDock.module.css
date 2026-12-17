@@ -12,7 +12,7 @@
 .dockBtn {
   min-height: 34px;
   padding: 6px 8px;
-  border-radius: var(--radius-xs);
+  border-radius: 6px;
   color: var(--foreground-secondary);
   display: inline-flex;
   align-items: center;
@@ -38,7 +38,7 @@
 @media (hover: hover) and (pointer: fine) {
   .dockBtn:hover {
     color: var(--foreground-primary);
-    background: rgba(20, 20, 19, 0.055);
+    background: var(--surface-subtle);
   }
 }
 
@@ -46,7 +46,7 @@
   min-width: 34px;
   min-height: 34px;
   padding: 6px;
-  border-radius: var(--radius-xs);
+  border-radius: 6px;
   color: var(--foreground-secondary);
   display: inline-flex;
   align-items: center;
@@ -75,7 +75,7 @@
 @media (hover: hover) and (pointer: fine) {
   .dockIconBtn:hover:not(:disabled) {
     color: var(--foreground-primary);
-    background: rgba(20, 20, 19, 0.055);
+    background: var(--surface-subtle);
   }
 }
 
@@ -102,9 +102,10 @@
 
 .divider {
   width: 1px;
-  height: 16px;
-  background: var(--border-default);
-  margin: 0 4px;
+  height: 18px;
+  background: var(--border-strong);
+  margin: 0 6px;
+  opacity: 0.65;
   flex-shrink: 0;
 }
 
@@ -211,4 +212,4 @@
 
 .menu { border-radius: 12px; background: light-dark(#fffaf3, var(--surface-elevated)); box-shadow: var(--shadow-lg); }
 .menuItem { border-radius: 7px; }
-.dockBtn, .dockIconBtn { border-radius: 7px; }
+.dockBtn, .dockIconBtn { border-radius: 6px; }

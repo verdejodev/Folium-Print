@@ -61,6 +61,10 @@
   color-scheme: light;
   --surface-card: #fff;
   --foreground-primary: #191815;
+  --foreground-secondary: #514c44;
+  --foreground-muted: #696258;
+  --foreground-inverse: #ffffff;
+  --accent-primary: #1d6ce0;
   color: #191815;
   position: relative;
   transform-origin: top left;

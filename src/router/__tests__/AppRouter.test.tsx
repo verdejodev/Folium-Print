@@ -7,7 +7,7 @@ describe('parseRoute (AppRouter)', () => {
   });
 
   it('resolves /, /modelos, /editor/:id with mode, and 404 on web', () => {
-    expect(parseRoute('/', '')).toEqual({ name: 'landing' });
+    expect(parseRoute('/', '')).toEqual({ name: 'models' });
     expect(parseRoute('/modelos', '')).toEqual({ name: 'models' });
     expect(parseRoute('/editor', '')).toEqual({
       name: 'editor',

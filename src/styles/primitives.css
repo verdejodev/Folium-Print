@@ -161,7 +161,12 @@
   box-shadow: 0 0 0 3px var(--accent-soft-bg);
 }
 
-@media (pointer: coarse) {
+.fp-input[type="number"],
+.fp-input[inputmode="decimal"] {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 767px), (pointer: coarse) {
   .fp-input,
   .fp-select,
   .fp-textarea {

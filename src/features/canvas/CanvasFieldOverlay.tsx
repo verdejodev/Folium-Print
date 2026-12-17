@@ -209,7 +209,7 @@ export const CanvasFieldOverlay: React.FC<CanvasFieldOverlayProps> = ({
                 </div>
               )}
 
-              {(isSelected || isDraggingThis || isResizingThis) && !isEditingInline && (
+              {(isDraggingThis || isResizingThis) && !isEditingInline && (
                 <div
                   className={`badge-tooltip-popover ${styles.dimPopover} ${
                     fy < 7 ? styles.dimPopoverBottom : styles.dimPopoverTop

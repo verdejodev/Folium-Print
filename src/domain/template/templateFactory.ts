@@ -98,7 +98,7 @@ export function createBlankTemplateDefinition(
         label: 'Descrição',
         type: 'text',
         required: false,
-        defaultValue: 'Duplo clique para editar ou arraste os elementos',
+        defaultValue: 'Lote 01 · Código FP-0240',
         xMm: 6,
         yMm: 18,
         widthMm: isThermal ? 88 : 80,

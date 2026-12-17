@@ -40,6 +40,18 @@ export function useWorkspaceTheme() {
 
   function toggleTheme() {
     const next = dark ? 'light' : 'dark';
+    const root = document.documentElement;
+    root.dataset.themeSwitching = 'true';
+    void root.offsetHeight;
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          delete root.dataset.themeSwitching;
+        }),
+      );
+    } else {
+      delete root.dataset.themeSwitching;
+    }
     setPreference(next);
     try {
       localStorage.setItem(key, next);

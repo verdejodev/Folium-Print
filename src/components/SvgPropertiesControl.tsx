@@ -95,6 +95,7 @@ export const SvgPropertiesControl: React.FC<SvgPropertiesControlProps> = ({
           <button
             type="button"
             onClick={() => uploadInput.current?.click()}
+            aria-label="Importar arquivo SVG"
             className="btn-tactile fp-btn fp-btn--secondary"
             style={{
               padding: '4px 8px',
@@ -180,6 +181,7 @@ export const SvgPropertiesControl: React.FC<SvgPropertiesControlProps> = ({
                 className="btn-tactile fp-btn fp-btn--secondary"
                 style={{ padding: '4px 8px', fontSize: '11px' }}
                 title="Girar 90 graus no sentido horário"
+                aria-label="Girar 90 graus no sentido horário"
               >
                 <RotateCw size={12} style={{ color: 'var(--foreground-muted)' }} aria-hidden="true" />
                 <span>{rotation}°</span>
@@ -192,6 +194,7 @@ export const SvgPropertiesControl: React.FC<SvgPropertiesControlProps> = ({
                 className={`btn-tactile fp-btn ${flipH ? 'fp-btn--accent' : 'fp-btn--secondary'}`}
                 style={{ padding: '4px 8px', fontSize: '11px' }}
                 title="Espelhar Horizontalmente"
+                aria-label="Espelhar horizontalmente"
               >
                 <FlipHorizontal size={12} aria-hidden="true" />
                 <span>Flip H</span>
@@ -204,6 +207,7 @@ export const SvgPropertiesControl: React.FC<SvgPropertiesControlProps> = ({
                 className={`btn-tactile fp-btn ${flipV ? 'fp-btn--accent' : 'fp-btn--secondary'}`}
                 style={{ padding: '4px 8px', fontSize: '11px' }}
                 title="Espelhar Verticalmente"
+                aria-label="Espelhar verticalmente"
               >
                 <FlipVertical size={12} aria-hidden="true" />
                 <span>Flip V</span>
@@ -305,6 +309,7 @@ export const SvgPropertiesControl: React.FC<SvgPropertiesControlProps> = ({
           <button
             type="button"
             aria-expanded={showCode}
+            aria-label={showCode ? 'Ocultar código SVG' : 'Editar código SVG diretamente'}
             onClick={() => setShowCode(!showCode)}
             className="fp-btn fp-btn--ghost"
             style={{ padding: '4px 6px', fontSize: '11px', color: 'var(--accent-text)' }}

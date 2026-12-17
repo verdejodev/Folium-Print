@@ -113,6 +113,8 @@
 
 .proof {
   display: block;
+  color-scheme: light;
+  --foreground-primary: #191815;
   background: white;
   color: var(--foreground-primary);
   box-shadow: var(--shadow-paper);
