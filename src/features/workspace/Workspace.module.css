@@ -440,7 +440,20 @@ button.primary {
 
 .editorToolbar .iconAction { min-width: 36px; padding-inline: 8px; }
 
-.editorToolbar .primary { padding-inline: 18px; font-weight: 600; }
+.editorToolbar .primary {
+  padding-inline: 18px;
+  font-weight: 600;
+  background: var(--brand-accent);
+  border-color: var(--brand-accent);
+  color: #ffffff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .editorToolbar button.primary:hover:not(:disabled) {
+    background: var(--brand-accent-hover);
+    border-color: var(--brand-accent-hover);
+  }
+}
 
 .editorCommands > .actions { margin-inline-start: auto; }
 

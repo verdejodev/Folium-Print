@@ -1,6 +1,6 @@
 .region {
-  background-color: #1b1a19;
-  background-image: radial-gradient(#ffffff29 .8px, transparent 1px);
+  background-color: var(--surface-canvas);
+  background-image: radial-gradient(rgba(25, 24, 21, 0.14) 0.8px, transparent 1px);
   background-size: 16px 16px;
   position: relative;
   flex: 1;
@@ -69,6 +69,7 @@
   position: relative;
   transform-origin: top left;
   background-color: var(--surface-card);
+  box-shadow: var(--shadow-paper);
   box-sizing: border-box;
   overflow: visible;
 }
@@ -164,16 +165,26 @@
 }
 
 .region {
-  box-shadow: inset 0 1px #ffffff12, inset 0 8px 28px #0002;
+  box-shadow: inset 0 1px rgba(25, 24, 21, 0.06), inset 0 8px 24px rgba(63, 47, 30, 0.06);
 }
 .region::before {
   content: '';
   position: absolute;
   inset: 0;
   background:
+    repeating-linear-gradient(90deg, rgba(25, 24, 21, 0.22) 0 1px, transparent 1px 12px) top left / 100% 6px no-repeat,
+    repeating-linear-gradient(rgba(25, 24, 21, 0.22) 0 1px, transparent 1px 12px) top left / 6px 100% no-repeat;
+  pointer-events: none;
+}
+:global(:root[data-theme='dark']) .region {
+  background-color: #1b1a19;
+  background-image: radial-gradient(#ffffff29 0.8px, transparent 1px);
+  box-shadow: inset 0 1px #ffffff12, inset 0 8px 28px #0002;
+}
+:global(:root[data-theme='dark']) .region::before {
+  background:
     repeating-linear-gradient(90deg, #fff4 0 1px, transparent 1px 12px) top left / 100% 6px no-repeat,
     repeating-linear-gradient(#fff4 0 1px, transparent 1px 12px) top left / 6px 100% no-repeat;
-  pointer-events: none;
 }
 .emptyCard {
   max-width: min(100%, 480px);
