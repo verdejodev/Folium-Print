@@ -136,6 +136,78 @@
         ],
         "createdAt": "2026-12-17T11:12:31.651Z",
         "reason": "Codex: Geist é a fonte da galeria demonstrativa UI fragment kit, independente da landing do Folium Print."
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "files": [
+          "public/landing-kit/ui/cards.html"
+        ],
+        "createdAt": "2026-12-17T11:25:50.317Z",
+        "reason": "Codex: a galeria e os laboratórios do kit usam Geist como referência comum para comparar exemplos de interface."
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "files": [
+          "public/landing-kit/ui/_lab/loops.html"
+        ],
+        "createdAt": "2026-12-17T11:25:50.328Z",
+        "reason": "Codex: a galeria e os laboratórios do kit usam Geist como referência comum para comparar exemplos de interface."
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "files": [
+          "public/landing-kit/ui/_lab/object-card.html"
+        ],
+        "createdAt": "2026-12-17T11:25:50.339Z",
+        "reason": "Codex: a galeria e os laboratórios do kit usam Geist como referência comum para comparar exemplos de interface."
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist mono",
+        "files": [
+          "public/landing-kit/ui/cards.html"
+        ],
+        "createdAt": "2026-12-17T11:25:50.349Z",
+        "reason": "Codex: Geist Mono faz parte da dupla tipográfica da galeria de nove exemplos de cartões."
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "public/landing-kit/ui/cards.html"
+        ],
+        "createdAt": "2026-12-17T11:25:50.359Z",
+        "reason": "Codex: fundos dos painéis da demonstração ocupam toda a área. O espaçamento do conteúdo fica nas linhas, campos e contêineres internos."
+      },
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "public/landing-kit/ui/cards.html"
+        ],
+        "createdAt": "2026-12-17T11:25:50.370Z",
+        "reason": "Codex: a galeria apresenta cartões com miniaturas funcionais de interfaces e quadros de tarefas dentro deles."
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "public/landing-kit/motion/demo.html"
+        ],
+        "createdAt": "2026-12-17T11:25:50.379Z",
+        "reason": "Codex: fundos dos painéis da demonstração ocupam toda a área. O espaçamento do conteúdo fica nas linhas, campos e contêineres internos."
+      },
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "public/landing-kit/motion/demo.html"
+        ],
+        "createdAt": "2026-12-17T11:25:50.390Z",
+        "reason": "Codex: a galeria apresenta cartões com miniaturas funcionais de interfaces e quadros de tarefas dentro deles."
       }
     ]
   }
