@@ -17,7 +17,7 @@ export const NotFoundPage: React.FC = () => {
         <div className={styles.actions}>
           <button
             type="button"
-            onClick={() => navigate('/')}
+            onClick={() => window.location.assign('/')}
             className="btn-tactile fp-btn fp-btn--secondary"
           >
             <ArrowLeft size={14} aria-hidden="true" />
