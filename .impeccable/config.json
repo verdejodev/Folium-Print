@@ -99,6 +99,25 @@
         "value": "inter",
         "createdAt": "2026-12-07T17:32:46.717Z",
         "reason": "Agente: o CSS fornecido pelo usuário especifica Inter Tight na Home V2 e a implementação carrega a variante Inter Tight Variable localmente."
+      },
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "files": [
+          "src/features/remake/svg.test.ts",
+          "src/features/remake/svg.ts"
+        ],
+        "createdAt": "2026-12-09T17:11:40.764Z",
+        "reason": "Decisão do Codex: Arial é parte da amostra de SVG editável e do teste de preservação de estilos inline. Nas etiquetas, a escolha mantém a medição de texto e a renderização do SVG usando a mesma pilha de fontes sem exigir fonte externa."
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist sans",
+        "files": [
+          "src/utils/printService.ts"
+        ],
+        "createdAt": "2026-12-09T17:11:40.774Z",
+        "reason": "Decisão do Codex: preserva a pilha tipográfica do HTML de impressão já presente no HEAD, evitando mudanças na composição legada ao incluir o V2."
       }
     ]
   }

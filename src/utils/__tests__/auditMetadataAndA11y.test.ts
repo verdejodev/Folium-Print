@@ -8,8 +8,14 @@ describe('Auditoria Front-End Checklist: Metadados, PWA e Segurança HTTP', () =
   it('index.html aponta para favicon existente em public/, canonical, description, manifest e JSON-LD válido', () => {
     const html = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf-8');
 
+    expect(html).toContain('<link rel="icon" href="/favicon.ico" sizes="32x32" />');
+    expect(html).toContain('<link rel="icon" type="image/svg+xml" href="/favicon.svg" />');
     expect(html).toContain('<link rel="icon" type="image/png" href="/app-icon.png" />');
+    expect(fs.existsSync(path.join(ROOT_DIR, 'public/favicon.ico'))).toBe(true);
+    expect(fs.existsSync(path.join(ROOT_DIR, 'public/favicon.svg'))).toBe(true);
     expect(fs.existsSync(path.join(ROOT_DIR, 'public/app-icon.png'))).toBe(true);
+    const faviconSvg = fs.readFileSync(path.join(ROOT_DIR, 'public/favicon.svg'), 'utf-8');
+    expect(faviconSvg).toContain('#E83715');
     expect(html).toContain('<link rel="canonical" href="https://folium-print.vercel.app/" />');
     expect(html).toContain('<meta name="description"');
     expect(html).toContain('<link rel="manifest" href="/manifest.webmanifest" />');

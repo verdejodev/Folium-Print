@@ -1,4 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react';
+import { motion } from 'motion/react';
+import { DURATION, EASE_OUT } from '../../styles/motionTokens';
 import { DropdownMenu } from 'radix-ui';
 import {
   Barcode,
@@ -102,20 +104,24 @@ export function EditorDeEtiquetas({
           </>}
           {template && (
             <div className={styles.modeSwitch} role="group" aria-label="Modo de edição">
-              <button
-                type="button"
-                aria-pressed={mode === 'design'}
-                onClick={() => onMode('design')}
-              >
-                Design
-              </button>
-              <button
-                type="button"
-                aria-pressed={mode === 'print'}
-                onClick={() => onMode('print')}
-              >
-                Preencher dados
-              </button>
+              {(['design', 'print'] as const).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={mode === option}
+                  onClick={() => onMode(option)}
+                >
+                  {mode === option && (
+                    <motion.span
+                      aria-hidden="true"
+                      className={styles.modeIndicator}
+                      layoutId="editor-mode"
+                      transition={{ duration: DURATION.snappy, ease: EASE_OUT }}
+                    />
+                  )}
+                  {option === 'design' ? 'Design' : 'Preencher dados'}
+                </button>
+              ))}
             </div>
           )}
           <button type="button" onClick={onOpenModels}>

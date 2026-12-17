@@ -78,7 +78,7 @@ export function FilaDeImpressao({ jobs, paused, onPause, onClear, onCancel, onPr
             </table>
           </div>
         </section> : (
-          <section className={styles.card}>
+          <section className={`${styles.card} ${styles.emptyQueue}`}>
             <h2>{jobs.length ? 'Nenhum trabalho neste filtro' : 'Nenhum trabalho nesta sessão'}</h2>
             <div className={styles.actions}>
               {jobs.length ? <button type="button" onClick={() => { setFilter('all'); allFilter.current?.focus(); }}>Ver todos</button>

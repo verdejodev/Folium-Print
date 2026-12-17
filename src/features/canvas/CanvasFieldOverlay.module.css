@@ -19,7 +19,7 @@
 .fieldBox {
   touch-action: none;
   user-select: none;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   transition: background-color var(--duration-instant) var(--ease-out);
 }
 
@@ -72,9 +72,9 @@
   position: absolute;
   inset: 0;
   z-index: 50;
-  background: #ffffff;
+  background: var(--surface-card);
   box-shadow: var(--shadow-md);
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
 }
 
 .inlineTextarea {
@@ -82,11 +82,11 @@
   height: 100%;
   padding: 4px;
   resize: none;
-  background: #ffffff;
+  background: var(--surface-card);
   border: 1px solid var(--accent-primary);
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   font-family: var(--font-sans);
-  color: #141413;
+  color: var(--foreground-primary);
   outline: none;
 }
 
@@ -94,11 +94,11 @@
   width: 100%;
   height: 100%;
   padding: 0 4px;
-  background: #ffffff;
+  background: var(--surface-card);
   border: 1px solid var(--accent-primary);
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   font-family: var(--font-sans);
-  color: #141413;
+  color: var(--foreground-primary);
   outline: none;
 }
 
@@ -111,7 +111,7 @@
   font-variant-numeric: tabular-nums;
   font-size: 11px;
   padding: 2px 8px;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   box-shadow: var(--shadow-sm);
   display: flex;
   align-items: center;
@@ -141,7 +141,7 @@
   position: absolute;
   width: 8px;
   height: 8px;
-  background: #ffffff;
+  background: var(--surface-card);
   border: 1.5px solid var(--accent-primary);
   border-radius: 2px;
   box-shadow: var(--shadow-xs);

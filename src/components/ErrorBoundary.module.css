@@ -15,7 +15,7 @@
   width: 100%;
   background: var(--surface-card);
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xs);
   padding: 24px;
   box-shadow: var(--shadow-sm);
   display: flex;
@@ -27,7 +27,7 @@
 .iconWrap {
   width: 48px;
   height: 48px;
-  border-radius: 50%;
+  border-radius: var(--radius-xs);
   background: var(--feedback-error-bg);
   border: 1px solid var(--feedback-error-border);
   color: var(--feedback-error);

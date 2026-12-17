@@ -32,12 +32,28 @@ export function Configuracoes({ onPrivacy, onPrinters, onShortcuts }: {
       <div className={styles.settingsLayout}>
         <nav className={`${styles.card} ${styles.tabs}`} role="tablist" aria-label="Seções de configurações" aria-orientation="vertical">
           {topics.map((topic, index) => (
-            <button type="button" role="tab" key={topic} aria-selected={index === activeTab} onClick={() => setActiveTab(index)}>
+            <button type="button" role="tab" key={topic}
+              id={`settings-tab-${index}`}
+              aria-controls="settings-panel"
+              tabIndex={index === activeTab ? 0 : -1}
+              onKeyDown={(event) => {
+                const next = {
+                  ArrowDown: (index + 1) % topics.length,
+                  ArrowUp: (index + topics.length - 1) % topics.length,
+                  Home: 0,
+                  End: topics.length - 1,
+                }[event.key];
+                if (next === undefined) return;
+                event.preventDefault();
+                setActiveTab(next);
+                document.getElementById(`settings-tab-${next}`)?.focus();
+              }}
+              aria-selected={index === activeTab} onClick={() => setActiveTab(index)}>
               {topic}
             </button>
           ))}
         </nav>
-        <section className={styles.card} role="tabpanel" aria-label={topics[activeTab]}>{panels[activeTab]}</section>
+        <section className={styles.card} role="tabpanel" id="settings-panel" tabIndex={0} aria-labelledby={`settings-tab-${activeTab}`}>{panels[activeTab]}</section>
       </div>
     </>
   );

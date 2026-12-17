@@ -23,7 +23,7 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   padding: 2px;
   background: var(--surface-subtle);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-xs);
   border: 1px solid var(--border-default);
 }
 
@@ -36,7 +36,7 @@
   position: relative;
   z-index: 0;
   height: 28px;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   font-size: 11px;
   font-weight: 500;
   color: var(--foreground-secondary);
@@ -49,7 +49,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .tabTrigger:hover:not(:disabled) {
+  .tabTrigger:hover:not(:disabled):not([data-state="active"]) {
     color: var(--foreground-primary);
   }
 }
@@ -99,7 +99,7 @@
 .emptyIcon {
   width: 44px;
   height: 44px;
-  border-radius: 50%;
+  border-radius: var(--radius-xs);
   background: var(--surface-subtle);
   border: 1px solid var(--border-default);
   display: flex;
@@ -145,10 +145,12 @@
 }
 
 .sectionTitle {
+  font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.025em;
   color: var(--foreground-secondary);
   display: flex;
   align-items: center;
@@ -158,7 +160,7 @@
 .card {
   background: var(--surface-card);
   border: 1px solid var(--border-default);
-  border-radius: 10px;
+  border-radius: var(--radius-xs);
   padding: 12px;
   box-shadow: var(--shadow-xs);
   display: flex;
@@ -167,9 +169,9 @@
 }
 
 .cardSubtle {
-  background: var(--surface-subtle);
+  background: var(--surface-elevated);
   border: 1px solid var(--border-default);
-  border-radius: 10px;
+  border-radius: var(--radius-xs);
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -241,7 +243,7 @@
 
 .segBtn {
   padding: 4px 8px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   font-size: 11px;
   font-weight: 500;
   color: var(--foreground-secondary);
@@ -259,7 +261,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .segBtn:hover:not(:disabled) {
+  .segBtn:hover:not(:disabled):not(.segBtnActive) {
     color: var(--foreground-primary);
   }
 }
@@ -336,4 +338,43 @@
     transition-property: opacity, visibility;
     transition-duration: 150ms;
   }
+}
+
+.artwork { border-top: 1px solid var(--border-strong); }
+.artwork summary {
+  min-height: 42px;
+  justify-content: space-between;
+  cursor: pointer;
+}
+.artwork summary::after { content: '+'; font-size: 18px; color: var(--brand-accent); }
+.artwork[open] summary::after { transform: rotate(45deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .artwork summary::after { transition: transform var(--duration-snappy) var(--ease-out); }
+}
+
+.offsetProof {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font: 500 11px/1.8 var(--font-mono);
+  color: var(--foreground-secondary);
+  border: 1px solid var(--border-default);
+  background: radial-gradient(#d9d0be .8px, transparent 1px) center / 10px 10px var(--surface-card);
+}
+
+.offsetAxes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 146px), 1fr));
+  gap: 12px;
+}
+
+.inspector { background: #fffaf3; }
+.sectionTitle { letter-spacing: -.02em; font-weight: 650; }
+.card, .cardSubtle { border-radius: 9px; }
+.tabTrigger[data-state="active"], .segBtnActive {
+  background: #211f1b;
+  color: #fff6e8;
+  box-shadow: none;
 }

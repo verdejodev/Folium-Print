@@ -31,7 +31,7 @@
 .templateCard {
   position: relative;
   padding: 16px;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xs);
   background: var(--surface-card);
   border: 1px solid var(--border-default);
   display: flex;
@@ -163,7 +163,7 @@
   align-items: center;
   justify-content: center;
   padding: 6px;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   color: var(--foreground-secondary);
 }
 
@@ -222,3 +222,9 @@
     grid-template-columns: 1fr;
   }
 }
+
+.templateCard { border-radius: 10px; }
+.templateCardActive { border-color: var(--brand-accent); box-shadow: 0 0 0 1px #dc39162e; }
+.openIndicatorActive { color: var(--brand-accent-text); }
+.cardName { font-size: 15px; letter-spacing: -.015em; white-space: normal; overflow-wrap: anywhere; }
+.listHeader button { border-radius: var(--radius-pill); min-height: 38px; }

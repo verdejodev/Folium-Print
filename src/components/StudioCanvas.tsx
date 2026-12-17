@@ -212,7 +212,7 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
       ref={setCanvasRegion}
       role="region"
       aria-label="Área de visualização da folha de impressão"
-      className={`${styles.region} studio-canvas-bg`}
+      className={styles.region}
     >
       <div
         ref={scrollContainerRef}
@@ -300,7 +300,7 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
             </div>
           </div>
         ) : (
-          <div className={`${styles.emptyCard} surface-glass`}>
+          <div className={styles.emptyCard}>
             <div className={styles.emptyIcon}>
               <Layers size={20} aria-hidden="true" />
             </div>
@@ -312,15 +312,15 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
             </div>
             <div className={styles.emptyActions}>
               {onOpenHome && (
-                <button type="button" onClick={onOpenHome} className="btn-tactile fp-btn fp-btn--primary">
+                <button type="button" onClick={onOpenHome} className="btn-tactile fp-btn fp-btn--secondary">
                   <Home size={14} aria-hidden="true" />
-                  <span>Ir para o Início</span>
+                  <span>Meus modelos</span>
                 </button>
               )}
               {onCreateTemplate && (
-                <button type="button" onClick={onCreateTemplate} className="btn-tactile fp-btn fp-btn--secondary">
+                <button type="button" onClick={onCreateTemplate} className="btn-tactile fp-btn fp-btn--primary">
                   <Plus size={14} strokeWidth={2.2} aria-hidden="true" />
-                  <span>Criar Novo Modelo</span>
+                  <span>Criar modelo</span>
                 </button>
               )}
             </div>

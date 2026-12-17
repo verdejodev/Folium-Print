@@ -70,9 +70,11 @@ export function useToast(displayDurationMs: number = 2800): UseToastReturn {
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      clearToastTimer();
     };
-  }, [clearToastTimer, pauseToast, resumeToast]);
+  }, [pauseToast, resumeToast]);
+
+  // Updating the visibility listener must not cancel a newly scheduled dismissal.
+  useEffect(() => clearToastTimer, [clearToastTimer]);
 
   const showToast = useCallback(
     (message: string) => {

@@ -155,8 +155,8 @@ export const TemplatePropertiesSection: React.FC<TemplatePropertiesSectionProps>
         </div>
       </div>
 
-      <div className={styles.section}>
-        <span className={styles.sectionTitle}>Logotipo / Fundo SVG</span>
+      <details className={styles.artwork} key={currentTemplate.id} open={Boolean(currentTemplate.backgroundSvg)}>
+        <summary className={styles.sectionTitle}>Logotipo / Fundo SVG</summary>
         <SvgPropertiesControl
           label="Logotipo de Fundo"
           svgContent={currentTemplate.backgroundSvg || ''}
@@ -195,7 +195,7 @@ export const TemplatePropertiesSection: React.FC<TemplatePropertiesSectionProps>
               : undefined
           }
         />
-      </div>
+      </details>
 
       <div className={styles.section} style={{ paddingTop: '8px', borderTop: '1px solid var(--border-default)' }}>
         <span className={styles.sectionTitle}>Arquivos do Modelo</span>

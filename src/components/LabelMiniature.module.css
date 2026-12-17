@@ -8,7 +8,7 @@
 
 .paper {
   background: var(--surface-card);
-  border: 1px solid rgba(20, 20, 19, 0.16);
+  border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-xs);
   display: flex;
   flex-direction: column;
@@ -22,7 +22,7 @@
 }
 
 .paperCard {
-  border-radius: 3px;
+  border-radius: 2px;
   padding: 4px;
 }
 
@@ -54,14 +54,14 @@
   height: 2px;
   width: 75%;
   background: rgba(20, 20, 19, 0.3);
-  border-radius: 999px;
+  border-radius: 1px;
 }
 
 .lineMuted {
   height: 1.5px;
   width: 50%;
   background: rgba(20, 20, 19, 0.15);
-  border-radius: 999px;
+  border-radius: 1px;
 }
 
 .cardBottom {
@@ -105,4 +105,12 @@
   border: 1px solid rgba(20, 20, 19, 0.25);
   background: rgba(20, 20, 19, 0.1);
   border-radius: 1px;
+}
+
+.proof {
+  display: block;
+  background: white;
+  color: var(--foreground-primary);
+  box-shadow: var(--shadow-paper);
+  overflow: hidden;
 }

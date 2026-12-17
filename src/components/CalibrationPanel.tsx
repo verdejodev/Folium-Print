@@ -43,7 +43,7 @@ export const CalibrationPanel: React.FC<CalibrationPanelProps> = ({
   }, [isOpen]);
 
   return (
-    <div style={{ border: '1px solid var(--border-default)', borderRadius: '8px', background: 'var(--surface-card)', overflow: 'hidden' }}>
+    <div style={{ border: '1px solid var(--border-default)', borderRadius: 'var(--radius-xs)', background: 'var(--surface-card)', overflow: 'hidden' }}>
       <div style={{ padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
         <button
           type="button"
@@ -96,7 +96,16 @@ export const CalibrationPanel: React.FC<CalibrationPanelProps> = ({
             </span>
           </p>
 
-          <div className={styles.grid2}>
+          <div className={styles.offsetProof} aria-hidden="true">
+            <svg width="100" height="100" viewBox="-25 -25 50 50" fill="none">
+              <path d="M-20 0H20 M0 -20V20" stroke="currentColor" strokeWidth=".5" strokeDasharray="1 1" />
+              <circle r="2" stroke="currentColor" strokeWidth=".6" />
+              <path d="M-3 0H3 M0 -3V3" stroke="var(--brand-accent)" strokeWidth="1.2"
+                transform={`translate(${offset.offsetX} ${offset.offsetY})`} />
+            </svg>
+            <span>X → direita<br />Y ↓ baixo</span>
+          </div>
+          <div className={styles.offsetAxes}>
             <div className={styles.fieldRow}>
               <div className={styles.fieldHead}>
                 <label htmlFor={offsetXId} style={{ fontSize: '11px', color: 'var(--foreground-secondary)', fontWeight: 500 }}>
@@ -114,12 +123,12 @@ export const CalibrationPanel: React.FC<CalibrationPanelProps> = ({
                 step={0.5}
                 value={offset.offsetX}
                 onChange={(e) => onChangeOffset({ ...offset, offsetX: parseFloat(e.target.value) })}
-                style={{ width: '100%', accentColor: 'var(--color-primary)', cursor: 'pointer' }}
+                style={{ width: '100%', accentColor: 'var(--brand-accent)', cursor: 'pointer' }}
               />
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px', fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--foreground-muted)' }}>
-                <button type="button" onClick={() => nudgeOffset('offsetX', -0.5)} className="fp-btn fp-btn--secondary" style={{ minHeight: '24px', padding: '2px 6px', fontSize: '11px' }} aria-label="Diminuir Offset X em 0,5 mm">-0.5</button>
+                <button type="button" onClick={() => nudgeOffset('offsetX', -0.5)} className="fp-btn fp-btn--secondary" style={{ minHeight: '32px', padding: '2px 6px', fontSize: '11px' }} aria-label="Diminuir Offset X em 0,5 mm">-0.5</button>
                 <span>-15..+15</span>
-                <button type="button" onClick={() => nudgeOffset('offsetX', 0.5)} className="fp-btn fp-btn--secondary" style={{ minHeight: '24px', padding: '2px 6px', fontSize: '11px' }} aria-label="Aumentar Offset X em 0,5 mm">+0.5</button>
+                <button type="button" onClick={() => nudgeOffset('offsetX', 0.5)} className="fp-btn fp-btn--secondary" style={{ minHeight: '32px', padding: '2px 6px', fontSize: '11px' }} aria-label="Aumentar Offset X em 0,5 mm">+0.5</button>
               </div>
             </div>
 
@@ -140,12 +149,12 @@ export const CalibrationPanel: React.FC<CalibrationPanelProps> = ({
                 step={0.5}
                 value={offset.offsetY}
                 onChange={(e) => onChangeOffset({ ...offset, offsetY: parseFloat(e.target.value) })}
-                style={{ width: '100%', accentColor: 'var(--color-primary)', cursor: 'pointer' }}
+                style={{ width: '100%', accentColor: 'var(--brand-accent)', cursor: 'pointer' }}
               />
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px', fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--foreground-muted)' }}>
-                <button type="button" onClick={() => nudgeOffset('offsetY', -0.5)} className="fp-btn fp-btn--secondary" style={{ minHeight: '24px', padding: '2px 6px', fontSize: '11px' }} aria-label="Diminuir Offset Y em 0,5 mm">-0.5</button>
+                <button type="button" onClick={() => nudgeOffset('offsetY', -0.5)} className="fp-btn fp-btn--secondary" style={{ minHeight: '32px', padding: '2px 6px', fontSize: '11px' }} aria-label="Diminuir Offset Y em 0,5 mm">-0.5</button>
                 <span>-15..+15</span>
-                <button type="button" onClick={() => nudgeOffset('offsetY', 0.5)} className="fp-btn fp-btn--secondary" style={{ minHeight: '24px', padding: '2px 6px', fontSize: '11px' }} aria-label="Aumentar Offset Y em 0,5 mm">+0.5</button>
+                <button type="button" onClick={() => nudgeOffset('offsetY', 0.5)} className="fp-btn fp-btn--secondary" style={{ minHeight: '32px', padding: '2px 6px', fontSize: '11px' }} aria-label="Aumentar Offset Y em 0,5 mm">+0.5</button>
               </div>
             </div>
           </div>

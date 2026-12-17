@@ -1,4 +1,7 @@
 .region {
+  background-color: #1b1a19;
+  background-image: radial-gradient(#ffffff29 .8px, transparent 1px);
+  background-size: 16px 16px;
   position: relative;
   flex: 1;
   min-height: 0;
@@ -25,11 +28,13 @@
   align-self: center;
   margin-bottom: 12px;
   padding: 6px 12px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-xs);
   border: 1px solid var(--border-default);
   background: var(--surface-card);
   color: var(--foreground-secondary);
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
   font-weight: 500;
   text-align: center;
   box-shadow: var(--shadow-xs);
@@ -55,7 +60,7 @@
 .paperSheet {
   position: relative;
   transform-origin: top left;
-  background-color: #ffffff;
+  background-color: var(--surface-card);
   box-sizing: border-box;
   overflow: visible;
 }
@@ -83,8 +88,10 @@
 .emptyCard {
   text-align: center;
   padding: 32px;
-  max-width: 380px;
-  border-radius: var(--radius-xl);
+  max-width: min(100%, 440px);
+  background: #fff6e8;
+  --color-primary-hover: var(--brand-accent-hover);
+  border-radius: var(--radius-xs);
   border: 1px solid var(--border-default);
   box-shadow: var(--shadow-sm);
   margin: auto;
@@ -116,23 +123,24 @@
 .emptyIcon {
   width: 48px;
   height: 48px;
-  border-radius: 50%;
+  border-radius: var(--radius-xs);
   background: var(--surface-subtle);
   border: 1px solid var(--border-default);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--accent-primary);
+  color: var(--brand-accent);
 }
 
 .emptyTitle {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 24px;
+  letter-spacing: -.03em;
+  font-weight: 700;
   color: var(--foreground-primary);
 }
 
 .emptyDesc {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--foreground-muted);
   line-height: 1.5;
   margin-top: 4px;
@@ -145,4 +153,34 @@
   justify-content: center;
   gap: 8px;
   padding-top: 4px;
+}
+
+.region {
+  box-shadow: inset 0 1px #ffffff12, inset 0 8px 28px #0002;
+}
+.region::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(90deg, #fff4 0 1px, transparent 1px 12px) top left / 100% 6px no-repeat,
+    repeating-linear-gradient(#fff4 0 1px, transparent 1px 12px) top left / 6px 100% no-repeat;
+  pointer-events: none;
+}
+.emptyCard {
+  max-width: min(100%, 480px);
+  border-radius: 16px;
+  padding: clamp(22px, 3.2vw, 48px);
+  background: #fff1df;
+  border: none;
+  box-shadow: 0 20px 40px #0003;
+}
+.emptyIcon { background: #f9d8bf; border: none; border-radius: 50%; }
+.emptyTitle { font-size: clamp(26px, 2.5vw, 38px); letter-spacing: -.05em; line-height: 1; }
+.emptyDesc { margin: 14px auto; max-width: 32ch; }
+.emptyActions button { border-radius: 99px; font-size: 14px; min-height: 40px; }
+@media (max-width: 767px) {
+  .scrollArea { padding-inline: 16px; }
+  .emptyActions { width: 100%; }
+  .emptyActions button { flex: 1; }
 }

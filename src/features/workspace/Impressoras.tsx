@@ -21,10 +21,10 @@ export function Impressoras({ printerName, hasTemplate, onSave, onCalibrate, onT
       <PageHeader title="Impressoras" description="Cadastre a referência da sua impressora e ajuste a calibração de mídia.">
         <button type="submit" className={styles.primary} form="printer-config" disabled={draft.trim() === name}>Salvar impressora</button>
       </PageHeader>
-      <div className={styles.body}>
+      <div className={styles.deviceLayout}>
         <section className={styles.card}>
           <div className={styles.row}>
-            <div><h2>{name || 'Impressora do sistema'}</h2><p className={styles.muted}>Nome de referência salvo localmente; a fila e o driver são escolhidos no diálogo do sistema.</p></div>
+            <div><h2>{name || 'Impressora do sistema'}</h2><p className={styles.muted}>O nome fica salvo neste dispositivo. Escolha a fila e o driver no diálogo do sistema.</p></div>
             <div className={styles.actions}>
               <button type="button" disabled={!hasTemplate} onClick={onCalibrate}>Calibrar mídia</button>
               <button type="button" disabled={!hasTemplate} onClick={onTest}>Página de teste</button>
@@ -36,7 +36,7 @@ export function Impressoras({ printerName, hasTemplate, onSave, onCalibrate, onT
               onChange={(event) => setDraft(event.target.value)} />
           </form>
           <div className={styles.stack}>
-            <small>Modelos comuns:</small>
+            <small>Modelos comuns</small>
             <div className={styles.actions} role="group" aria-label="Sugestões de modelos de impressora">
               {PRINTER_PRESETS.map((preset) => (
                 <button
@@ -54,6 +54,7 @@ export function Impressoras({ printerName, hasTemplate, onSave, onCalibrate, onT
             </div>
           </div>
         </section>
+        <div className={styles.devicePhoto} aria-hidden="true" />
       </div>
     </>
   );

@@ -43,6 +43,16 @@ describe('useToast', () => {
     vi.useRealTimers();
   });
 
+  it('dispensa a mensagem sem exigir interação após renderizar', () => {
+    const hook = mountToastHook(1000);
+    act(() => hook.getCurrent().showToast('Salvo'));
+    act(() => { vi.advanceTimersByTime(999); });
+    expect(hook.getCurrent().toastState?.message).toBe('Salvo');
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(hook.getCurrent().toastState).toBeNull();
+    hook.unmount();
+  });
+
   it('gera IDs únicos mesmo para mensagens repetidas', () => {
     const hook = mountToastHook(2000);
 

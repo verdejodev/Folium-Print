@@ -15,7 +15,7 @@
   width: 100%;
   background: var(--surface-card);
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-xs);
   padding: 32px;
   text-align: center;
   display: flex;
@@ -27,11 +27,13 @@
 
 .badge {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   padding: 4px 10px;
-  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xs);
   background: var(--surface-subtle);
   color: var(--foreground-secondary);
 }

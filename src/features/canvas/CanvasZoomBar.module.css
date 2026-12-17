@@ -11,10 +11,11 @@
 
 .bar {
   pointer-events: auto;
+  background: var(--surface-card);
   border: 1px solid var(--border-default);
   padding: 4px 10px;
-  border-radius: 10px;
-  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-sm);
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -89,7 +90,7 @@
   position: relative;
   z-index: 0;
   padding: 3px 8px;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   font-family: var(--font-mono);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
@@ -138,4 +139,11 @@
   .zoomBtn:active:not(:disabled) {
     transform: none;
   }
+}
+
+.bar {
+  background: #fff9f0;
+  border-radius: 14px;
+  border: 1px solid #cabda8;
+  box-shadow: 0 6px 24px #0003;
 }

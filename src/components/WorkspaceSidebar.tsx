@@ -23,6 +23,9 @@ const items = [
   ['data', 'Fonte de dados', dataIcon],
   ['printers', 'Impressoras', printersIcon],
   ['queue', 'Fila de impressão', printQueueIcon],
+] as const;
+
+const tools = [
   ['scripts', 'Scripts', scriptsIcon],
   ['gs1', 'Assistente GS1-128', gs1Icon],
   ['rfid', 'Assistente RFID', rfidIcon],
@@ -189,6 +192,8 @@ export function WorkspaceSidebar({ page, printerName, onNavigate, focusMode = fa
       <nav className={styles.navigation} aria-label="Espaço de trabalho">
         <p className={styles.sectionLabel}>Espaço de trabalho</p>
         {items.map(([destination, label, icon]) => renderItem(destination, label, icon))}
+        <p className={styles.sectionLabel}>Ferramentas</p>
+        {tools.map(([destination, label, icon]) => renderItem(destination, label, icon))}
       </nav>
       <div className={styles.sidebarBottom}>
         <button type="button" className={styles.printer} title={printerName.trim() || 'Definir impressora'}

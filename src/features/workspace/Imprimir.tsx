@@ -58,7 +58,7 @@ export function Imprimir({
       <>
         {header}
         <div className={styles.body}>
-          <section className={styles.card}>
+          <section className={`${styles.card} ${styles.emptyPrint}`}>
             <h2>Nenhum modelo selecionado</h2>
             <p>Escolha ou importe um modelo para ver a prévia e configurar a tiragem.</p>
             <div className={styles.actions}><button type="button" className={styles.primary} onClick={onChooseModel}>Escolher modelo</button></div>
@@ -73,7 +73,7 @@ export function Imprimir({
       {header}
       <div className={styles.printLayout}>
         <div className={styles.stack}>
-          <section className={styles.card}>
+          <section className={`${styles.card} ${styles.printSection}`}>
             <div className={styles.row}>
               <h2>Modelo e Fonte de Dados</h2>
               <button type="button" className={styles.link} onClick={onChooseModel}>Trocar modelo →</button>
@@ -91,7 +91,7 @@ export function Imprimir({
             {canUseSource && <Toggle label="Usar registros do CSV" checked={useSource} onChange={onUseSource} />}
             {source && !canUseSource && <small>Mapeie pelo menos uma coluna para usar os registros nesta tiragem.</small>}
           </section>
-          <section className={styles.card}>
+          <section className={`${styles.card} ${styles.printSection}`}>
             <div className={styles.row}>
               <h2>Parâmetros da Tiragem</h2>
             </div>
@@ -133,10 +133,10 @@ export function Imprimir({
               </>}
             </div>
             <p className={styles.muted}>Velocidade e escurecimento são ajustados no driver da impressora.</p>
-            <div className={styles.row}><small>Total estimado na tiragem</small><strong>{total} {total === 1 ? 'etiqueta' : 'etiquetas'}</strong></div>
+            <div className={`${styles.row} ${styles.printTotal}`}><small>Total estimado na tiragem</small><strong>{total} {total === 1 ? 'etiqueta' : 'etiquetas'}</strong></div>
             {exceedsLimit && <p role="status" className={styles.error}>Reduza a tiragem para até 1.000 etiquetas por trabalho.</p>}
           </section>
-          <form ref={submitFormRef} className={styles.actions} onSubmit={(event) => {
+          <form ref={submitFormRef} className={`${styles.actions} ${styles.printActions}`} onSubmit={(event) => {
             event.preventDefault();
             if (canSubmit) onPrint({ copies, start, end });
           }}>

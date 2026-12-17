@@ -629,6 +629,9 @@ export const App: React.FC<AppProps> = ({
                 currentTemplate={currentTemplate}
                 customTemplates={customTemplates}
                 templates={templates}
+                printerName={printerName}
+                lastPrintJob={printJobs[printJobs.length - 1] ?? null}
+                calibration={offset}
                 onSelectTemplate={handleSelectTemplate}
                 onNavigate={handleNavigate}
                 onCreateTemplate={handleCreateNewBlankTemplate}
@@ -910,7 +913,7 @@ export const App: React.FC<AppProps> = ({
                 role="status"
                 aria-live="polite"
                 aria-atomic="true"
-                initial={{ opacity: 0, y: '100%', scale: 0.96 }}
+                initial={{ opacity: 0, y: 8, scale: 0.98 }}
                 animate={{
                   opacity: 1,
                   y: 0,
@@ -919,8 +922,8 @@ export const App: React.FC<AppProps> = ({
                 }}
                 exit={{
                   opacity: 0,
-                  y: '100%',
-                  scale: 0.97,
+                  y: 6,
+                  scale: 0.99,
                   transition: { duration: DURATION.instant, ease: EASE_OUT },
                 }}
                 onPointerEnter={pauseToast}

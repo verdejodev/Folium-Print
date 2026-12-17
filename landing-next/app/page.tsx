@@ -1,0 +1,155 @@
+'use client'
+
+import { useLayoutEffect, useRef, useState } from 'react'
+import { mountSequence } from './sequence'
+import { Demo } from './Demo'
+import Image from 'next/image'
+
+const appUrl =
+  process.env.NEXT_PUBLIC_FOLIUM_URL ||
+  (process.env.NODE_ENV === 'development'
+    ? 'http://localhost:5173/modelos'
+    : '/modelos')
+
+const models = [
+  ['Envios', 'Expresso 03', 0],
+  ['Estoque', 'FP–0240', 4],
+  ['Produtos', 'Lote 08', 5],
+  ['Cafés', 'Serra', 1],
+  ['Eventos', 'Acesso 01', 3],
+  ['Catálogos', 'PDT–0041', 2],
+] as const
+const photo = (i: number) => ({
+  backgroundPosition: (i % 3) * 50 + '% ' + Math.floor(i / 3) * 100 + '%',
+})
+function Logo() {
+  return (
+    <a href="#inicio">
+      <Image
+        src="/folium.svg"
+        alt="Folium Print"
+        width={116}
+        height={42}
+        priority
+      />
+    </a>
+  )
+}
+
+export default function Home() {
+  const root = useRef<HTMLElement>(null)
+  const [active, setActive] = useState(1)
+  const [name, rename] = useState<string>(models[1][1])
+  const [still, setStill] = useState(false)
+  function choose(i: number) {
+    setActive(i)
+    rename(models[i][1])
+  }
+  useLayoutEffect(() => {
+    if (!still) return mountSequence(root.current!)
+  }, [still])
+  return (
+    <main ref={root} id="inicio">
+      <a className="skip" href="#processo">
+        Pular para o simulador
+      </a>
+      <section className="intro">
+        <Image
+          className="hero-photo"
+          priority
+          unoptimized
+          src="/roll.webp"
+          width={1774}
+          height={887}
+          alt="Bobina térmica entre etiquetas de estoque, envio e café"
+        />
+        <header className="flex justify-between items-center">
+          <Logo />
+          <nav aria-label="Principal" className="flex">
+            <a href="#galeria">Galeria</a>
+            <a href="#categorias">Modelos</a>
+            <a href="#processo">Como funciona</a>
+          </nav>
+          <a className="cta" href={appUrl}>
+            Abrir app <span>↗</span>
+          </a>
+        </header>
+        <h1 className="flex justify-between">
+          <span>
+            Você
+            <br />
+            cria<b>.</b>
+          </span>
+          <span>
+            O Folium
+            <br />
+            imprime<b>.</b>
+          </span>
+        </h1>
+        <div className="caption flex justify-between items-end">
+          <p>
+            Etiquetas sob medida<b>.</b>
+            <br />
+            Da tela ao papel<b>.</b>
+          </p>
+          <a href="#galeria">Explorar modelos ↓</a>
+        </div>
+      </section>
+      <section id="galeria" aria-label="Galeria de etiquetas">
+        <div className="strip">
+          {[0, 1, 3, 4, 5, 2].map((i) => (
+            <a
+              key={i}
+              href="#categorias"
+              aria-label={'Ver modelo de ' + models[i][0]}
+              onClick={() => choose(i)}
+            >
+              <span className="stock" style={photo(models[i][2])} />
+            </a>
+          ))}
+        </div>
+      </section>
+      <section id="categorias" aria-label="Modelos de etiquetas">
+        <div className="choices">
+          {models.map(([label], i) => (
+            <button
+              key={label}
+              aria-pressed={i === active}
+              onClick={() => choose(i)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="sample">
+          {models.map(([label, , i], k) => (
+            <div
+              key={label}
+              role="img"
+              aria-label={'Etiqueta de ' + label}
+              aria-hidden={active !== k}
+              className="stock"
+              style={photo(i)}
+            />
+          ))}
+          <a className="cta" href="#processo">
+            Personalizar <span>↓</span>
+          </a>
+        </div>
+      </section>
+      <Demo name={name} rename={rename} appUrl={appUrl} />
+      <footer className="flex items-center justify-between">
+        <Logo />
+        <hr />
+        <button
+          className="toggle"
+          aria-pressed={still}
+          onClick={() => setStill(!still)}
+        >
+          {still ? 'Ativar movimento' : 'Reduzir movimento'}
+        </button>
+        <a href="#inicio">Voltar ao início ↑</a>
+      </footer>
+    </main>
+  )
+}

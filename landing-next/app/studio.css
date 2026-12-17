@@ -1,0 +1,241 @@
+#processo {
+  padding: 5vw var(--pad);
+  background: #151514;
+  color: #fff2dc;
+}
+.studio {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  align-items: center;
+  gap: 6vw;
+  margin-top: 4vw;
+}
+.workspace {
+  border: 1px solid #ffffff40;
+  border-radius: 12px;
+  background: #20201f;
+  overflow: clip;
+}
+.toolrow {
+  padding: 14px 5%;
+  font-size: 15px;
+}
+.canvas {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 33vw;
+  background:
+    linear-gradient(90deg, #fff3 1px, transparent 1px) 0 0/12px 9px repeat-x,
+    linear-gradient(#fff3 1px, transparent 1px) 0 0/9px 12px repeat-y,
+    radial-gradient(#ffffff1f 1px, transparent 1px) center/18px 18px #191918;
+}
+.sheet {
+  width: 61%;
+  position: relative;
+  container-type: inline-size;
+}
+.sheet:has([data-wide='true']) {
+  width: 72%;
+}
+.canvas {
+  overflow: clip;
+}
+.sheet:before,
+.sheet:after {
+  content: '';
+  position: absolute;
+  inset: -60% 50%;
+  border-left: 1px dashed #fffa;
+  z-index: -1;
+}
+.sheet:after {
+  inset: 50% -60%;
+  border-top: 1px dashed #fffa;
+}
+.sheet i {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border: 1px solid white;
+  background: #242424;
+  top: -5px;
+  left: -5px;
+}
+.sheet i:nth-of-type(even) {
+  left: calc(100% - 4px);
+}
+.sheet i:nth-of-type(n + 3) {
+  top: calc(100% - 4px);
+}
+.proof {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  aspect-ratio: 1.5;
+  background: #fff5e5;
+  color: #141312;
+  border-radius: 4cqw;
+  padding: 7%;
+  font: 600 4cqw/1 monospace;
+  position: relative;
+}
+.proof[data-wide='true'] {
+  aspect-ratio: 2;
+  padding: 5%;
+}
+.proof strong {
+  font:
+    790 11cqw/0.94 'Inter Tight Variable',
+    sans-serif;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+.proof strong[data-long='true'] {
+  font-size: 6cqw;
+}
+.barcode {
+  height: 32%;
+  background: repeating-linear-gradient(
+    90deg,
+    #111 0 0.7cqw,
+    transparent 0.7cqw 1.4cqw,
+    #111 1.4cqw 3cqw,
+    transparent 3cqw 3.8cqw,
+    #111 3.8cqw 4.1cqw,
+    transparent 4.1cqw 5cqw
+  );
+}
+.controls {
+  color-scheme: dark;
+  display: grid;
+  gap: 2vw;
+}
+.controls label {
+  display: grid;
+  grid-template-columns: 2em 1fr;
+  gap: 10px;
+  font-size: clamp(17px, 1.5vw, 26px);
+  align-items: center;
+}
+.controls small {
+  font: 14px monospace;
+  color: #c5beb4;
+}
+.controls input,
+.controls select {
+  grid-column: 2;
+  width: 100%;
+  min-width: 0;
+  background: #191918;
+  border: 1px solid #fff6;
+  border-radius: 7px;
+  padding: 10px;
+  font:
+    500 17px 'Inter Tight Variable',
+    sans-serif;
+}
+.controls a {
+  margin-left: 3vw;
+}
+#resultado {
+  display: grid;
+  grid-template-columns: 50% 1fr;
+  align-items: center;
+  background: #f9e6d1;
+}
+.printer {
+  position: relative;
+  mask-image: linear-gradient(90deg, black 91%, transparent);
+}
+.slot {
+  position: absolute;
+  inset: 40% 26% 0;
+  overflow: clip;
+}
+.slot:has(.paper:nth-child(3)) {
+  inset-inline: 35.5%;
+}
+.feed {
+  transform-origin: top center;
+  padding: 2%;
+  background: #e7d5bc;
+  box-shadow: 0 15px 18px #30160040;
+}
+.paper {
+  container-type: inline-size;
+}
+.paper + .paper {
+  margin-top: 2%;
+}
+.slot:after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 18%;
+  background: linear-gradient(#000b, transparent);
+}
+.finish {
+  padding: 4vw 2vw;
+}
+.finish p {
+  margin: 2vw 0;
+  font-size: clamp(18px, 1.7vw, 30px);
+}
+.finish .cta {
+  font-size: clamp(18px, 1.65vw, 32px);
+}
+.finish small {
+  display: block;
+  margin-top: 1.4em;
+  color: #574e45;
+}
+@media (max-width: 767px) {
+  #processo {
+    padding-block: 12vw;
+  }
+  .studio,
+  #resultado {
+    grid-template-columns: 100%;
+    gap: 20px;
+  }
+  .workspace {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin-top: 5vw;
+  }
+  .canvas {
+    min-height: 57vw;
+  }
+  .sheet {
+    width: 73%;
+  }
+  .sheet:has([data-wide='true']) {
+    width: 82%;
+  }
+  .controls {
+    gap: 20px;
+  }
+  .controls label {
+    gap: 6px;
+  }
+  .controls a {
+    margin-left: 40px;
+  }
+  .printer {
+    mask-image: none;
+  }
+  .finish {
+    padding: 6vw var(--pad) 12vw;
+  }
+  .finish p {
+    margin: 5vw 0;
+  }
+}
+.slot:has(.paper:nth-child(2):last-child [data-wide='false']) {
+  inset-inline: 28%;
+}
+.slot:has(.paper:nth-child(3) [data-wide='true']) {
+  inset-inline: 31%;
+}

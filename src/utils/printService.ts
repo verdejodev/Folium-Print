@@ -3,16 +3,18 @@ import { escapeHtml } from './htmlEscape';
 import { buildColorFilterCss } from '../domain/printing/colorFilter';
 
 export interface PrintOptions {
-  template: Template;
+  template: Pick<Template, 'name'> & { dimensions: Pick<Template['dimensions'], 'widthMm' | 'heightMm'> };
   htmlContent: string;
   offset?: CalibrationOffset;
   colorAdjustments?: ColorAdjustments;
+  waitForImages?: boolean;
 }
 
 export const executePixelPerfectPrint = ({
   template,
   htmlContent,
   colorAdjustments,
+  waitForImages = false,
 }: PrintOptions): Promise<boolean> => {
   return new Promise((resolve, reject) => {
     try {
@@ -119,9 +121,9 @@ export const executePixelPerfectPrint = ({
       `);
       doc.close();
 
-      const waitFonts = doc.fonts?.ready ?? Promise.resolve();
-      waitFonts
-        .catch(() => undefined)
+      const waitFonts = doc.fonts?.ready.catch(() => undefined) ?? Promise.resolve();
+      const waitImages = waitForImages ? Array.from(doc.images, (image) => image.decode()) : [];
+      Promise.all([waitFonts, ...waitImages])
         .then(() => {
           requestAnimationFrame(() => {
             setTimeout(() => {
@@ -136,6 +138,9 @@ export const executePixelPerfectPrint = ({
               }
             }, 80);
           });
+        }, (error: unknown) => {
+          iframe.remove();
+          reject(error);
         });
     } catch (error) {
       console.error('Print execution failure:', error);

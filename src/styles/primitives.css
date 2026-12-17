@@ -90,7 +90,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .fp-btn--ghost:hover:not(:disabled) {
-    background: rgba(20, 20, 19, 0.05);
+    background: var(--surface-subtle);
     color: var(--foreground-primary);
   }
 }
@@ -147,7 +147,7 @@
   .fp-input:hover:not(:disabled),
   .fp-select:hover:not(:disabled),
   .fp-textarea:hover:not(:disabled) {
-    border-color: var(--border-strong);
+    border-color: var(--foreground-secondary);
   }
 }
 
@@ -219,17 +219,16 @@
 }
 
 .surface-glass {
-  background: rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(12px) saturate(160%);
-  -webkit-backdrop-filter: blur(12px) saturate(160%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), var(--shadow-md);
+  background: var(--surface-card);
+  border: 1px solid var(--border-default);
+  box-shadow: var(--shadow-sm);
 }
 
 /* Radix Tooltip (Origin-aware, com @keyframes para Radix Presence) */
 .fp-tooltip {
   z-index: 90;
   padding: 5px 9px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   background: var(--foreground-primary);
   color: var(--foreground-inverse);
   font-size: 11px;
@@ -281,7 +280,7 @@
   max-height: calc(100dvh - 32px);
   background: var(--surface-card);
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-lg);
   color: var(--foreground-primary);
   overflow: hidden;

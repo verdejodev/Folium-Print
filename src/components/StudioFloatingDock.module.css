@@ -12,7 +12,7 @@
 .dockBtn {
   min-height: 34px;
   padding: 6px 8px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-xs);
   color: var(--foreground-secondary);
   display: inline-flex;
   align-items: center;
@@ -46,7 +46,7 @@
   min-width: 34px;
   min-height: 34px;
   padding: 6px;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   color: var(--foreground-secondary);
   display: inline-flex;
   align-items: center;
@@ -113,10 +113,10 @@
   min-width: 172px;
   padding: 4px;
   border: 1px solid var(--border-default);
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background: var(--surface-card);
   color: var(--foreground-primary);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-sm);
   transform-origin: var(--radix-dropdown-menu-content-transform-origin);
 }
 
@@ -176,7 +176,7 @@
   gap: 8px;
   min-height: 36px;
   padding: 6px 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   font-size: 14px;
   outline: none;
   user-select: none;
@@ -208,3 +208,7 @@
     min-height: 44px;
   }
 }
+
+.menu { border-radius: 12px; background: #fffaf3; box-shadow: var(--shadow-lg); }
+.menuItem { border-radius: 7px; }
+.dockBtn, .dockIconBtn { border-radius: 7px; }

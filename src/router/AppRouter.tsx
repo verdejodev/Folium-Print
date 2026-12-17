@@ -6,6 +6,7 @@ import { workspacePaths, type WorkspacePage } from './workspacePages';
 
 const LandingPage = lazy(() => import('../landing/LandingPage'));
 const EditorApp = lazy(() => import('../App'));
+const Remake = lazy(() => import('../features/remake/Remake'));
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage'));
 
 function RouteLoadingFallback() {
@@ -127,6 +128,7 @@ export const AppRouter: React.FC = () => {
     <RouterContext.Provider value={contextValue}>
       <Suspense fallback={<RouteLoadingFallback />}>
         {route.name === 'landing' && <LandingPage />}
+        {route.name === 'remake' && <Remake />}
         {(route.name === 'models' || route.name === 'editor' || route.name === 'workspace') && (
           <EditorApp
             key={locationState.workspaceKey}

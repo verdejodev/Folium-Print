@@ -26,7 +26,7 @@
   width: 24px;
   height: 24px;
   flex-shrink: 0;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   background: var(--feedback-success-bg);
   color: var(--feedback-success);
   border: 1px solid var(--feedback-success-border);
@@ -36,8 +36,9 @@
 }
 
 .title {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 20px;
+  letter-spacing: -.025em;
+  font-weight: 700;
   color: var(--foreground-primary);
 }
 
@@ -87,7 +88,7 @@
   padding: 7px 12px;
   font-size: 12px;
   font-weight: 500;
-  border-radius: 6px 6px 0 0;
+  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
   border-bottom: 2px solid transparent;
   color: var(--foreground-muted);
   transition: color var(--duration-instant) var(--ease-out), background-color var(--duration-instant) var(--ease-out);
@@ -142,7 +143,7 @@
 
 .infoBox {
   padding: 12px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-xs);
   background: var(--surface-subtle);
   border: 1px solid var(--border-default);
   display: flex;
@@ -210,6 +211,7 @@
 
 .rowKey {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 10px;
   color: var(--foreground-muted);
 }
@@ -231,7 +233,7 @@
 
 .purgeBox {
   padding: 12px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-xs);
   border: 1px solid var(--feedback-error-border);
   background: var(--feedback-error-bg);
   display: flex;
@@ -315,7 +317,7 @@
 
 .complianceCard {
   padding: 12px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-xs);
   background: var(--surface-subtle);
   border: 1px solid var(--border-default);
   display: flex;
@@ -333,7 +335,7 @@
 
 .docRefCard {
   padding: 12px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-xs);
   background: var(--surface-card);
   border: 1px solid var(--border-default);
   display: flex;
@@ -353,6 +355,7 @@
 
 .footerBrand {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 10px;
   color: var(--foreground-muted);
 }
@@ -362,3 +365,6 @@
     grid-template-columns: 1fr;
   }
 }
+
+.privacyContent { border-radius: 16px; background: #fffdf8; }
+.header { background: #fae6cf; padding: 18px 20px; }

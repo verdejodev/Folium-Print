@@ -18,6 +18,8 @@ html {
   font-optical-sizing: auto;
   color: var(--foreground-primary);
   background-color: var(--surface-app);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 body {
@@ -83,6 +85,12 @@ button {
 a {
   color: inherit;
   text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+input,
+textarea {
+  caret-color: var(--brand-accent);
 }
 
 img,
@@ -92,8 +100,8 @@ svg {
 
 /* Seleção e foco acessíveis (WCAG 2.4.7 & 1.4.11) */
 ::selection {
-  background: var(--accent-soft-bg);
-  color: var(--foreground-primary);
+  background: var(--foreground-primary);
+  color: var(--foreground-inverse);
 }
 
 :focus-visible {
@@ -125,7 +133,7 @@ svg {
 
 ::-webkit-scrollbar-thumb {
   background: var(--border-default);
-  border-radius: 3px;
+  border-radius: 1px;
 }
 
 ::-webkit-scrollbar-thumb:hover {

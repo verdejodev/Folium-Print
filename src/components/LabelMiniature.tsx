@@ -4,7 +4,7 @@ import styles from './LabelMiniature.module.css';
 
 interface LabelMiniatureProps {
   template: Template;
-  variant?: 'card' | 'sidebar';
+  variant?: 'card' | 'sidebar' | 'gallery';
 }
 
 /**
@@ -16,11 +16,41 @@ export const LabelMiniature: React.FC<LabelMiniatureProps> = ({
 }) => {
   const widthMm = Math.max(1, template.dimensions.widthMm || 80);
   const heightMm = Math.max(1, template.dimensions.heightMm || 50);
-  const maxWidth = variant === 'sidebar' ? 28 : 48;
-  const maxHeight = variant === 'sidebar' ? 24 : 38;
+  const maxWidth = variant === 'sidebar' ? 28 : variant === 'gallery' ? 156 : 48;
+  const maxHeight = variant === 'sidebar' ? 24 : variant === 'gallery' ? 104 : 38;
   const ratio = Math.min(maxWidth / widthMm, maxHeight / heightMm);
-  const w = Math.max(variant === 'sidebar' ? 12 : 18, Math.round(widthMm * ratio));
-  const h = Math.max(variant === 'sidebar' ? 10 : 14, Math.round(heightMm * ratio));
+  const w = Math.max(variant === 'sidebar' ? 12 : variant === 'gallery' ? 44 : 18, Math.round(widthMm * ratio));
+  const h = Math.max(variant === 'sidebar' ? 10 : variant === 'gallery' ? 32 : 14, Math.round(heightMm * ratio));
+
+  // A galeria mostra a posição dos campos sem carregar SVGs ou valores pessoais.
+  if (variant === 'gallery' && !template.grid && template.fields.some(field => field.xMm != null)) {
+    return (
+      <div aria-hidden="true" className={styles.wrap}>
+        <svg className={styles.proof} width={w} height={h} viewBox={`0 0 ${widthMm} ${heightMm}`}>
+          {template.fields.map(field => {
+            const width = field.widthMm ?? widthMm;
+            const height = field.heightMm ?? 6;
+            const size = Math.min(height * .8, (field.fontSizePt ?? 12) * 25.4 / 72);
+            return (
+              <svg key={field.key} x={field.xMm ?? 0} y={field.yMm ?? 0} width={width} height={height} overflow="hidden">
+                {field.type === 'barcode' ? (
+                  <g fill="currentColor">
+                    {Array.from({ length: 26 }, (_, i) => (
+                      <rect key={i} x={i * width / 26} width={width * (i % 3 + 1) / 96} height={height} />
+                    ))}
+                  </g>
+                ) : (
+                  <text x={0} y={size} fontSize={size} fontWeight={field.fontWeight === 'normal' ? 400 : 650}>
+                    {field.label}
+                  </text>
+                )}
+              </svg>
+            );
+          })}
+        </svg>
+      </div>
+    );
+  }
 
   if (variant === 'sidebar') {
     const gridCols = template.grid ? Math.min(Math.max(1, template.grid.cols), 4) : 1;
@@ -57,9 +87,11 @@ export const LabelMiniature: React.FC<LabelMiniatureProps> = ({
   const gridRows = template.grid ? Math.min(Math.max(1, template.grid.rows), 5) : 1;
   const cellCount = gridCols * gridRows;
   const showFooterStubs = h >= 22;
+  const wrapWidth = variant === 'gallery' ? 164 : 56;
+  const wrapHeight = variant === 'gallery' ? 112 : 46;
 
   return (
-    <div aria-hidden="true" className={styles.wrap} style={{ width: '56px', height: '46px' }}>
+    <div aria-hidden="true" className={styles.wrap} style={{ width: `${wrapWidth}px`, height: `${wrapHeight}px` }}>
       <div className={`${styles.paper} ${styles.paperCard}`} style={{ width: `${w}px`, height: `${h}px` }}>
         {template.grid ? (
           <div

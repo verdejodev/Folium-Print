@@ -4,6 +4,7 @@ import { isStandalonePwa, isTauriDesktop } from '../infrastructure/runtime';
 
 export type RouteMatch =
   | { name: 'landing' }
+  | { name: 'remake' }
   | { name: 'models' }
   | { name: 'editor'; templateId?: string; mode?: 'print' | 'design' }
   | { name: 'workspace'; page: Exclude<WorkspacePage, 'home' | 'editor'> }
@@ -34,6 +35,8 @@ export function parseRoute(pathname: string, search: string): RouteMatch {
   if (cleanPath === '/' || cleanPath === '/index.html') {
     return desktopOrPwa ? { name: 'models' } : { name: 'landing' };
   }
+
+  if (cleanPath === '/v2') return { name: 'remake' };
 
   if (cleanPath === '/modelos') {
     return { name: 'models' };

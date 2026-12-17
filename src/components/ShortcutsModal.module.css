@@ -24,8 +24,9 @@
 }
 
 .title {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 20px;
+  letter-spacing: -.025em;
+  font-weight: 700;
   letter-spacing: -0.015em;
 }
 
@@ -83,6 +84,7 @@
   align-items: center;
   gap: 4px;
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
 
@@ -98,3 +100,7 @@
   display: flex;
   justify-content: flex-end;
 }
+
+.shortcutsContent { border-radius: 16px; background: #fffdf8; }
+.header { background: #fae6cf; padding: 18px 20px; }
+.title { font-size: 24px; letter-spacing: -.04em; }
