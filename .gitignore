@@ -15,7 +15,6 @@ src-tauri/target/
 .DS_Store
 .turbo
 .cache
-.taste-skill/
 
 # IDE & Editor
 .vscode/*

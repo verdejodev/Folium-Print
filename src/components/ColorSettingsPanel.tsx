@@ -1,7 +1,6 @@
-import React, { useId } from 'react';
+import React from 'react';
 import { ColorAdjustments, ColorMode } from '../types/template';
 import { Palette, RotateCcw, Sparkles } from 'lucide-react';
-import styles from '../styles/inspector.module.css';
 
 interface ColorSettingsPanelProps {
   adjustments: ColorAdjustments;
@@ -12,195 +11,184 @@ export const ColorSettingsPanel: React.FC<ColorSettingsPanelProps> = ({
   adjustments,
   onChangeAdjustments,
 }) => {
-  const modeLabelId = useId();
-  const brightnessId = useId();
-  const contrastId = useId();
-  const saturationId = useId();
-
   const handleModeChange = (mode: ColorMode) => {
-    onChangeAdjustments({ ...adjustments, mode });
+    onChangeAdjustments({
+      ...adjustments,
+      mode,
+    });
   };
 
   const handleSliderChange = (key: keyof Omit<ColorAdjustments, 'mode'>, value: number) => {
-    onChangeAdjustments({ ...adjustments, [key]: value });
+    onChangeAdjustments({
+      ...adjustments,
+      [key]: value,
+    });
   };
 
   const handleReset = () => {
-    onChangeAdjustments({ mode: 'rgb', brightness: 0, contrast: 0, saturation: 0 });
+    onChangeAdjustments({
+      mode: 'rgb',
+      brightness: 0,
+      contrast: 0,
+      saturation: 0,
+    });
   };
 
   const applyPreset = (preset: { brightness: number; contrast: number; saturation: number; mode?: ColorMode }) => {
-    onChangeAdjustments({ ...adjustments, ...preset });
+    onChangeAdjustments({
+      ...adjustments,
+      ...preset,
+    });
   };
 
-  const isDefault =
-    adjustments.mode === 'rgb' &&
-    adjustments.brightness === 0 &&
-    adjustments.contrast === 0 &&
-    adjustments.saturation === 0;
-
   return (
-    <div className={styles.section}>
-      <div className={styles.sectionHead}>
-        <h3 className={styles.sectionTitle}>
-          <Palette size={14} strokeWidth={2} aria-hidden="true" />
-          <span>Perfil &amp; Ajustes de Cor</span>
-        </h3>
+    <div className="space-y-4">
+      {/* Header with Reset */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-1.5">
+          <Palette className="w-4 h-4 text-pastel-violet-text" strokeWidth={2} />
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground-primary">
+            Perfil & Ajustes de Cor
+          </h3>
+        </div>
         <button
           type="button"
           onClick={handleReset}
-          disabled={isDefault}
-          className="btn-tactile fp-btn fp-btn--ghost"
-          style={{ padding: '4px 8px', fontSize: '11px' }}
+          className="text-[11px] text-foreground-muted hover:text-foreground-primary flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-surface-subtle transition-colors"
           title="Restaurar valores padrão de cor"
         >
-          <RotateCcw size={12} aria-hidden="true" />
+          <RotateCcw className="w-3 h-3" />
           <span>Restaurar</span>
         </button>
       </div>
 
-      <div className={styles.fieldRow}>
-        <span id={modeLabelId} style={{ fontSize: '11px', fontWeight: 500, color: 'var(--foreground-secondary)' }}>
+      {/* Color Mode Selection (RGB vs Simulated CMYK) */}
+      <div className="space-y-1.5">
+        <label className="text-[11px] font-medium text-foreground-secondary block">
           Espaço / Perfil de Cor
-        </span>
-        <div role="group" aria-labelledby={modeLabelId} className={styles.segmented} style={{ width: '100%', display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
+        </label>
+        <div className="grid grid-cols-2 gap-1.5 p-0.5 bg-surface-subtle border border-border rounded-[6px]">
           <button
             type="button"
-            aria-pressed={adjustments.mode === 'rgb'}
             onClick={() => handleModeChange('rgb')}
-            className={`btn-tactile ${styles.segBtn} ${adjustments.mode === 'rgb' ? styles.segBtnActive : ''}`}
-            style={{ flexDirection: 'column', padding: '6px 8px', gap: '2px' }}
+            className={`py-1.5 px-2 rounded-[4px] text-xs font-medium transition-[background-color,border-color,color] duration-instant ease text-center ${
+              adjustments.mode === 'rgb'
+                ? 'bg-surface-card text-foreground-primary shadow-xs border border-border/60'
+                : 'text-foreground-muted hover:text-foreground-primary'
+            }`}
           >
-            <span style={{ fontWeight: 600 }}>RGB Padrão</span>
-            <span style={{ fontSize: '11px', color: 'var(--foreground-secondary)' }}>Telas e Digital</span>
+            <div className="font-semibold">RGB Padrão</div>
+            <div className="text-[9px] opacity-75">Telas e Digital</div>
           </button>
           <button
             type="button"
-            aria-pressed={adjustments.mode === 'cmyk-simulated'}
             onClick={() => handleModeChange('cmyk-simulated')}
-            className={`btn-tactile ${styles.segBtn} ${adjustments.mode === 'cmyk-simulated' ? styles.segBtnAccent : ''}`}
-            style={{ flexDirection: 'column', padding: '6px 8px', gap: '2px' }}
+            className={`py-1.5 px-2 rounded-[4px] text-xs font-medium transition-[background-color,border-color,color] duration-instant ease text-center ${
+              adjustments.mode === 'cmyk-simulated'
+                ? 'bg-surface-card text-pastel-violet-text border border-pastel-violet-border shadow-xs'
+                : 'text-foreground-muted hover:text-foreground-primary'
+            }`}
           >
-            <span style={{ fontWeight: 600 }}>CMYK Simulado</span>
-            <span style={{ fontSize: '11px', color: adjustments.mode === 'cmyk-simulated' ? 'var(--accent-text)' : 'var(--foreground-secondary)' }}>
-              Impressão gráfica (Offset)
-            </span>
+            <div className="font-semibold flex items-center justify-center gap-1">
+              <span>CMYK Simulado</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-pastel-violet-text" />
+            </div>
+            <div className="text-[9px] opacity-75">Gamut FOGRA39 / Offset</div>
           </button>
         </div>
 
         {adjustments.mode === 'cmyk-simulated' && (
-          <div
-            style={{
-              padding: '8px 10px',
-              background: 'var(--accent-soft-bg)',
-              border: '1px solid var(--accent-soft-border)',
-              borderRadius: '6px',
-              fontSize: '11px',
-              color: 'var(--foreground-primary)',
-              lineHeight: 1.4,
-            }}
-          >
-            <strong>Modo Gráfico Ativo:</strong> simula a compressão de gama de tintas de impressão CMYK e
-            compensação de ganho de ponto para evitar cores fora do alcance de impressão.
+          <div className="p-2 bg-pastel-violet-bg/30 border border-pastel-violet-border/50 rounded-[6px] text-[10.5px] text-pastel-violet-text leading-tight">
+            <strong>Modo Gráfico Ativo:</strong> simula a compressão de gama de tintas de impressão CMYK e compensação de ganho de ponto para evitar cores fluorescentes ou fora do alcance de impressão.
           </div>
         )}
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-        <div className={styles.fieldRow}>
-          <div className={styles.fieldHead}>
-            <label htmlFor={brightnessId} style={{ fontSize: '11.5px', color: 'var(--foreground-secondary)', fontWeight: 500 }}>
-              Brilho
-            </label>
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--foreground-muted)' }}>
+      {/* Interactive Adjustment Sliders */}
+      <div className="space-y-3 pt-1">
+        {/* Brightness */}
+        <div className="space-y-1">
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-foreground-secondary font-medium">Brilho</span>
+            <span className="font-mono text-[11px] text-foreground-muted">
               {adjustments.brightness > 0 ? `+${adjustments.brightness}` : adjustments.brightness}%
             </span>
           </div>
           <input
-            id={brightnessId}
             type="range"
             min={-50}
             max={50}
             step={1}
             value={adjustments.brightness}
             onChange={(e) => handleSliderChange('brightness', Number(e.target.value))}
-            style={{ width: '100%', accentColor: 'var(--color-primary)', cursor: 'pointer' }}
+            className="w-full h-1.5 bg-surface-subtle rounded-lg appearance-none cursor-pointer accent-[#111111]"
           />
         </div>
 
-        <div className={styles.fieldRow}>
-          <div className={styles.fieldHead}>
-            <label htmlFor={contrastId} style={{ fontSize: '11.5px', color: 'var(--foreground-secondary)', fontWeight: 500 }}>
-              Contraste
-            </label>
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--foreground-muted)' }}>
+        {/* Contrast */}
+        <div className="space-y-1">
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-foreground-secondary font-medium">Contraste</span>
+            <span className="font-mono text-[11px] text-foreground-muted">
               {adjustments.contrast > 0 ? `+${adjustments.contrast}` : adjustments.contrast}%
             </span>
           </div>
           <input
-            id={contrastId}
             type="range"
             min={-50}
             max={50}
             step={1}
             value={adjustments.contrast}
             onChange={(e) => handleSliderChange('contrast', Number(e.target.value))}
-            style={{ width: '100%', accentColor: 'var(--color-primary)', cursor: 'pointer' }}
+            className="w-full h-1.5 bg-surface-subtle rounded-lg appearance-none cursor-pointer accent-[#111111]"
           />
         </div>
 
-        <div className={styles.fieldRow}>
-          <div className={styles.fieldHead}>
-            <label htmlFor={saturationId} style={{ fontSize: '11.5px', color: 'var(--foreground-secondary)', fontWeight: 500 }}>
-              Saturação
-            </label>
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--foreground-muted)' }}>
+        {/* Saturation */}
+        <div className="space-y-1">
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-foreground-secondary font-medium">Saturação</span>
+            <span className="font-mono text-[11px] text-foreground-muted">
               {adjustments.saturation > 0 ? `+${adjustments.saturation}` : adjustments.saturation}%
             </span>
           </div>
           <input
-            id={saturationId}
             type="range"
             min={-50}
             max={50}
             step={1}
             value={adjustments.saturation}
             onChange={(e) => handleSliderChange('saturation', Number(e.target.value))}
-            style={{ width: '100%', accentColor: 'var(--color-primary)', cursor: 'pointer' }}
+            className="w-full h-1.5 bg-surface-subtle rounded-lg appearance-none cursor-pointer accent-[#111111]"
           />
         </div>
       </div>
 
-      <div className={styles.fieldRow}>
-        <div className={styles.sectionTitle} style={{ fontSize: '11px' }}>
-          <Sparkles size={12} aria-hidden="true" />
+      {/* Quick Grayscale / Gráfica Presets */}
+      <div className="space-y-1.5 pt-1">
+        <div className="text-[10px] font-semibold uppercase tracking-wider text-foreground-muted flex items-center gap-1">
+          <Sparkles className="w-3 h-3" />
           <span>Presets Rápidos de Impressão</span>
         </div>
-        <div className={styles.grid3}>
+        <div className="grid grid-cols-3 gap-1">
           <button
             type="button"
-            aria-pressed={adjustments.mode === 'rgb' && adjustments.brightness === -5 && adjustments.contrast === 20 && adjustments.saturation === 0}
-            onClick={() => applyPreset({ mode: 'rgb', brightness: -5, contrast: 20, saturation: 0 })}
-            className="btn-tactile fp-btn fp-btn--secondary"
-            style={{ fontSize: '11px', padding: '6px 8px' }}
+            onClick={() => applyPreset({ brightness: -5, contrast: 20, saturation: 0 })}
+            className="px-2 py-1 text-[10px] font-medium bg-surface-subtle hover:bg-surface-card border border-border rounded-[4px] text-foreground-secondary hover:text-foreground-primary transition-colors text-center"
           >
             Preto Nítido
           </button>
           <button
             type="button"
-            aria-pressed={adjustments.mode === 'rgb' && adjustments.brightness === 15 && adjustments.contrast === -10 && adjustments.saturation === -25}
-            onClick={() => applyPreset({ mode: 'rgb', brightness: 15, contrast: -10, saturation: -25 })}
-            className="btn-tactile fp-btn fp-btn--secondary"
-            style={{ fontSize: '11px', padding: '6px 8px' }}
+            onClick={() => applyPreset({ brightness: 15, contrast: -10, saturation: -25 })}
+            className="px-2 py-1 text-[10px] font-medium bg-surface-subtle hover:bg-surface-card border border-border rounded-[4px] text-foreground-secondary hover:text-foreground-primary transition-colors text-center"
           >
             Econômico
           </button>
           <button
             type="button"
-            aria-pressed={adjustments.mode === 'cmyk-simulated' && adjustments.brightness === 0 && adjustments.contrast === 12 && adjustments.saturation === 25}
             onClick={() => applyPreset({ brightness: 0, contrast: 12, saturation: 25, mode: 'cmyk-simulated' })}
-            className="btn-tactile fp-btn fp-btn--secondary"
-            style={{ fontSize: '11px', padding: '6px 8px' }}
+            className="px-2 py-1 text-[10px] font-medium bg-surface-subtle hover:bg-surface-card border border-border rounded-[4px] text-foreground-secondary hover:text-foreground-primary transition-colors text-center"
           >
             Gráfica Viva
           </button>

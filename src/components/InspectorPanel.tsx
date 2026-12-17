@@ -1,23 +1,23 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { Tabs } from 'radix-ui';
-import {
-  Edit3,
-  FileText,
-  Palette,
-  Crosshair,
-  RotateCcw,
+import React, { useState, useMemo } from 'react';
+import { 
+  Edit3, 
+  FileText, 
+  Palette, 
+  Crosshair, 
+  RotateCcw, 
   Download,
   Sliders,
+  Sparkles,
 } from 'lucide-react';
-import {
-  Template,
+import { 
+  Template, 
   TemplateField,
-  TemplateFormData,
-  CalibrationOffset,
-  ColorAdjustments,
+  TemplateFormData, 
+  CalibrationOffset, 
+  ColorAdjustments, 
   CropMarkSettings,
   FontWeightOption,
-  CustomTemplateDefinition,
+  CustomTemplateDefinition
 } from '../types/template';
 import { DynamicForm } from './DynamicForm';
 import { SheetGridOptions } from './SheetGridOptions';
@@ -28,12 +28,12 @@ import { CropMarksPanel } from './CropMarksPanel';
 import { CalibrationPanel } from './CalibrationPanel';
 import { DesignInspector } from './DesignInspector';
 import { ExportFormat } from '../utils/templateFileIO';
-import styles from '../styles/inspector.module.css';
 
 export type InspectorTab = 'data' | 'media' | 'colors' | 'calibration';
 
 interface InspectorPanelProps {
   currentTemplate: Template | null;
+  isOpen: boolean;
   activeTab?: InspectorTab;
   onChangeTab?: (tab: InspectorTab) => void;
   formData: TemplateFormData;
@@ -42,7 +42,7 @@ interface InspectorPanelProps {
   cropMarks: CropMarkSettings;
   paperSelection: PaperSelection;
   firstInputRef?: React.RefObject<HTMLInputElement>;
-  onChangeField: (key: string, value: string | number | boolean) => void;
+  onChangeField: (key: string, value: any) => void;
   onChangeFieldWeight?: (key: string, weight: FontWeightOption) => void;
   onChangeCopies: (copies: number) => void;
   onChangeStartPosition: (startPosition: number) => void;
@@ -54,19 +54,28 @@ interface InspectorPanelProps {
   onExportPdf: () => void;
   printerName?: string;
   onChangePrinterName?: (name: string) => void;
+  // Propriedades do Modo Design
   studioMode?: 'print' | 'design';
   selectedFieldKey?: string | null;
   onUpdateField?: (key: string, updates: Partial<TemplateField>) => void;
   onRemoveField?: (key: string) => void;
   onDuplicateField?: (field: TemplateField) => void;
   onUpdateTemplateProps?: (updates: Partial<Template>) => void;
+  onSaveTemplate?: () => void;
+  onDiscardChanges?: () => void;
+  hasUnsavedChanges?: boolean;
   onExportTemplate?: (format: ExportFormat) => void;
   onImportTemplate?: (templateDef: CustomTemplateDefinition) => void;
-  showToast?: (message: string) => void;
 }
 
+/**
+ * Inspector Panel no padrão Apple macOS Pages/Keynote.
+ * Em Modo Impressão: Segmented Control com abas (Dados, Mídia, Cores, Calibração).
+ * Em Modo Design: DesignInspector dinâmico para edição precisa de propriedades visuais e físicas.
+ */
 export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   currentTemplate,
+  isOpen,
   activeTab: controlledTab,
   onChangeTab,
   formData,
@@ -93,18 +102,13 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   onRemoveField,
   onDuplicateField,
   onUpdateTemplateProps,
+  onSaveTemplate,
+  onDiscardChanges,
+  hasUnsavedChanges = false,
   onExportTemplate,
   onImportTemplate,
-  showToast,
 }) => {
   const [internalTab, setInternalTab] = useState<InspectorTab>('data');
-  const [confirmReset, setConfirmReset] = useState(false);
-
-  useEffect(() => {
-    if (!confirmReset) return;
-    const timer = setTimeout(() => setConfirmReset(false), 3000);
-    return () => clearTimeout(timer);
-  }, [confirmReset]);
   const activeTab = controlledTab ?? internalTab;
   const setActiveTab = (tab: InspectorTab) => {
     setInternalTab(tab);
@@ -117,75 +121,136 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   }, [currentTemplate, selectedFieldKey]);
 
   return (
-    <div className={styles.inspector}>
-      <div className={styles.inner}>
+    <aside
+      aria-label="Inspetor de Configurações"
+      aria-hidden={!isOpen}
+      className={`h-full border-black/[0.06] bg-surface-card flex flex-col shrink-0 z-20 transition-[width,opacity] duration-snappy ease-emil-out select-none overflow-hidden ${
+        isOpen
+          ? 'w-80 xl:w-96 border-l opacity-100 pointer-events-auto'
+          : 'w-0 border-l-0 opacity-0 pointer-events-none'
+      }`}
+    >
+      <div className="w-80 xl:w-96 h-full flex flex-col shrink-0">
         {studioMode === 'design' && currentTemplate ? (
-          <DesignInspector
-            currentTemplate={currentTemplate}
-            selectedField={selectedField}
-            onUpdateField={onUpdateField || (() => {})}
-            onRemoveField={onRemoveField || (() => {})}
-            onDuplicateField={onDuplicateField || (() => {})}
-            onUpdateTemplateProps={onUpdateTemplateProps || (() => {})}
-            onExportTemplate={onExportTemplate}
-            onImportTemplate={onImportTemplate}
-            showToast={showToast}
-          />
-        ) : (
-          <Tabs.Root
-            value={activeTab}
-            onValueChange={(val) => setActiveTab(val as InspectorTab)}
-            style={{ display: 'flex', flexDirection: 'column', flex: 1, height: '100%', overflow: 'hidden' }}
-          >
-            <div className={styles.tabsHeader}>
-              <Tabs.List
-                aria-label="Abas do Inspetor"
-                className={`${styles.tabsList} ${!currentTemplate ? styles.tabsListDisabled : ''}`}
-              >
-                <Tabs.Trigger
-                  id="tab-data"
-                  value="data"
-                  disabled={!currentTemplate}
-                  className={styles.tabTrigger}
-                >
-                  <Edit3 size={12} aria-hidden="true" />
-                  <span>Dados</span>
-                </Tabs.Trigger>
-                <Tabs.Trigger
-                  id="tab-media"
-                  value="media"
-                  disabled={!currentTemplate}
-                  className={styles.tabTrigger}
-                >
-                  <FileText size={12} aria-hidden="true" />
-                  <span>Mídia</span>
-                </Tabs.Trigger>
-                <Tabs.Trigger
-                  id="tab-colors"
-                  value="colors"
-                  disabled={!currentTemplate}
-                  className={styles.tabTrigger}
-                >
-                  <Palette size={12} aria-hidden="true" />
-                  <span>Cores</span>
-                </Tabs.Trigger>
-                <Tabs.Trigger
-                  id="tab-calibration"
-                  value="calibration"
-                  disabled={!currentTemplate}
-                  className={styles.tabTrigger}
-                >
-                  <Crosshair size={12} aria-hidden="true" />
-                  <span>Calibrar</span>
-                </Tabs.Trigger>
-              </Tabs.List>
+          /* MODO DESIGN: Exibe o DesignInspector especializado */
+          <div className="flex-1 flex flex-col h-full overflow-hidden">
+            <div className="px-4 py-2.5 border-b border-border/70 bg-surface-subtle/50 flex items-center justify-between">
+              <span className="text-xs font-semibold text-foreground-primary flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-[#3a86ff]" />
+                <span>Inspetor de Design</span>
+              </span>
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded-[4px] bg-white border border-border/80 text-foreground-secondary">
+                {selectedField ? 'Elemento' : 'Modelo'}
+              </span>
             </div>
 
-            <div className={styles.scrollBody}>
+            <DesignInspector
+              currentTemplate={currentTemplate}
+              selectedField={selectedField}
+              onUpdateField={onUpdateField || (() => {})}
+              onRemoveField={onRemoveField || (() => {})}
+              onDuplicateField={onDuplicateField || (() => {})}
+              onUpdateTemplateProps={onUpdateTemplateProps || (() => {})}
+              onSaveTemplate={onSaveTemplate || (() => {})}
+              onDiscardChanges={onDiscardChanges || (() => {})}
+              hasUnsavedChanges={hasUnsavedChanges}
+              isCustom={!!currentTemplate.isCustom}
+              onExportTemplate={onExportTemplate}
+              onImportTemplate={onImportTemplate}
+            />
+          </div>
+        ) : (
+          /* MODO IMPRESSÃO: Abas padrão do Studio */
+          <>
+            {/* 1. Header com Segmented Control Horizontal Apple HIG */}
+            <div className="p-2.5 border-b border-border/70 bg-surface-subtle/40">
+              <div
+                role="tablist"
+                aria-label="Abas do Inspetor"
+                className={`grid grid-cols-4 p-0.5 bg-black/[0.05] rounded-[8px] border border-black/[0.04] transition-opacity duration-snappy ${
+                  !currentTemplate ? 'opacity-40 pointer-events-none' : ''
+                }`}
+              >
+                {/* Aba: Conteúdo / Dados */}
+                <button
+                  type="button"
+                  id="tab-data"
+                  role="tab"
+                  aria-selected={activeTab === 'data'}
+                  aria-controls="panel-data"
+                  onClick={() => setActiveTab('data')}
+                  className={`btn-tactile h-7 rounded-[6px] text-[11px] font-medium flex items-center justify-center gap-1 transition-colors duration-instant ${
+                    currentTemplate && activeTab === 'data'
+                      ? 'bg-white text-foreground-primary shadow-xs font-semibold'
+                      : 'text-foreground-secondary hover:text-foreground-primary'
+                  }`}
+                >
+                  <Edit3 className="w-3 h-3 text-[#3a86ff]" />
+                  <span>Dados</span>
+                </button>
+
+                {/* Aba: Mídia / Papel */}
+                <button
+                  type="button"
+                  id="tab-media"
+                  role="tab"
+                  aria-selected={activeTab === 'media'}
+                  aria-controls="panel-media"
+                  onClick={() => setActiveTab('media')}
+                  className={`btn-tactile h-7 rounded-[6px] text-[11px] font-medium flex items-center justify-center gap-1 transition-colors duration-instant ${
+                    currentTemplate && activeTab === 'media'
+                      ? 'bg-white text-foreground-primary shadow-xs font-semibold'
+                      : 'text-foreground-secondary hover:text-foreground-primary'
+                  }`}
+                >
+                  <FileText className="w-3 h-3 text-[#00b4d8]" />
+                  <span>Mídia</span>
+                </button>
+
+                {/* Aba: Cores / Tintas */}
+                <button
+                  type="button"
+                  id="tab-colors"
+                  role="tab"
+                  aria-selected={activeTab === 'colors'}
+                  aria-controls="panel-colors"
+                  onClick={() => setActiveTab('colors')}
+                  className={`btn-tactile h-7 rounded-[6px] text-[11px] font-medium flex items-center justify-center gap-1 transition-colors duration-instant ${
+                    currentTemplate && activeTab === 'colors'
+                      ? 'bg-white text-foreground-primary shadow-xs font-semibold'
+                      : 'text-foreground-secondary hover:text-foreground-primary'
+                  }`}
+                >
+                  <Palette className="w-3 h-3 text-[#8338ec]" />
+                  <span>Cores</span>
+                </button>
+
+                {/* Aba: Calibração de Offset */}
+                <button
+                  type="button"
+                  id="tab-calibration"
+                  role="tab"
+                  aria-selected={activeTab === 'calibration'}
+                  aria-controls="panel-calibration"
+                  onClick={() => setActiveTab('calibration')}
+                  className={`btn-tactile relative h-7 rounded-[6px] text-[11px] font-medium flex items-center justify-center gap-1 transition-colors duration-instant ${
+                    currentTemplate && activeTab === 'calibration'
+                      ? 'bg-white text-foreground-primary shadow-xs font-semibold'
+                      : 'text-foreground-secondary hover:text-foreground-primary'
+                  }`}
+                >
+                  <Crosshair className="w-3 h-3 text-[#ffbe0b]" />
+                  <span>Calibrar</span>
+                </button>
+              </div>
+            </div>
+
+            {/* 2. Conteúdo da Seção Ativa */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
               {currentTemplate ? (
                 <>
-                  <Tabs.Content value="data" id="panel-data" className={styles.tabPanel}>
-                    <div className={styles.tabPanel}>
+                  {activeTab === 'data' && (
+                    <div id="panel-data" role="tabpanel" aria-labelledby="tab-data" className="space-y-4">
                       <DynamicForm
                         fields={currentTemplate.fields}
                         formData={formData}
@@ -193,6 +258,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                         onChangeField={onChangeField}
                         onChangeFieldWeight={onChangeFieldWeight}
                         firstInputRef={firstInputRef}
+                        onClearAll={onResetForm}
                       />
 
                       {currentTemplate.grid ? (
@@ -214,36 +280,35 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                         />
                       )}
                     </div>
-                  </Tabs.Content>
+                  )}
 
-                  <Tabs.Content value="media" id="panel-media" className={styles.tabPanel}>
-                    <div className={styles.tabPanel}>
+                  {activeTab === 'media' && (
+                    <div id="panel-media" role="tabpanel" aria-labelledby="tab-media" className="space-y-4">
                       <PaperMediaPanel
                         selection={paperSelection}
                         onChangeSelection={onChangePaperSelection}
                         documentDimensions={currentTemplate.dimensions}
-                        isThermal={currentTemplate.category === 'thermal'}
                       />
                     </div>
-                  </Tabs.Content>
+                  )}
 
-                  <Tabs.Content value="colors" id="panel-colors" className={styles.tabPanel}>
-                    <div className={styles.tabPanel}>
+                  {activeTab === 'colors' && (
+                    <div id="panel-colors" role="tabpanel" aria-labelledby="tab-colors" className="space-y-4">
                       <ColorSettingsPanel
                         adjustments={colorAdjustments}
                         onChangeAdjustments={onChangeColorAdjustments}
                       />
-                      <hr className={styles.divider} />
+                      <hr className="border-border/70" />
                       <CropMarksPanel
                         settings={cropMarks}
                         onChangeSettings={onChangeCropMarks}
                         hasGrid={!!currentTemplate.grid}
                       />
                     </div>
-                  </Tabs.Content>
+                  )}
 
-                  <Tabs.Content value="calibration" id="panel-calibration" className={styles.tabPanel}>
-                    <div className={styles.tabPanel}>
+                  {activeTab === 'calibration' && (
+                    <div id="panel-calibration" role="tabpanel" aria-labelledby="tab-calibration" className="space-y-4">
                       <CalibrationPanel
                         offset={offset}
                         onChangeOffset={onChangeOffset}
@@ -252,16 +317,16 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                         onChangePrinterName={onChangePrinterName}
                       />
                     </div>
-                  </Tabs.Content>
+                  )}
                 </>
               ) : (
-                <div className={styles.emptyPanel}>
-                  <div className={styles.emptyIcon}>
-                    <Sliders size={18} aria-hidden="true" />
+                <div className="h-full min-h-[300px] flex flex-col items-center justify-center p-6 text-center space-y-3.5 my-auto animate-modal-enter">
+                  <div className="w-11 h-11 rounded-full bg-black/[0.04] border border-black/[0.06] flex items-center justify-center text-foreground-muted">
+                    <Sliders className="w-5 h-5 text-foreground-muted" />
                   </div>
-                  <div>
-                    <h2 className={styles.emptyTitle}>Inspetor Inativo</h2>
-                    <p className={styles.emptyDesc}>
+                  <div className="space-y-1">
+                    <h4 className="text-xs font-semibold text-foreground-primary">Inspetor Inativo</h4>
+                    <p className="text-[11px] text-foreground-muted leading-relaxed max-w-[200px]">
                       Selecione ou crie um modelo para preencher campos, escolher substratos e calibrar medidas.
                     </p>
                   </div>
@@ -269,39 +334,33 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               )}
             </div>
 
+            {/* 3. Rodapé com Ações Rápidas (Exportar PDF e Reset) */}
             {currentTemplate && (
-              <div className={styles.footerActions}>
+              <div className="p-3 border-t border-border/70 bg-surface-subtle/40 grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={onExportPdf}
-                  className="btn-tactile fp-btn fp-btn--secondary"
-                  title="Abre direto o diálogo de impressão ou PDF do navegador"
+                  className="btn-tactile py-1.5 px-3 bg-surface-card hover:bg-black/[0.04] text-foreground-primary border border-border/80 rounded-[6px] text-xs font-medium flex items-center justify-center gap-1.5 shadow-2xs active:scale-[0.97] transition-colors duration-instant"
+                  title="Exportar documento como PDF"
                 >
-                  <Download size={14} aria-hidden="true" />
-                  <span>Imprimir agora</span>
+                  <Download className="w-3.5 h-3.5 text-foreground-secondary" />
+                  <span>Salvar PDF</span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => {
-                    if (!confirmReset) {
-                      setConfirmReset(true);
-                      return;
-                    }
-                    setConfirmReset(false);
-                    onResetForm();
-                  }}
-                  className={`btn-tactile fp-btn ${confirmReset ? 'fp-btn--danger' : 'fp-btn--secondary'}`}
-                  title={confirmReset ? 'Clique novamente para confirmar o reset' : 'Restaurar dados padrão do modelo'}
+                  onClick={onResetForm}
+                  className="btn-tactile py-1.5 px-3 bg-surface-card hover:bg-black/[0.04] text-foreground-secondary hover:text-foreground-primary border border-border/80 rounded-[6px] text-xs font-medium flex items-center justify-center gap-1.5 shadow-2xs active:scale-[0.97] transition-colors duration-instant"
+                  title="Restaurar dados padrão do modelo"
                 >
-                  <RotateCcw size={14} aria-hidden="true" />
-                  <span>{confirmReset ? 'Confirmar reset' : 'Resetar'}</span>
+                  <RotateCcw className="w-3.5 h-3.5 text-foreground-muted" />
+                  <span>Resetar</span>
                 </button>
               </div>
             )}
-          </Tabs.Root>
+          </>
         )}
       </div>
-    </div>
+    </aside>
   );
 };

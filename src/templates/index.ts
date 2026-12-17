@@ -1,4 +1,4 @@
-import { Template, TemplateFormData } from '../types/template';
+import { Template } from '../types/template';
 import { getTodayIso, getTodayFormatted } from '../utils/dateUtils';
 
 /**
@@ -10,9 +10,9 @@ export const ALL_TEMPLATES: Template[] = [];
 /**
  * Extrai os valores padrão dos campos de um modelo para preencher o formulário.
  */
-export const getDefaultFormData = (template?: Template | null): TemplateFormData => {
+export const getDefaultFormData = (template?: Template | null): Record<string, any> => {
   if (!template) return {};
-  const data: TemplateFormData = {};
+  const data: Record<string, any> = {};
   template.fields.forEach((field) => {
     if (field.type === 'date') {
       if (field.defaultValue === 'today' || !field.defaultValue || field.isAutoDate) {
@@ -31,9 +31,7 @@ export const getDefaultFormData = (template?: Template | null): TemplateFormData
     data._gridCopies = template.grid.rows * template.grid.cols;
     data._gridStartPosition = 0;
   } else {
-    const copies = template.defaultThermalCopies;
-    data._thermalCopies = template.category === 'thermal' && copies && Number.isInteger(copies) &&
-      copies >= 1 && copies <= 999 ? copies : 1;
+    data._thermalCopies = 1;
     data._previewCopyIndex = 1;
   }
 

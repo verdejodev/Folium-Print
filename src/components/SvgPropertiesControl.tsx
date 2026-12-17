@@ -1,16 +1,15 @@
-import React, { useId } from 'react';
-import {
-  RotateCw,
-  FlipHorizontal,
-  FlipVertical,
-  Upload,
-  Trash2,
-  Palette,
+import React from 'react';
+import { 
+  RotateCw, 
+  FlipHorizontal, 
+  FlipVertical, 
+  Upload, 
+  Trash2, 
+  Palette, 
   Maximize2,
-  Minimize2,
+  Minimize2
 } from 'lucide-react';
 import { applySvgAdjustments, getSvgTransformStyle, SVG_PRESET_COLORS } from '../utils/svgTransform';
-import styles from '../styles/inspector.module.css';
 
 interface SvgPropertiesControlProps {
   svgContent: string;
@@ -54,25 +53,14 @@ export const SvgPropertiesControl: React.FC<SvgPropertiesControlProps> = ({
   showPreview = true,
 }) => {
   const [showCode, setShowCode] = React.useState(false);
-  const [confirmRemove, setConfirmRemove] = React.useState(false);
-  const uploadInput = React.useRef<HTMLInputElement>(null);
-  const strokeId = useId();
-  const strokeWidthId = useId();
-  const strokeTrimmed = stroke.trim();
-  const invalidStroke = Boolean(strokeTrimmed) && !/^(none|#[0-9a-fA-F]{3,8}|currentColor)$/i.test(strokeTrimmed);
 
-  React.useEffect(() => {
-    if (!confirmRemove) return;
-    const timer = setTimeout(() => setConfirmRemove(false), 3000);
-    return () => clearTimeout(timer);
-  }, [confirmRemove]);
-
+  // Gera o SVG sanitizado e com estilos aplicados para o preview imediato
   const previewSvg = React.useMemo(() => {
-    return applySvgAdjustments(
-      svgContent ||
-        '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="40" fill="none" stroke="black" stroke-width="4"/></svg>',
-      { fill, stroke, strokeWidth }
-    );
+    return applySvgAdjustments(svgContent || '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="40" fill="none" stroke="black" stroke-width="4"/></svg>', {
+      fill,
+      stroke,
+      strokeWidth,
+    });
   }, [svgContent, fill, stroke, strokeWidth]);
 
   const transformStyle = React.useMemo(() => {
@@ -85,131 +73,85 @@ export const SvgPropertiesControl: React.FC<SvgPropertiesControlProps> = ({
   };
 
   return (
-    <div className={styles.cardSubtle}>
-      <div className={styles.sectionHead}>
-        <span className={styles.fieldLabel} style={{ fontWeight: 600 }}>
-          <Palette size={14} style={{ color: 'var(--accent-primary)' }} aria-hidden="true" />
+    <div className="space-y-3 p-2.5 bg-black/[0.02] border border-border/70 rounded-[8px]">
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] font-semibold text-foreground-primary flex items-center gap-1.5">
+          <Palette className="w-3.5 h-3.5 text-[#3a86ff]" />
           <span>{label}</span>
         </span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <button
-            type="button"
-            onClick={() => uploadInput.current?.click()}
-            aria-label="Importar arquivo SVG"
-            className="btn-tactile fp-btn fp-btn--secondary"
-            style={{
-              padding: '4px 8px',
-              fontSize: '11px',
-              color: 'var(--accent-text)',
-              borderColor: 'var(--accent-soft-border)',
-            }}
-          >
-            <Upload size={12} aria-hidden="true" />
-            <span>Importar SVG</span>
-          </button>
-          <input ref={uploadInput} type="file" accept=".svg,image/svg+xml" aria-label="Importar arquivo SVG" hidden onChange={(event) => {
-            onFileUpload(event);
-            event.currentTarget.value = '';
-          }} />
+        <div className="flex items-center gap-1.5">
+          <label className="btn-tactile cursor-pointer text-[10.5px] font-medium text-[#3a86ff] hover:bg-[#3a86ff]/10 px-2 py-0.5 rounded-[4px] border border-[#3a86ff]/20 flex items-center gap-1">
+            <Upload className="w-3 h-3" />
+            <span>Subir .svg</span>
+            <input
+              type="file"
+              accept=".svg"
+              className="hidden"
+              onChange={onFileUpload}
+            />
+          </label>
           {onRemove && (
             <button
               type="button"
-              onClick={() => {
-                if (!confirmRemove) {
-                  setConfirmRemove(true);
-                  return;
-                }
-                setConfirmRemove(false);
-                onRemove();
-              }}
-              className={`btn-tactile fp-btn ${confirmRemove ? 'fp-btn--danger' : 'fp-btn--secondary'}`}
-              style={confirmRemove ? { padding: '4px 8px', fontSize: '11px' } : {
-                padding: '4px 8px',
-                color: 'var(--feedback-error)',
-                borderColor: 'var(--feedback-error-border)',
-              }}
-              title={confirmRemove ? 'Clique novamente para confirmar a remoção' : 'Remover SVG'}
-              aria-label={confirmRemove ? 'Confirmar remoção do SVG' : 'Remover SVG'}
+              onClick={onRemove}
+              className="btn-tactile text-[10.5px] font-medium text-feedback-error hover:bg-feedback-error/10 px-1.5 py-0.5 rounded-[4px] border border-feedback-error/20 flex items-center gap-0.5"
+              title="Remover SVG"
             >
-              <Trash2 size={12} aria-hidden="true" />
-              {confirmRemove && <span>Confirmar</span>}
+              <Trash2 className="w-3 h-3" />
             </button>
           )}
         </div>
       </div>
 
+      {/* Mini Live Preview & Transform Quick Actions */}
       {showPreview && (
-        <div
-          className={styles.card}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: '10px', padding: '8px' }}
-        >
-          <div
-            style={{
-              width: '48px',
-              height: '48px',
-              flexShrink: 0,
-              background: 'var(--surface-subtle)',
-              borderRadius: '4px',
-              border: '1px solid var(--border-default)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '4px',
-              overflow: 'hidden',
-            }}
-          >
+        <div className="flex items-center gap-2.5 p-2 bg-white rounded-[6px] border border-border/80 shadow-xs">
+          <div className="w-12 h-12 shrink-0 bg-black/[0.03] rounded-[4px] border border-black/[0.06] flex items-center justify-center p-1 overflow-hidden relative">
             <div
-              style={{
-                width: '100%',
-                height: '100%',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                pointerEvents: 'none',
-                ...transformStyle,
-              }}
+              className="w-full h-full flex items-center justify-center pointer-events-none"
+              style={transformStyle}
               dangerouslySetInnerHTML={{ __html: previewSvg }}
             />
           </div>
 
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <span style={{ fontSize: '11px', color: 'var(--foreground-muted)' }}>Transformações Rápidas</span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
+          <div className="flex-1 flex flex-col gap-1.5">
+            <span className="text-[10px] text-foreground-muted">Transformações Rápidas</span>
+            <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={handleRotate}
-                className="btn-tactile fp-btn fp-btn--secondary"
-                style={{ padding: '4px 8px', fontSize: '11px' }}
+                className="btn-tactile px-2 py-1 bg-surface-subtle hover:bg-black/[0.05] rounded-[4px] border border-border text-[10.5px] font-medium text-foreground-primary flex items-center gap-1"
                 title="Girar 90 graus no sentido horário"
-                aria-label="Girar 90 graus no sentido horário"
               >
-                <RotateCw size={12} style={{ color: 'var(--foreground-muted)' }} aria-hidden="true" />
+                <RotateCw className="w-3 h-3 text-foreground-muted" />
                 <span>{rotation}°</span>
               </button>
 
               <button
                 type="button"
-                aria-pressed={flipH}
                 onClick={() => onChangeFlipH(!flipH)}
-                className={`btn-tactile fp-btn ${flipH ? 'fp-btn--accent' : 'fp-btn--secondary'}`}
-                style={{ padding: '4px 8px', fontSize: '11px' }}
+                className={`btn-tactile px-2 py-1 rounded-[4px] border text-[10.5px] font-medium flex items-center gap-1 ${
+                  flipH
+                    ? 'bg-[#3a86ff]/15 border-[#3a86ff] text-[#3a86ff]'
+                    : 'bg-surface-subtle hover:bg-black/[0.05] border-border text-foreground-primary'
+                }`}
                 title="Espelhar Horizontalmente"
-                aria-label="Espelhar horizontalmente"
               >
-                <FlipHorizontal size={12} aria-hidden="true" />
+                <FlipHorizontal className="w-3 h-3" />
                 <span>Flip H</span>
               </button>
 
               <button
                 type="button"
-                aria-pressed={flipV}
                 onClick={() => onChangeFlipV(!flipV)}
-                className={`btn-tactile fp-btn ${flipV ? 'fp-btn--accent' : 'fp-btn--secondary'}`}
-                style={{ padding: '4px 8px', fontSize: '11px' }}
+                className={`btn-tactile px-2 py-1 rounded-[4px] border text-[10.5px] font-medium flex items-center gap-1 ${
+                  flipV
+                    ? 'bg-[#3a86ff]/15 border-[#3a86ff] text-[#3a86ff]'
+                    : 'bg-surface-subtle hover:bg-black/[0.05] border-border text-foreground-primary'
+                }`}
                 title="Espelhar Verticalmente"
-                aria-label="Espelhar verticalmente"
               >
-                <FlipVertical size={12} aria-hidden="true" />
+                <FlipVertical className="w-3 h-3" />
                 <span>Flip V</span>
               </button>
             </div>
@@ -217,36 +159,30 @@ export const SvgPropertiesControl: React.FC<SvgPropertiesControlProps> = ({
         </div>
       )}
 
-      <div className={styles.fieldRow}>
-        <span style={{ fontSize: '11px', fontWeight: 500, color: 'var(--foreground-secondary)' }}>
+      {/* Preenchimento (Fill) */}
+      <div className="space-y-1.5">
+        <label className="text-[10px] font-medium text-foreground-secondary block">
           Cor de Preenchimento (Fill)
-        </span>
-        <div role="group" aria-label="Cores de preenchimento" style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+        </label>
+        <div className="flex items-center gap-1.5 flex-wrap">
           {SVG_PRESET_COLORS.map((c) => {
             const isSelected = fill === c.value || (!fill && c.value === '#000000');
             return (
               <button
                 key={c.value}
                 type="button"
-                aria-pressed={isSelected}
                 onClick={() => onChangeFill(c.value)}
-                className="btn-tactile"
-                style={{
-                  padding: '3px',
-                  borderRadius: '999px',
-                  border: isSelected ? '2px solid var(--accent-primary)' : '1px solid var(--border-strong)',
-                  boxShadow: isSelected ? '0 0 0 2px var(--accent-soft-bg)' : 'none',
-                }}
+                className={`btn-tactile p-1 rounded-full border transition-all ${
+                  isSelected
+                    ? 'border-[#3a86ff] ring-2 ring-[#3a86ff]/30 scale-110 shadow-xs'
+                    : 'border-black/15 hover:scale-105'
+                }`}
                 title={c.label}
                 aria-label={c.label}
               >
                 <span
+                  className="w-4 h-4 rounded-full block border border-black/10 shrink-0"
                   style={{
-                    width: '16px',
-                    height: '16px',
-                    borderRadius: '999px',
-                    display: 'block',
-                    border: '1px solid rgba(20,20,19,0.12)',
                     backgroundColor: c.value === 'none' ? 'transparent' : c.value,
                     backgroundImage:
                       c.value === 'none'
@@ -261,76 +197,62 @@ export const SvgPropertiesControl: React.FC<SvgPropertiesControlProps> = ({
         </div>
       </div>
 
-      <div className={styles.grid2} style={{ paddingTop: '6px', borderTop: '1px solid var(--border-default)' }}>
-        <div className={styles.fieldRow}>
-          <label htmlFor={strokeId} style={{ fontSize: '11px', fontWeight: 500, color: 'var(--foreground-secondary)' }}>
+      {/* Linha / Contorno (Stroke) e Espessura */}
+      <div className="grid grid-cols-2 gap-2 pt-1 border-t border-border/60">
+        <div>
+          <label className="text-[10px] font-medium text-foreground-secondary block mb-1">
             Contorno (Stroke)
           </label>
-          <input
-            id={strokeId}
-            type="text"
-            value={stroke}
-            aria-invalid={invalidStroke || undefined}
-            onChange={(e) => onChangeStroke(e.target.value)}
-            placeholder="ex: #000 ou none"
-            className="fp-input"
-            style={{ height: '28px', fontSize: '11px', fontFamily: 'var(--font-mono)' }}
-          />
-          {invalidStroke && (
-            <span style={{ fontSize: '11px', color: 'var(--feedback-error)' }} role="status">
-              Use hex (#000) ou none.
-            </span>
-          )}
+          <div className="flex items-center gap-1">
+            <input
+              type="text"
+              value={stroke}
+              onChange={(e) => onChangeStroke(e.target.value)}
+              placeholder="ex: #000 ou none"
+              className="w-full text-[10px] font-mono px-2 py-1 bg-white border border-border/80 focus:border-[#3a86ff] rounded-[4px] outline-none transition-colors"
+            />
+          </div>
         </div>
 
-        <div className={styles.fieldRow}>
-          <label htmlFor={strokeWidthId} style={{ fontSize: '11px', fontWeight: 500, color: 'var(--foreground-secondary)' }}>
-            Espessura (viewBox)
+        <div>
+          <label className="text-[10px] font-medium text-foreground-secondary block mb-1">
+            Espessura (px)
           </label>
           <input
-            id={strokeWidthId}
             type="number"
             min={0}
             max={10}
             step={0.5}
             value={strokeWidth}
-            onChange={(e) => {
-              const parsed = parseFloat(e.target.value);
-              onChangeStrokeWidth(Number.isFinite(parsed) ? Math.max(0, Math.min(10, parsed)) : 0);
-            }}
-            className="fp-input"
-            style={{ height: '28px', fontSize: '11px', fontFamily: 'var(--font-mono)' }}
+            onChange={(e) => onChangeStrokeWidth(parseFloat(e.target.value) || 0)}
+            className="w-full text-[10px] font-mono px-2 py-1 bg-white border border-border/80 focus:border-[#3a86ff] rounded-[4px] outline-none transition-colors"
           />
         </div>
       </div>
 
-      <div style={{ paddingTop: '6px', borderTop: '1px solid var(--border-default)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
+      {/* Editor de Código SVG com Alternador */}
+      <div className="pt-1 border-t border-border/60">
+        <div className="flex items-center justify-between mb-1">
           <button
             type="button"
-            aria-expanded={showCode}
-            aria-label={showCode ? 'Ocultar código SVG' : 'Editar código SVG diretamente'}
             onClick={() => setShowCode(!showCode)}
-            className="fp-btn fp-btn--ghost"
-            style={{ padding: '4px 6px', fontSize: '11px', color: 'var(--accent-text)' }}
+            className="text-[10.5px] font-medium text-[#3a86ff] hover:underline flex items-center gap-1"
           >
-            {showCode ? <Minimize2 size={12} aria-hidden="true" /> : <Maximize2 size={12} aria-hidden="true" />}
+            {showCode ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}
             <span>{showCode ? 'Ocultar Código SVG' : 'Editar Código SVG Diretamente'}</span>
           </button>
-          <span style={{ fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--foreground-muted)' }}>
+          <span className="text-[9px] font-mono text-foreground-muted">
             {svgContent.length} bytes
           </span>
         </div>
 
         {showCode && (
           <textarea
-            aria-label="Código fonte SVG"
             rows={4}
             value={svgContent}
             onChange={(e) => onChangeSvgContent(e.target.value)}
             placeholder="<svg ...>...</svg>"
-            className="fp-textarea"
-            style={{ fontSize: '11px', fontFamily: 'var(--font-mono)' }}
+            className="w-full text-[9.5px] font-mono p-2 bg-white border border-border/80 focus:border-[#3a86ff] focus:ring-1 focus:ring-[#3a86ff]/20 rounded-[6px] outline-none text-foreground-primary resize-y transition-colors"
           />
         )}
       </div>

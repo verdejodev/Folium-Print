@@ -1,6 +1,5 @@
-import React, { useId } from 'react';
+import React from 'react';
 import { Copy } from 'lucide-react';
-import styles from '../styles/inspector.module.css';
 
 interface ThermalCopiesOptionsProps {
   copies: number;
@@ -15,101 +14,48 @@ export const ThermalCopiesOptions: React.FC<ThermalCopiesOptionsProps> = ({
   onChangeCopies,
   onChangeHideSingleCopy,
 }) => {
-  const [draft, setDraft] = React.useState<string | null>(null);
-  const copiesInputId = useId();
   return (
-    <div className={styles.card}>
-      <div className={styles.sectionHead}>
-        <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--foreground-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <Copy size={14} strokeWidth={1.8} style={{ color: 'var(--accent-primary)' }} aria-hidden="true" />
+    <div className="p-3 bg-surface-card border border-black/[0.06] rounded-[10px] space-y-3 shadow-xs select-none">
+      {/* Header com Ícone e Badge */}
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-semibold text-foreground-primary flex items-center gap-1.5">
+          <Copy className="w-3.5 h-3.5 text-[#3a86ff]" strokeWidth={1.8} />
           <span>Cópias e Numeração de Volume</span>
         </span>
-        <span className="fp-badge">
+        <span className="text-[10px] font-mono text-foreground-secondary bg-black/[0.04] px-2 py-0.5 rounded-[5px] border border-black/[0.04]">
           {copies} {copies === 1 ? 'cópia' : 'cópias'}
         </span>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-        <div className={styles.fieldRow}>
-          <label htmlFor={copiesInputId} style={{ fontSize: '11px', color: 'var(--foreground-secondary)', fontWeight: 500 }}>
+      <div className="space-y-2.5">
+        {/* Stepper Integrado no padrão Apple macOS */}
+        <div>
+          <label className="text-[11px] text-foreground-secondary block mb-1.5 font-medium">
             Quantidade de Cópias (Páginas):
           </label>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              height: '32px',
-              background: 'var(--surface-elevated)',
-              border: '1px solid var(--border-default)',
-              borderRadius: '7px',
-              overflow: 'hidden',
-            }}
-          >
+          <div className="flex items-center h-8 bg-black/[0.035] hover:bg-black/[0.05] focus-within:bg-white border border-black/[0.08] focus-within:border-[#3a86ff] focus-within:ring-2 focus-within:ring-[#3a86ff]/15 rounded-[7px] overflow-hidden transition-colors duration-snappy">
             <button
               type="button"
               onClick={() => onChangeCopies(Math.max(1, copies - 1))}
               disabled={copies <= 1}
-              style={{
-                height: '100%',
-                width: '32px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'var(--foreground-secondary)',
-                borderRight: '1px solid var(--border-default)',
-                fontWeight: 600,
-                opacity: copies <= 1 ? 0.35 : 1,
-              }}
+              className="h-full w-8 flex items-center justify-center text-foreground-secondary hover:text-foreground-primary hover:bg-black/[0.05] active:scale-[0.96] disabled:opacity-30 disabled:pointer-events-none transition-colors transition-transform duration-instant select-none font-semibold text-sm border-r border-black/[0.06]"
               title="Diminuir cópias"
               aria-label="Diminuir quantidade de cópias"
             >
               -
             </button>
             <input
-              id={copiesInputId}
               type="number"
               min={1}
               max={999}
-              value={draft !== null ? draft : String(copies)}
-              onFocus={() => setDraft(String(copies))}
-              onChange={(e) => {
-                const raw = e.target.value;
-                setDraft(raw);
-                const parsed = Number(raw);
-                if (Number.isFinite(parsed) && parsed >= 1) {
-                  onChangeCopies(Math.min(999, Math.round(parsed)));
-                }
-              }}
-              onBlur={(e) => {
-                const parsed = Number(e.target.value);
-                onChangeCopies(Number.isFinite(parsed) && parsed >= 1 ? Math.min(999, Math.round(parsed)) : 1);
-                setDraft(null);
-              }}
-              className="clean-number-input"
-              style={{
-                flex: 1,
-                height: '100%',
-                textAlign: 'center',
-                fontFamily: 'var(--font-mono)',
-                fontSize: '12px',
-                fontWeight: 600,
-                background: 'transparent',
-                border: 0,
-              }}
+              value={copies}
+              onChange={(e) => onChangeCopies(Math.max(1, Math.min(999, Number(e.target.value) || 1)))}
+              className="flex-1 h-full text-center font-mono text-xs font-semibold bg-transparent text-foreground-primary outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
             />
             <button
               type="button"
               onClick={() => onChangeCopies(Math.min(999, copies + 1))}
-              style={{
-                height: '100%',
-                width: '32px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'var(--foreground-secondary)',
-                borderLeft: '1px solid var(--border-default)',
-                fontWeight: 600,
-              }}
+              className="h-full w-8 flex items-center justify-center text-foreground-secondary hover:text-foreground-primary hover:bg-black/[0.05] active:scale-[0.96] transition-colors transition-transform duration-instant select-none font-semibold text-sm border-l border-black/[0.06]"
               title="Aumentar cópias"
               aria-label="Aumentar quantidade de cópias"
             >
@@ -118,18 +64,20 @@ export const ThermalCopiesOptions: React.FC<ThermalCopiesOptionsProps> = ({
           </div>
         </div>
 
-        <div role="group" aria-label="Atalhos de quantidade de cópias" className={styles.segmented} style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))' }}>
+        {/* Segmented Control de Atalhos Rápidos */}
+        <div className="grid grid-cols-6 p-0.5 bg-black/[0.04] rounded-[7px] border border-black/[0.04] gap-0.5">
           {[1, 2, 3, 5, 10, 20].map((qty) => {
             const isSelected = copies === qty;
             return (
               <button
                 key={qty}
                 type="button"
-                aria-pressed={isSelected}
-                aria-label={`Definir ${qty} ${qty === 1 ? 'cópia' : 'cópias'}`}
                 onClick={() => onChangeCopies(qty)}
-                style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', height: '26px' }}
-                className={`btn-tactile ${styles.segBtn} ${isSelected ? styles.segBtnActive : ''}`}
+                className={`h-6 text-[10.5px] font-mono rounded-[5px] flex items-center justify-center transition-colors transition-transform duration-instant active:scale-[0.97] ${
+                  isSelected
+                    ? 'bg-white text-foreground-primary font-semibold shadow-xs'
+                    : 'text-foreground-secondary hover:text-foreground-primary hover:bg-black/[0.03]'
+                }`}
               >
                 {qty}
               </button>
@@ -137,14 +85,15 @@ export const ThermalCopiesOptions: React.FC<ThermalCopiesOptionsProps> = ({
           })}
         </div>
 
-        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+        {/* Checkbox de Ocultação em Cópia Única */}
+        <label className="flex items-center gap-2 pt-0.5 text-xs text-foreground-secondary hover:text-foreground-primary cursor-pointer select-none group">
           <input
             type="checkbox"
             checked={hideSingleCopy}
             onChange={(e) => onChangeHideSingleCopy(e.target.checked)}
-            style={{ width: '14px', height: '14px', accentColor: 'var(--color-primary)', cursor: 'pointer' }}
+            className="w-3.5 h-3.5 rounded-[4px] border border-black/[0.15] text-[#111111] focus:ring-1 focus:ring-[#111111] focus:ring-offset-0 cursor-pointer accent-[#111111]"
           />
-          <span style={{ fontSize: '11px', color: 'var(--foreground-secondary)', lineHeight: 1.3 }}>
+          <span className="text-[11px] leading-tight select-none">
             Ocultar identificador de volume se for apenas 1 cópia
           </span>
         </label>

@@ -102,44 +102,28 @@ export const generateCropMarksSvg = ({
         }
       }
     }
-  } else if (bleedMm > 0) {
-    // 2a. Marcas para documento avulso com sangria dentro de [0..widthMm, 0..heightMm]
-    const left = bleedMm;
-    const top = bleedMm;
-    const right = widthMm - bleedMm;
-    const bottom = heightMm - bleedMm;
+  } else {
+    // 2. Marcas para documento avulso / etiqueta única (4 quinas em formato "L")
+    const left = bleedMm > 0 ? bleedMm : 0;
+    const top = bleedMm > 0 ? bleedMm : 0;
+    const right = bleedMm > 0 ? widthMm - bleedMm : widthMm;
+    const bottom = bleedMm > 0 ? heightMm - bleedMm : heightMm;
 
     // Canto Superior Esquerdo
-    addLine(left, Math.max(0, top - gapMm - markLengthMm), left, Math.max(0, top - gapMm));
-    addLine(Math.max(0, left - gapMm - markLengthMm), top, Math.max(0, left - gapMm), top);
+    addLine(left, top - gapMm - markLengthMm, left, top - gapMm);
+    addLine(left - gapMm - markLengthMm, top, left - gapMm, top);
 
     // Canto Superior Direito
-    addLine(right, Math.max(0, top - gapMm - markLengthMm), right, Math.max(0, top - gapMm));
-    addLine(Math.min(widthMm, right + gapMm), top, Math.min(widthMm, right + gapMm + markLengthMm), top);
+    addLine(right, top - gapMm - markLengthMm, right, top - gapMm);
+    addLine(right + gapMm, top, right + gapMm + markLengthMm, top);
 
     // Canto Inferior Esquerdo
-    addLine(left, Math.min(heightMm, bottom + gapMm), left, Math.min(heightMm, bottom + gapMm + markLengthMm));
-    addLine(Math.max(0, left - gapMm - markLengthMm), bottom, Math.max(0, left - gapMm), bottom);
+    addLine(left, bottom + gapMm, left, bottom + gapMm + markLengthMm);
+    addLine(left - gapMm - markLengthMm, bottom, left - gapMm, bottom);
 
     // Canto Inferior Direito
-    addLine(right, Math.min(heightMm, bottom + gapMm), right, Math.min(heightMm, bottom + gapMm + markLengthMm));
-    addLine(Math.min(widthMm, right + gapMm), bottom, Math.min(widthMm, right + gapMm + markLengthMm), bottom);
-  } else {
-    // 2b. Sem sangria: cantos L internos rentes à borda para não serem cortados por overflow: hidden
-    const len = Math.min(markLengthMm, 4);
-    const inset = strokeWidth / 2;
-
-    addLine(inset, inset, len, inset);
-    addLine(inset, inset, inset, len);
-
-    addLine(widthMm - len, inset, widthMm - inset, inset);
-    addLine(widthMm - inset, inset, widthMm - inset, len);
-
-    addLine(inset, heightMm - inset, len, heightMm - inset);
-    addLine(inset, heightMm - len, inset, heightMm - inset);
-
-    addLine(widthMm - len, heightMm - inset, widthMm - inset, heightMm - inset);
-    addLine(widthMm - inset, heightMm - len, widthMm - inset, heightMm - inset);
+    addLine(right, bottom + gapMm, right, bottom + gapMm + markLengthMm);
+    addLine(right + gapMm, bottom, right + gapMm + markLengthMm, bottom);
   }
 
   // 3. Alvos de Registro Centrais (Top, Bottom, Left, Right)

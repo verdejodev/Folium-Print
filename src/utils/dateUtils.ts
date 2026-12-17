@@ -44,7 +44,7 @@ export function formatDate(
   const yearFull = String(d.getFullYear());
   const yearShort = yearFull.slice(-2);
 
-  let formattedDate: string;
+  let formattedDate = '';
 
   switch (format) {
     case 'DD/MM/AA':
