@@ -157,6 +157,7 @@ export function parseTemplateDefinition(
     fields: parseFields(value.fields, importing),
     ...optionalProperties(value, {
       defaultFontWeight: fontWeight,
+      defaultThermalCopies: (n) => isFiniteNumber(n) && Number.isInteger(n) && n >= 1 && n <= 999,
       backgroundSvg: isString,
       backgroundSvgFill: isString,
       backgroundSvgStroke: isString,

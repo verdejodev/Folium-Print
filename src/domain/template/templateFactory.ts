@@ -38,6 +38,7 @@ export function duplicateTemplateDefinition(
     backgroundSvgFlipV: source.backgroundSvgFlipV,
     backgroundSvgOpacity: source.backgroundSvgOpacity,
     defaultFontWeight: source.defaultFontWeight,
+    defaultThermalCopies: source.defaultThermalCopies,
     fields: source.fields ? JSON.parse(JSON.stringify(source.fields)) : [],
     isCustom: true,
   };

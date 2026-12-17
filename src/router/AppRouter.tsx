@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo, lazy, Suspense } from
 import { isStandalonePwa, isTauriDesktop } from '../infrastructure/runtime';
 import { parseRoute, RouterContext, RouterContextValue } from './routerUtils';
 
+import { SIMULATOR_PREFIX } from '../domain/template/simulator';
 import { workspacePaths, type WorkspacePage } from './workspacePages';
 
 const LandingPage = lazy(() => import('../landing/LandingPage'));
@@ -103,7 +104,9 @@ export const AppRouter: React.FC = () => {
         window.location.pathname !== targetPath ||
         window.location.search !== targetSearch
       ) {
-        if (window.location.pathname !== targetPath) {
+        const fromSimulator = window.location.pathname === workspacePaths.home &&
+          window.location.hash.startsWith(SIMULATOR_PREFIX) && view === 'editor';
+        if (window.location.pathname !== targetPath && !fromSimulator) {
           window.history.pushState(null, '', targetPath + targetSearch);
         } else {
           window.history.replaceState(null, '', targetPath + targetSearch);

@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, Suspense, lazy } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { SIMULATOR_PREFIX, templateFromSimulation } from './domain/template/simulator';
 import { DURATION, EASE_OUT } from './styles/motionTokens';
 import { Tooltip } from 'radix-ui';
 import styles from './App.module.css';
@@ -182,25 +183,6 @@ export const App: React.FC<AppProps> = ({
     };
   }, [designer]);
 
-  // Inicialização única da sessão a partir da URL/props (sem setState síncrono em effect)
-  const initializedRef = useRef(false);
-  useEffect(() => {
-    if (initializedRef.current) return;
-    initializedRef.current = true;
-    queueMicrotask(() => {
-      if (initialMode) {
-        designer.setStudioMode(initialMode);
-      }
-      if (initialTemplateId && initialTemplateId !== selectedTemplateId) {
-        selectTemplate(initialTemplateId);
-      } else if (currentTemplate) {
-        const defaults = getDefaultFormData(currentTemplate);
-        setFormData(defaults);
-        designer.initHistoryForTemplate(currentTemplate, defaults);
-      }
-    });
-  }, [initialMode, initialTemplateId, selectedTemplateId, selectTemplate, currentTemplate, designer]);
-
   const [editorPanels, setEditorPanels] = useState<EditorPanel[]>([]);
   const [wideEditor, setWideEditor] = useState(() => window.innerWidth >= 1200);
   const [animatedPanel, setAnimatedPanel] = useState<EditorPanel | null>(null);
@@ -312,6 +294,36 @@ export const App: React.FC<AppProps> = ({
     }
     setPage('editor');
   }, [page, wideEditor, currentTemplate]);
+
+  // Inicialização única da sessão a partir da URL/props (sem setState síncrono em effect)
+  const initializedRef = useRef(false);
+  useEffect(() => {
+    if (initializedRef.current) return;
+    initializedRef.current = true;
+    queueMicrotask(() => {
+      if (initialView === 'home' && window.location.hash.startsWith(SIMULATOR_PREFIX)) {
+        const simulation = templateFromSimulation(window.location.hash);
+        if (simulation) {
+          saveTemplate(simulation);
+          designer.setStudioMode('design');
+          enterEditor(true);
+          return;
+        }
+        window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+        showToast('Simulação inválida. Confira os dados e tente novamente.');
+      }
+      if (initialMode) {
+        designer.setStudioMode(initialMode);
+      }
+      if (initialTemplateId && initialTemplateId !== selectedTemplateId) {
+        selectTemplate(initialTemplateId);
+      } else if (currentTemplate) {
+        const defaults = getDefaultFormData(currentTemplate);
+        setFormData(defaults);
+        designer.initHistoryForTemplate(currentTemplate, defaults);
+      }
+    });
+  }, [initialView, initialMode, initialTemplateId, selectedTemplateId, selectTemplate, currentTemplate, designer, saveTemplate, showToast, enterEditor]);
 
   const handleSelectTemplate = useCallback(
     (id: string) => {

@@ -38,15 +38,17 @@ function Logo() {
 
 export default function Home() {
   const root = useRef<HTMLElement>(null)
-  const [active, setActive] = useState(1)
+  const jump = useRef<((index: number) => void) | null>(null)
+  const [active, setActive] = useState(0)
   const [name, rename] = useState<string>(models[1][1])
   const [still, setStill] = useState(false)
   function choose(i: number) {
-    setActive(i)
+    if (jump.current) jump.current(i)
+    else setActive(i)
     rename(models[i][1])
   }
   useLayoutEffect(() => {
-    if (!still) return mountSequence(root.current!)
+    if (!still) return mountSequence(root.current!, setActive, jump)
   }, [still])
   return (
     <main ref={root} id="inicio">
@@ -102,7 +104,13 @@ export default function Home() {
               key={i}
               href="#categorias"
               aria-label={'Ver modelo de ' + models[i][0]}
-              onClick={() => choose(i)}
+              onClick={(event) => {
+                if (jump.current) {
+                  event.preventDefault()
+                  event.stopPropagation()
+                }
+                choose(i)
+              }}
             >
               <span className="stock" style={photo(models[i][2])} />
             </a>
@@ -110,31 +118,47 @@ export default function Home() {
         </div>
       </section>
       <section id="categorias" aria-label="Modelos de etiquetas">
-        <div className="choices">
-          {models.map(([label], i) => (
-            <button
-              key={label}
-              aria-pressed={i === active}
-              onClick={() => choose(i)}
+        <div className="model-stage">
+          <div className="choices">
+            <span
+              className="model-arrow"
+              aria-hidden="true"
+              style={{ transform: 'translateY(' + active * 100 + '%)' }}
             >
-              {label}
-            </button>
-          ))}
-        </div>
-        <div className="sample">
-          {models.map(([label, , i], k) => (
-            <div
-              key={label}
-              role="img"
-              aria-label={'Etiqueta de ' + label}
-              aria-hidden={active !== k}
-              className="stock"
-              style={photo(i)}
-            />
-          ))}
-          <a className="cta" href="#processo">
-            Personalizar <span>↓</span>
-          </a>
+              →
+            </span>
+            {models.map(([label], i) => (
+              <button
+                key={label}
+                aria-pressed={i === active}
+                onClick={() => choose(i)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="sample">
+            <div className="model-track">
+              {models.map(([label, , i], k) => (
+                <div
+                  key={label}
+                  role="img"
+                  aria-label={'Etiqueta de ' + label}
+                  aria-hidden={active !== k}
+                  className="model-slide"
+                >
+                  <span className="stock" style={photo(i)} />
+                </div>
+              ))}
+            </div>
+            <a
+              className="cta"
+              href="#processo"
+              onClick={() => rename(models[active][1])}
+            >
+              Personalizar <span>↓</span>
+            </a>
+          </div>
         </div>
       </section>
       <Demo name={name} rename={rename} appUrl={appUrl} />

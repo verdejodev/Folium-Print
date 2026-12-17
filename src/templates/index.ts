@@ -31,7 +31,9 @@ export const getDefaultFormData = (template?: Template | null): TemplateFormData
     data._gridCopies = template.grid.rows * template.grid.cols;
     data._gridStartPosition = 0;
   } else {
-    data._thermalCopies = 1;
+    const copies = template.defaultThermalCopies;
+    data._thermalCopies = template.category === 'thermal' && copies && Number.isInteger(copies) &&
+      copies >= 1 && copies <= 999 ? copies : 1;
     data._previewCopyIndex = 1;
   }
 

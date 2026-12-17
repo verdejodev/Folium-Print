@@ -148,7 +148,7 @@ h1 {
   outline-offset: -5px;
   z-index: 2;
 }
-#categorias {
+.model-stage {
   display: grid;
   grid-template-columns: 46% 54%;
   align-items: center;
@@ -171,7 +171,10 @@ h1 {
 .choices button[aria-pressed='true'] {
   color: #12110f;
 }
-.choices button[aria-pressed='true']:before {
+.model-arrow {
+  display: none;
+}
+#categorias:not(.scroll-models) .choices button[aria-pressed='true']:before {
   content: '→';
   position: absolute;
   left: -1vw;
@@ -183,7 +186,7 @@ h1 {
   overflow: clip;
   aspect-ratio: 1;
 }
-.sample .stock[aria-hidden='true'] {
+.sample .model-slide[aria-hidden='true'] {
   opacity: 0;
 }
 .sample .cta {
@@ -211,12 +214,12 @@ footer hr {
   .cta:active {
     transform: scale(0.97);
   }
-  .sample .stock {
+  .sample .model-slide {
     transition:
       opacity 230ms var(--ease),
       transform 300ms var(--ease);
   }
-  .sample .stock[aria-hidden='true'] {
+  .sample .model-slide[aria-hidden='true'] {
     transform: scale(1.035);
   }
 }
@@ -302,7 +305,7 @@ footer hr {
     width: 56vw;
     height: 56vw;
   }
-  #categorias {
+  .model-stage {
     grid-template-columns: 1fr;
   }
   .choices {
@@ -346,4 +349,56 @@ footer hr {
   #processo:after {
     inset-block: 3%;
   }
+}
+
+.scroll-models {
+  height: 310svh;
+}
+.scroll-models .model-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: clip;
+}
+.scroll-models .choices {
+  position: relative;
+  padding-block: 0;
+  font-size: min(6.7vw, 13svh);
+}
+.scroll-models .model-arrow {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  left: 3vw;
+  top: 0;
+  height: calc(100% / 6);
+  font-weight: 450;
+  color: var(--red);
+  transition: transform 200ms var(--ease);
+}
+.scroll-models .sample {
+  aspect-ratio: auto;
+  height: 100%;
+  container-type: size;
+}
+.scroll-models .model-track {
+  height: 100%;
+}
+.model-slide {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+}
+.scroll-models .sample .model-slide {
+  position: relative;
+  height: 100%;
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+.scroll-models .stock {
+  width: max(100cqw, 100cqh);
+  aspect-ratio: 1;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
 }

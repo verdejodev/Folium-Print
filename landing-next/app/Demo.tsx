@@ -13,6 +13,12 @@ export function Demo({
   const [wide, setWide] = useState(false)
   const [count, setCount] = useState(3)
   const format = wide ? '100 × 50' : '60 × 40'
+  const simulation = new URLSearchParams({
+    name: name.trim() || 'Sem título',
+    format: wide ? '100x50' : '60x40',
+    copies: String(count),
+  })
+  const createUrl = appUrl.split('#')[0] + '#folium-v1?' + simulation
   const proof = (
     <div className="proof" data-wide={wide}>
       <strong data-long={name.length > 11}>
@@ -114,10 +120,10 @@ export function Demo({
           <p>
             {count} {count === 1 ? 'etiqueta' : 'etiquetas'} · {format} mm
           </p>
-          <a href={appUrl} className="cta">
+          <a href={createUrl} className="cta">
             Criar etiqueta <span>↗</span>
           </a>
-          <small>Prévia ilustrativa. A criação começa no app.</small>
+          <small>O modelo será salvo neste dispositivo. Revise o lote e o código antes de imprimir.</small>
         </div>
       </section>
     </>

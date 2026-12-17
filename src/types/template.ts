@@ -102,6 +102,7 @@ export interface Template {
   backgroundSvgOpacity?: number;
   isCustom?: boolean;
   defaultFontWeight?: FontWeightOption;
+  defaultThermalCopies?: number;
   render: (props: TemplateRenderProps) => ReactNode;
 }
 
